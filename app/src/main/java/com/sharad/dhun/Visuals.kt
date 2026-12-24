@@ -230,10 +230,10 @@ private class Engine {
         val w = 56
         val h = 72
         if (plasma == null) { plasma = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888); plasmaPx = IntArray(w * h) }
-        val table = IntArray(64) { i -> val t = i / 63f; lerp(Color(0xFF080A1C), mix(colours, t), min(1f, 0.12f + t * 1.1f)).toArgb() }
+        val table = IntArray(64) { i -> val t = i / 63f; lerp(Color(0xFF080A1C), mix(colours, t), min(1f, 0.15f + t * 1.7f)).toArgb() }
         val p = travel * 2.2f
         val bend = 1f + 0.8f * levels.bass
-        val lift = 0.25f + 0.75f * min(1f, levels.loud * 1.8f * v.gain)
+        val lift = 0.45f + 0.75f * min(1f, levels.loud * 1.8f * v.gain)
         for (y in 0 until h) for (x in 0 until w) {
             val a = x / w.toFloat() * 6f
             val b = y / h.toFloat() * 7.5f
