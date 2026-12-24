@@ -2,7 +2,7 @@ P=com.sharad.dhun; mkdir -p out
 adb install -r -g app/build/outputs/apk/debug/app-debug.apk; adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
 adb shell appops set --uid $P MANAGE_EXTERNAL_STORAGE allow
 for f in music/TagTest/tone.*; do ffmpeg -loglevel error -i $f -map 0:a -c copy -f md5 - | sed "s#^#$(basename $f) #"; done > out/audio_before.txt
-adb push music/TagTest /sdcard/Music/ ; adb push music/Demo /sdcard/Music/
+sleep 10; adb shell mkdir -p /sdcard/Music/TagTest /sdcard/Music/Demo; adb push music/TagTest/. /sdcard/Music/TagTest/; adb push music/Demo/. /sdcard/Music/Demo/; adb shell ls /sdcard/Music/TagTest
 adb shell content call --uri content://media --method scan_volume --arg external_primary; sleep 12
 adb logcat -c
 adb shell am instrument -w $P.test/androidx.test.runner.AndroidJUnitRunner | tee out/instrument.txt
