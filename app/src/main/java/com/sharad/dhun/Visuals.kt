@@ -448,10 +448,11 @@ fun Visual(song: Song?, cover: Color?, viz: Viz, isPlaying: Boolean, modifier: M
 fun nextStyle(v: Viz, by: Int): Viz = v.copy(style = VizStyle.entries[(v.style.ordinal + by).mod(VizStyle.entries.size)])
 
 /** Sideways swipe changes the style. */
-fun Modifier.swipeStyles(vm: Vm): Modifier = pointerInput(Unit) {
+fun Modifier.swipeStyles(vm: Vm): Modifier = pointerInput("swipe") {
     var total = 0f
     detectHorizontalDragGestures(onDragStart = { total = 0f }, onDragEnd = {
-        if (total < -90) vm.changeViz(nextStyle(vm.viz, 1)) else if (total > 90) vm.changeViz(nextStyle(vm.viz, -1))
+        // Checked here rather than by removing the gesture, so that touches always keep working.
+        if (Shared.vizLocked) Unit else if (total < -90) vm.changeViz(nextStyle(vm.viz, 1)) else if (total > 90) vm.changeViz(nextStyle(vm.viz, -1))
     }) { _, d -> total += d }
 }
 
@@ -470,7 +471,7 @@ fun FullVisual(vm: Vm, song: Song, cover: Color?, close: () -> Unit) {
     val locked = Shared.vizLocked
     var shown by remember { mutableIntStateOf(1) } // goes up on every touch, 0 means hidden
     LaunchedEffect(shown, locked, vm.viz.style, song.path) { if (shown > 0) { kotlinx.coroutines.delay(3500); shown = 0 } }
-    Box(Modifier.fillMaxSize().background(Color(0xFF080A1C)).then(if (locked) Modifier else Modifier.swipeStyles(vm)).pointerInput(Unit) { detectTapGestures { shown = if (shown > 0) 0 else 1 } }) {
+    Box(Modifier.fillMaxSize().background(Color(0xFF080A1C)).swipeStyles(vm).pointerInput("tap") { detectTapGestures { shown = if (shown > 0) 0 else 1 } }) {
         Visual(song, cover, vm.viz, vm.playing, Modifier.fillMaxSize())
         if (shown > 0) {
             Row(Modifier.align(Alignment.TopEnd).padding(18.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
