@@ -14,7 +14,8 @@ android {
         targetSdk = 35
         versionCode = 1
         versionName = "1.0"
-        ndk { abiFilters += "arm64-v8a" }
+        ndk { abiFilters += if (project.hasProperty("emulator")) "x86_64" else "arm64-v8a" }
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     signingConfigs {
@@ -71,4 +72,6 @@ dependencies {
     implementation("io.github.kyant0:taglib:1.0.5")
     implementation("sh.calvin.reorderable:reorderable:2.4.3")
     testImplementation("junit:junit:4.13.2")
+    androidTestImplementation("androidx.test:runner:1.6.2")
+    androidTestImplementation("androidx.test.ext:junit:1.2.1")
 }
