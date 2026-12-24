@@ -26,11 +26,34 @@ object Shared {
     /** Read by the sound thread. */
     @Volatile var liveEq = Eq(); private set
 
+    var enh by mutableStateOf(Enh()); private set
+    /** What was found out about the song being played. */
+    var quality by mutableStateOf<Quality?>(null); private set
+    var qualityPath by mutableStateOf(""); private set
+    /** Everything the sound thread needs, swapped as one piece. */
+    @Volatile var liveEnh: Pair<Enh, Quality?> = Enh() to null; private set
+    private var comparing = false
+    var onEnhanceOn: (() -> Unit)? = null
+
+    fun changeEnh(e: Enh) {
+        val started = e.on && !enh.on
+        enh = e
+        prefs.edit().putString("enhance", e.save()).apply()
+        publish()
+        if (started) onEnhanceOn?.invoke()
+    }
+
+    fun foundQuality(path: String, q: Quality?) { qualityPath = path; quality = q; publish() }
+    fun compare(on: Boolean) { comparing = on; publish() }
+    private fun publish() { liveEnh = enh.copy(on = enh.on && !comparing) to quality }
+
     fun load(ctx: Context) {
         prefs = ctx.getSharedPreferences("settings", Context.MODE_PRIVATE)
         viz = Viz.load(prefs.getString("viz", null))
         eq = Eq.load(prefs.getString("eq", null))
         liveEq = eq
+        enh = Enh.load(prefs.getString("enhance", null))
+        publish()
         shuffle = prefs.getBoolean("shuffle", false)
         floating = prefs.getBoolean("floating", false)
         floatSmall = prefs.getBoolean("float_small", false)
@@ -107,6 +130,38 @@ class EqProcessor : BaseAudioProcessor() {
                 val y = filter.run(inputBuffer.short / 32768.0, k)
                 out.putShort((y * 32767).roundToInt().coerceIn(-32768, 32767).toShort())
                 k = (k + 1) % ch
+            }
+        }
+        out.flip()
+    }
+}
+
+/** Applies Enhance. When it is off, the sound passes through untouched. */
+class EnhanceProcessor : BaseAudioProcessor() {
+    private val enhancer = Enhancer()
+    private val v = DoubleArray(2)
+    private var used: Pair<Enh, Quality?>? = null
+
+    override fun onConfigure(inputAudioFormat: AudioProcessor.AudioFormat): AudioProcessor.AudioFormat =
+        if (inputAudioFormat.encoding == C.ENCODING_PCM_16BIT && inputAudioFormat.channelCount <= 2) inputAudioFormat else AudioProcessor.AudioFormat.NOT_SET
+
+    override fun onFlush() { used = null }
+
+    override fun queueInput(inputBuffer: ByteBuffer) {
+        val size = inputBuffer.remaining()
+        if (size == 0) return
+        val out = replaceOutputBuffer(size)
+        val live = Shared.liveEnh
+        if (!live.first.on) {
+            used = null
+            out.put(inputBuffer)
+        } else {
+            val ch = inputAudioFormat.channelCount
+            if (live !== used) { enhancer.setup(inputAudioFormat.sampleRate, live.first, live.second, fresh = used == null); used = live }
+            while (inputBuffer.remaining() >= ch * 2) {
+                for (c in 0 until ch) v[c] = inputBuffer.short / 32768.0
+                enhancer.run(v, ch)
+                for (c in 0 until ch) out.putShort((v[c] * 32767).roundToInt().coerceIn(-32768, 32767).toShort())
             }
         }
         out.flip()

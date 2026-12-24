@@ -234,6 +234,7 @@ private fun NowPlaying(vm: Vm) {
     var showQueue by remember { mutableStateOf(false) }
     var showVisuals by remember { mutableStateOf(false) }
     var full by remember { mutableStateOf(false) }
+    var showEnh by remember { mutableStateOf(false) }
     var showEq by remember { mutableStateOf(false) }
     var askFloat by remember { mutableStateOf(false) }
     var tint by remember { mutableStateOf<Color?>(null) }
@@ -301,10 +302,12 @@ private fun NowPlaying(vm: Vm) {
         Row(Modifier.fillMaxWidth().padding(bottom = 10.dp)) {
             Tool(Ic.Radio, "Similar", Modifier.weight(1f)) { vm.playSimilar(song) }
             Tool(Ic.Tune, "Equaliser", Modifier.weight(1f), Shared.eq.on) { showEq = true }
+            Tool(Ic.Fix, "Enhance", Modifier.weight(1f), Shared.enh.on) { showEnh = true }
             Tool(Ic.Visuals, "Visuals", Modifier.weight(1f), vm.viz.on) { showVisuals = true }
             Tool(Ic.Queue, "Queue", Modifier.weight(1f)) { showQueue = true }
         }
     }
+    if (showEnh) EnhanceSheet(song) { showEnh = false }
     if (showEq) EqSheet { showEq = false }
     if (askFloat) FloatPermission { askFloat = false }
     if (showQueue) QueueSheet(vm) { showQueue = false }

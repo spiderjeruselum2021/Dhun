@@ -205,7 +205,8 @@ private fun FloatPlayer(p: Player, drag: (Int, Int) -> Unit, open: () -> Unit, c
                 if (eqOpen) {
                     HorizontalDivider(Modifier.padding(vertical = 6.dp), color = c.outlineVariant)
                     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        FilterChip(!Shared.eq.on, { Shared.changeEq(Shared.eq.copy(on = !Shared.eq.on)) }, { Text("Off") })
+                        FilterChip(Shared.enh.on, { Shared.changeEnh(Shared.enh.copy(on = !Shared.enh.on)) }, { Text("Enhance") })
+                        FilterChip(!Shared.eq.on, { Shared.changeEq(Shared.eq.copy(on = !Shared.eq.on)) }, { Text("Equaliser off") })
                         Eq.presets.drop(1).forEach { e -> FilterChip(Shared.eq.on && Shared.eq.name == e.name, { Shared.changeEq(e) }, { Text(e.name) }) }
                     }
                     EqFaders(104.dp, Modifier.padding(top = 4.dp))

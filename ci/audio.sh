@@ -33,3 +33,5 @@ Test Quest|Test Composer|Pixel Quest (Original Game Soundtrack)|Electronic
 Test Opening|Test Singer|Sky Academy Anime OST|
 Test Title Theme|Test Composer|Harbour: Season 2 (Original Soundtrack)|
 L
+ffmpeg -loglevel error -y -f lavfi -i "anoisesrc=color=pink:amplitude=0.5:duration=40" -b:a 64k -ac 2 -metadata title="Old Rip" -metadata artist="Test Ripper" music/TagTest/low64.mp3 </dev/null
+ffmpeg -loglevel error -y -f lavfi -i "anoisesrc=color=pink:amplitude=0.5:duration=40" -c:a aac -b:a 128k -cutoff 16000 -ac 2 -metadata title="Tube Rip" -metadata artist="Test Ripper" music/TagTest/yt128.m4a </dev/null

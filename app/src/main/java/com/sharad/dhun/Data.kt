@@ -324,6 +324,17 @@ class Db private constructor(ctx: Context) : SQLiteOpenHelper(ctx, "dhun.db", nu
         d.execSQL("CREATE TABLE IF NOT EXISTS categories(path TEXT PRIMARY KEY, name TEXT)")
         d.execSQL("CREATE TABLE IF NOT EXISTS info(path TEXT PRIMARY KEY, modified INTEGER, genre TEXT, year INTEGER)")
         d.execSQL("CREATE TABLE IF NOT EXISTS sound(path TEXT PRIMARY KEY, modified INTEGER, energy REAL, bpm INTEGER)")
+        d.execSQL("CREATE TABLE IF NOT EXISTS quality(path TEXT PRIMARY KEY, modified INTEGER, loud REAL, cutoff INTEGER)")
+    }
+
+    fun quality(path: String, modified: Long): Quality? = readableDatabase.rawQuery("SELECT loud,cutoff FROM quality WHERE path=? AND modified=?", arrayOf(path, "$modified")).use { q ->
+        if (q.moveToFirst()) Quality(q.getFloat(0), q.getInt(1)) else null
+    }
+
+    fun setQuality(path: String, modified: Long, v: Quality) {
+        writableDatabase.insertWithOnConflict("quality", null, ContentValues().apply {
+            put("path", path); put("modified", modified); put("loud", v.loud); put("cutoff", v.cutoff)
+        }, SQLiteDatabase.CONFLICT_REPLACE)
     }
 
     /** Energy below zero marks a song that could not be judged. */

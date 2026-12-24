@@ -72,6 +72,15 @@ class DeviceTest {
         assertTrue(f.any { it.because.startsWith("Because you play") })
     }
 
+    @Test fun recognisesALowQualityFile() {
+        for ((name, range) in listOf("low64.mp3" to 9500..13000, "yt128.m4a" to 14000..18000)) {
+            val (x, rate) = Listen.sample("/sdcard/Music/TagTest/" + name, 30)!!
+            val q = measure(x, rate)!!
+            println("MATCH quality $name $q")
+            assertTrue("$name $q", q.cutoff in range)
+        }
+    }
+
     /** Gives the screenshots something to show. */
     @Test fun seedHistory() {
         val db = Db.get(ctx)

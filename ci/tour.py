@@ -27,6 +27,11 @@ print('SESSION',re.findall(r'state=PlaybackState \{[^}]*',sh('dumpsys media_sess
 tap('River Morning') if False else None
 b=[n for n in nodes() if n[1]=='Next song']
 a=b[0][2]; sh(f'input tap 300 {(a[1]+a[3])//2}'); time.sleep(3); shot('player')
+tap('Enhance',last=True); shot('enh_off'); n=[q for q in nodes() if q[0]=='Enhance']
+if n: sh('input tap 950 %d'%((n[-1][2][1]+n[-1][2][3])//2)); time.sleep(6); shot('enh_on')
+n=find('Hold to hear')
+if n: x,y=(n[2][0]+n[2][2])//2,(n[2][1]+n[2][3])//2; p=sp.Popen(['adb','shell',f'input swipe {x} {y} {x} {y} 4000']); time.sleep(1.5); shot('enh_hold'); p.wait()
+back(); time.sleep(3); shot('enh_player')
 tap('Equaliser',last=True); shot('eq_sheet'); tap('Rock'); shot('eq_rock'); back()
 print('LEVEL before float',flush=True); tap('Float over other apps',wait=4); shot('float_home'); W='--windows'
 print('FLOATNODES',[n[1] for n in nodes() if n[1]][:40],flush=True)

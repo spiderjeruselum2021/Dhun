@@ -218,6 +218,57 @@ class BrainTest {
         assertEquals("start", m.first())
     }
 
+    /** Pink-ish noise with a beat, cut off sharply at [cut] like a compressed file. */
+    private fun music(cut: Double, amp: Double, sec: Int = 6): FloatArray {
+        val r = kotlin.random.Random(5); val tilt = Biquad.low(3000.0, 44100, 0.5)
+        val raw = DoubleArray(44100 * sec) { i -> val n = r.nextDouble() - 0.5; (tilt.run(n, 0) * 0.8 + n * 0.2) * (0.5 + 0.5 * Math.abs(Math.sin(i / 9000.0))) * amp }
+        if (cut > 20000) return FloatArray(raw.size) { raw[it].toFloat() }
+        val h = 150; val w = cut / 22050
+        val k = DoubleArray(2 * h + 1) { val t = it - h; (if (t == 0) w else Math.sin(Math.PI * w * t) / (Math.PI * t)) * (0.42 + 0.5 * Math.cos(Math.PI * t / h) + 0.08 * Math.cos(2 * Math.PI * t / h)) }
+        return FloatArray(raw.size) { i -> var y = 0.0; for (j in k.indices) { val p = i + j - h; if (p in raw.indices) y += raw[p] * k[j] }; y.toFloat() }
+    }
+
+    private fun bandDb(x: FloatArray, lo: Int, hi: Int): Double {
+        val sp = Spectrum(2048); val m = FloatArray(1024); var s = 0.0; var i = 8192
+        while (i + 2048 < x.size) { sp.magnitudes(x, i, m); for (k in lo * 2048 / 44100 until hi * 2048 / 44100) s += m[k].toDouble() * m[k]; i += 2048 }
+        return 10 * Math.log10(s + 1e-12)
+    }
+
+    private fun enhance(x: FloatArray, e: Enh, q: Quality?): FloatArray {
+        val h = Enhancer(); h.setup(44100, e, q, true); val v = DoubleArray(2)
+        return FloatArray(x.size) { v[0] = x[it].toDouble(); v[1] = v[0]; h.run(v, 2); assertEquals(v[0], v[1], 1e-9); v[0].toFloat() }
+    }
+
+    @Test fun findsWhereTheSoundWasCut() {
+        for (c in listOf(11000, 16000)) { val q = measure(music(c.toDouble(), 0.5), 44100)!!; assertTrue("$c -> ${q.cutoff}", Math.abs(q.cutoff - c) < 900) }
+        assertEquals(0, measure(music(21000.0, 0.5), 44100)!!.cutoff)
+        assertEquals(6.0f, measure(music(16000.0, 0.4), 44100)!!.loud - measure(music(16000.0, 0.2), 44100)!!.loud, 0.2f)
+        assertEquals("Low quality", Quality(0f, 11000).label); assertEquals("Full sound", Quality(0f, 0).label)
+    }
+
+    @Test fun enhanceRebuildsOnlyWhatIsMissing() {
+        val x = music(11000.0, 0.3); val q = measure(x, 44100)!!
+        val y = enhance(x, Enh(true, 1f, 0f, 0f, false), q)
+        assertTrue("gap ${bandDb(x, 12500, 18000)} -> ${bandDb(y, 12500, 18000)}", bandDb(y, 12500, 18000) > bandDb(x, 12500, 18000) + 20)
+        assertTrue("stays below the octave it came from", bandDb(y, 12500, 18000) < bandDb(y, 5500, 10500) - 5)
+        assertEquals(bandDb(x, 200, 3000), bandDb(y, 200, 3000), 0.7)
+        val full = music(21000.0, 0.3); val z = enhance(full, Enh(true, 1f, 0f, 0f, false), measure(full, 44100))
+        assertTrue(bandDb(z, 12500, 18000) - bandDb(full, 12500, 18000) in 1.0..3.0)
+        val flat = enhance(x, Enh(true, 0f, 0f, 0f, false), q)
+        assertEquals(bandDb(x, 100, 10000), bandDb(flat, 100, 10000), 0.1)
+    }
+
+    @Test fun enhanceEvensVolumeAndNeverClips() {
+        val a = music(16000.0, 0.9); val b = music(16000.0, 1.8); val e = Enh(true, 0.6f, 0.35f, 0.3f, true)
+        val la = measure(enhance(a, e, measure(a, 44100)), 44100)!!.loud; val lb = measure(enhance(b, e, measure(b, 44100)), 44100)!!.loud
+        assertTrue("$la $lb", Math.abs(la - lb) < 1.5)
+        val loud = music(16000.0, 3.0).map { it.coerceIn(-1f, 1f) }.toFloatArray()
+        val y = enhance(loud, Enh(true, 1f, 1f, 1f, true), Quality(-30f, 16000))
+        assertTrue(y.all { !it.isNaN() && Math.abs(it) <= 1f })
+        assertTrue(enhance(FloatArray(44100), Enh(true, 1f, 1f, 1f, true), Quality(-14f, 11000)).all { Math.abs(it) < 1e-6 })
+        val s = Enh(true, 0.2f, 0.9f, 0f, false); assertEquals(s, Enh.load(s.save())); assertEquals(Enh(), Enh.load("nope"))
+    }
+
     @Test fun forgottenFavourites() {
         val s = (1..5).map { song(it) }
         val plays = s.flatMap { x -> (0..3).map { play(x, now - (60 + it) * day) } }

@@ -57,7 +57,7 @@ class PlaybackService : MediaSessionService() {
             override fun buildAudioSink(context: Context, enableFloatOutput: Boolean, enableAudioTrackPlaybackParams: Boolean): AudioSink {
                 val us = (SoundTap.BUFFER_SEC * 1_000_000).toInt()
                 return DefaultAudioSink.Builder(context)
-                    .setAudioProcessors(arrayOf(EqProcessor(), TeeAudioProcessor(SoundTap)))
+                    .setAudioProcessors(arrayOf(EqProcessor(), EnhanceProcessor(), TeeAudioProcessor(SoundTap)))
                     .setAudioTrackBufferSizeProvider(DefaultAudioTrackBufferSizeProvider.Builder().setMinPcmBufferDurationUs(us).setMaxPcmBufferDurationUs(us).build())
                     .build()
             }
@@ -71,6 +71,9 @@ class PlaybackService : MediaSessionService() {
             .build()
         tracker = Tracker(this, player)
         player.addListener(tracker)
+        val checker = QualityChecker(this, player)
+        player.addListener(checker)
+        Shared.onEnhanceOn = { checker.check() }
         Floating.service = this
         Floating.player = player
         val open = PendingIntent.getActivity(
@@ -93,6 +96,7 @@ class PlaybackService : MediaSessionService() {
     }
 
     override fun onDestroy() {
+        Shared.onEnhanceOn = null
         Floating.hide()
         Floating.player = null
         Floating.service = null
@@ -180,6 +184,36 @@ private class Tracker(private val ctx: Context, private val player: Player) : Pl
         since = 0
         record(skipped = false)
         savePlace()
+    }
+}
+
+/** Finds out what the current song is missing, and prepares the next one early so that Enhance is ready from its first note. */
+private class QualityChecker(private val ctx: Context, private val player: Player) : Player.Listener {
+    private val main = CoroutineScope(Dispatchers.Main.immediate)
+    private val known = HashMap<String, Quality?>()
+    private var job: kotlinx.coroutines.Job? = null
+
+    override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) = check()
+    override fun onIsPlayingChanged(isPlaying: Boolean) { if (isPlaying) check() }
+
+    fun check() {
+        val path = player.currentMediaItem?.mediaId ?: return
+        if (path in known) Shared.foundQuality(path, known[path]) else if (Shared.qualityPath != path) Shared.foundQuality(path, null)
+        if (!Shared.enh.on) return
+        val next = player.nextMediaItemIndex.takeIf { it != C.INDEX_UNSET }?.let { player.getMediaItemAt(it).mediaId }
+        val todo = listOfNotNull(path, next).filter { it !in known }
+        if (todo.isEmpty()) return
+        job?.cancel()
+        job = main.launch {
+            for (p in todo) {
+                val q = kotlinx.coroutines.withContext(Dispatchers.Default) {
+                    val t = File(p).lastModified()
+                    Db.get(ctx).quality(p, t) ?: Listen.sample(p, 30)?.let { (x, rate) -> measure(x, rate) }?.also { Db.get(ctx).setQuality(p, t, it) }
+                }
+                known[p] = q
+                if (player.currentMediaItem?.mediaId == p) Shared.foundQuality(p, q ?: Quality(Enhancer.TARGET, 0))
+            }
+        }
     }
 }
 
