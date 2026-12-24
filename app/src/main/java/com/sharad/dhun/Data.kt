@@ -247,6 +247,9 @@ object Tags {
 
 // ---------- database ----------
 
+/** Genre and year read from the file itself; Android's own index often misses or keeps old values. */
+data class FileInfo(val modified: Long, val genre: String?, val year: Int)
+
 data class Playlist(val id: Long, val name: String, val paths: List<String>)
 
 class Db private constructor(ctx: Context) : SQLiteOpenHelper(ctx, "dhun.db", null, 1) {
@@ -269,6 +272,17 @@ class Db private constructor(ctx: Context) : SQLiteOpenHelper(ctx, "dhun.db", nu
     /** Added after the first release, so it is created here for people who are updating. */
     override fun onOpen(d: SQLiteDatabase) {
         d.execSQL("CREATE TABLE IF NOT EXISTS categories(path TEXT PRIMARY KEY, name TEXT)")
+        d.execSQL("CREATE TABLE IF NOT EXISTS info(path TEXT PRIMARY KEY, modified INTEGER, genre TEXT, year INTEGER)")
+    }
+
+    fun infos(): Map<String, FileInfo> = readableDatabase.rawQuery("SELECT path,modified,genre,year FROM info", null).use { q ->
+        buildMap { while (q.moveToNext()) put(q.getString(0), FileInfo(q.getLong(1), if (q.isNull(2)) null else q.getString(2), q.getInt(3))) }
+    }
+
+    fun setInfo(path: String, i: FileInfo) {
+        writableDatabase.insertWithOnConflict("info", null, ContentValues().apply {
+            put("path", path); put("modified", i.modified); put("genre", i.genre); put("year", i.year)
+        }, SQLiteDatabase.CONFLICT_REPLACE)
     }
 
     fun categories(): Map<String, String> = readableDatabase.rawQuery("SELECT path,name FROM categories", null).use { q ->

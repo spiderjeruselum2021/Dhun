@@ -75,6 +75,7 @@ class Vm(app: Application) : AndroidViewModel(app) {
     var hasAccess by mutableStateOf(false)
     var loading by mutableStateOf(true)
     private var everything: List<Song> = emptyList()
+    private var infos: Map<String, FileInfo> = emptyMap()
     var folders by mutableStateOf<List<Pair<String, Int>>>(emptyList())
     var songs by mutableStateOf<List<Song>>(emptyList())
     var byPath by mutableStateOf<Map<String, Song>>(emptyMap())
@@ -146,6 +147,7 @@ class Vm(app: Application) : AndroidViewModel(app) {
         val app = getApplication<Application>()
         val r = withContext(Dispatchers.IO) { Triple(Library.scan(app), db.favs(), db.playlists()) }
         chosen = withContext(Dispatchers.IO) { db.categories() }
+        infos = withContext(Dispatchers.IO) { db.infos() }
         everything = r.first
         favs = r.second
         playlists = r.third
@@ -154,7 +156,9 @@ class Vm(app: Application) : AndroidViewModel(app) {
 
     private fun applyFilter() {
         folders = everything.groupingBy { it.folder }.eachCount().toList().sortedBy { it.first.substringAfterLast('/').lowercase() }
-        songs = everything.filter { folderOn(it.folder) && it.durationMs >= minSeconds * 1000L }.sortedBy { it.title.lowercase() }
+        songs = everything.filter { folderOn(it.folder) && it.durationMs >= minSeconds * 1000L }
+            .map { s -> infos[s.path]?.takeIf { it.modified == s.modifiedSec && it.genre != null }?.let { s.copy(genre = it.genre.orEmpty(), year = it.year) } ?: s }
+            .sortedBy { it.title.lowercase() }
         byPath = songs.associateBy { it.path }
         refreshCategories()
     }
@@ -223,6 +227,26 @@ class Vm(app: Application) : AndroidViewModel(app) {
                 }
             }
             noArt = missing
+            val fresh = withContext(Dispatchers.IO) {
+                val out = HashMap<String, FileInfo>()
+                for (s in list) {
+                    yield()
+                    if (infos[s.path]?.modified == s.modifiedSec) continue
+                    // Marked first, so a damaged file that stops the app is skipped next time.
+                    db.setInfo(s.path, FileInfo(s.modifiedSec, null, 0))
+                    val t = Tags.read(s.path)
+                    val i = if (t.isEmpty()) FileInfo(s.modifiedSec, null, 0)
+                    else FileInfo(s.modifiedSec, t["GENRE"].orEmpty(), Regex("\\d{4}").find(t["DATE"].orEmpty())?.value?.toInt() ?: 0)
+                    db.setInfo(s.path, i)
+                    out[s.path] = i
+                }
+                out
+            }
+            if (fresh.isNotEmpty()) {
+                infos = infos + fresh
+                applyFilter()
+                rebuildMixes()
+            }
         }
     }
 

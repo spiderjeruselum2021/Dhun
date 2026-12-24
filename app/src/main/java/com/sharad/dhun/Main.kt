@@ -63,6 +63,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -116,6 +117,7 @@ private class Tab(val screen: Screen, val label: String, val icon: ImageVector)
 private fun Root(vm: Vm) {
     if (!vm.hasAccess) return Welcome(vm)
     val tabs = remember { listOf(Tab(Screen.Home, "Home", Ic.Home), Tab(Screen.Library, "Library", Ic.Library), Tab(Screen.Discover, "Discover", Ic.Discover), Tab(Screen.Stats, "Stats", Ic.Stats)) }
+    val pages = rememberSaveableStateHolder()
     val snack = remember { SnackbarHostState() }
     LaunchedEffect(vm.message) { vm.message?.let { vm.message = null; snack.showSnackbar(it) } }
 
@@ -136,7 +138,8 @@ private fun Root(vm: Vm) {
             },
         ) { pad ->
             Box(Modifier.fillMaxSize().padding(bottom = pad.calculateBottomPadding()).statusBarsPadding()) {
-                when (val s = vm.stack.last()) {
+                // Keeps the open tab and scroll position of each screen for when you come back to it.
+                pages.SaveableStateProvider("${vm.stack.size} ${vm.stack.last()}") { when (val s = vm.stack.last()) {
                     Screen.Home -> HomeScreen(vm)
                     Screen.Library -> LibraryScreen(vm)
                     Screen.Discover -> DiscoverScreen(vm)
@@ -146,7 +149,7 @@ private fun Root(vm: Vm) {
                     Screen.Sort -> SortScreen(vm)
                     is Screen.Collection -> CollectionScreen(vm, s)
                     is Screen.Edit -> EditScreen(vm, s.paths)
-                }
+                } }
             }
         }
         AnimatedVisibility(vm.playerOpen && vm.now != null, enter = slideInVertically { it }, exit = slideOutVertically { it }) { NowPlaying(vm) }
