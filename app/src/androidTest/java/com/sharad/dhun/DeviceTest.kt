@@ -60,6 +60,18 @@ class DeviceTest {
         assertTrue(p.listFiles()!!.isEmpty())
     }
 
+    @Test fun onlineLookupsWork() = runBlocking {
+        val song = Song("/m/01 - Arijit Singh - Tum Hi Ho (320 kbps).mp3", "01 - Arijit Singh - Tum Hi Ho (320 kbps)", UNKNOWN, "m", durationMs = 262_000)
+        val m = Online.find(song)
+        m.take(3).forEach { println("MATCH ${"%.2f".format(it.score)} ${it.title} | ${it.artist} | ${it.album} | ${it.durationMs} | ${it.source}") }
+        assertTrue(m.first().strong)
+        assertNotNull(Covers.prepare(Online.bytes(m.first().coverUrl)))
+        val f = Online.discover(listOf("Arijit Singh", "Coldplay", "Zubeen Garg"), emptySet(), setOf(norm("Yellow")), emptySet())
+        f.take(16).forEach { println("FIND ${it.title} | ${it.artist} | ${it.because} | ${it.source}") }
+        assertTrue(f.none { it.title == "Yellow" })
+        assertTrue(f.any { it.because.startsWith("Because you play") })
+    }
+
     /** Gives the screenshots something to show. */
     @Test fun seedHistory() {
         val db = Db.get(ctx)

@@ -87,9 +87,9 @@ private fun t(size: Int, line: Int, w: FontWeight = FontWeight.Normal, track: Do
     TextStyle(fontFamily = Anek, fontSize = size.sp, lineHeight = line.sp, fontWeight = w, letterSpacing = track.sp)
 
 private val Type = Typography(
-    displaySmall = t(38, 40, FontWeight.ExtraBold, -0.6),
-    headlineMedium = t(29, 33, FontWeight.ExtraBold, -0.4),
-    headlineSmall = t(24, 28, FontWeight.ExtraBold, -0.2),
+    displaySmall = t(38, 40, FontWeight.ExtraBold),
+    headlineMedium = t(29, 33, FontWeight.ExtraBold),
+    headlineSmall = t(24, 28, FontWeight.ExtraBold),
     titleLarge = t(21, 26, FontWeight.SemiBold),
     titleMedium = t(17, 22, FontWeight.SemiBold),
     titleSmall = t(15, 20, FontWeight.SemiBold),

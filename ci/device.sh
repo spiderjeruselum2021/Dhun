@@ -5,7 +5,7 @@ for f in music/TagTest/tone.*; do ffmpeg -loglevel error -i $f -map 0:a -c copy 
 sleep 10; adb shell mkdir -p /sdcard/Music/TagTest /sdcard/Music/Demo; adb push music/TagTest/. /sdcard/Music/TagTest/; adb push music/Demo/. /sdcard/Music/Demo/; adb shell ls /sdcard/Music/TagTest
 adb shell content call --uri content://media --method scan_volume --arg external_primary; sleep 12
 adb logcat -c
-adb shell am instrument -w $P.test/androidx.test.runner.AndroidJUnitRunner | tee out/instrument.txt
+adb shell am instrument -w $P.test/androidx.test.runner.AndroidJUnitRunner | tee out/instrument.txt; adb logcat -d -s System.out > out/online.txt
 mkdir -p back; adb pull /sdcard/Music/TagTest back/
 for f in back/TagTest/tone.*; do ffmpeg -loglevel error -i $f -map 0:a -c copy -f md5 - | sed "s#^#$(basename $f) #"; done > out/audio_after.txt
 adb shell appops set --uid $P MANAGE_EXTERNAL_STORAGE allow

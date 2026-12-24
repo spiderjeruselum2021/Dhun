@@ -489,7 +489,7 @@ class Vm(app: Application) : AndroidViewModel(app) {
                 if (ready >= 15) { delay(500); continue }
                 e.state = FixState.Looking
                 try {
-                    val r = Online.find(e.song).filter { it.score >= 0.35 }
+                    val r = Online.find(e.song).filter { it.score >= 0.5 }
                     e.options = r
                     e.state = if (r.isEmpty()) FixState.NotFound else FixState.Ready
                     failures = 0
