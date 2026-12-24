@@ -145,6 +145,38 @@ class BrainTest {
         val e = Eq.presets[2]; assertEquals(e, Eq.load(e.save())); assertEquals(Eq(), Eq.load("x|y")); assertTrue(Eq.presets.all { it.gains.size == 10 })
     }
 
+    private fun f(name: String, title: String, artist: String, sec: Int, size: Long = 4_000_000) = Song("/m/$name", title, artist, "", durationMs = sec * 1000L, size = size)
+
+    @Test fun findsRealDuplicatesOnly() {
+        val a = f("a.mp3", "Tum Hi Ho", "Arijit Singh", 262, 4_000_000)
+        val b = f("b.flac", "Tum Hi Ho (From \"Aashiqui 2\")", "Arijit Singh, Mithoon", 263, 30_000_000)
+        val c = f("01 - Arijit Singh - Tum Hi Ho (320 kbps).mp3", "01 - Arijit Singh - Tum Hi Ho (320 kbps)", UNKNOWN, 262, 10_000_000)
+        val remix = f("r.mp3", "Tum Hi Ho (Remix)", "Arijit Singh", 262)
+        val otherArtist = f("o.mp3", "Tum Hi Ho", "Palak Muchhal", 262)
+        val longer = f("l.mp3", "Tum Hi Ho", "Arijit Singh", 300)
+        val t1 = f("t1.mp3", "Track 01", UNKNOWN, 262); val t2 = f("t2.mp3", "Track 01", UNKNOWN, 262)
+        val g = findDuplicates(listOf(a, b, c, remix, otherArtist, longer, t1, t2), emptyList())
+        assertEquals(1, g.size)
+        assertEquals(listOf(b, c, a), g[0].songs)
+        assertFalse(g[0].exact)
+    }
+
+    @Test fun exactCopiesComeFirst() {
+        val a = f("x.mp3", "River", "P", 200); val b = f("copy/x.mp3", "River", "P", 200); val c = f("y.mp3", "River", "P", 201, 9_000_000)
+        val g = findDuplicates(listOf(a, b, c), listOf(listOf(a, b)))
+        assertEquals(2, g.size); assertTrue(g[0].exact); assertEquals(a, g[0].best); assertEquals(listOf(c, a), g[1].songs)
+        val m1 = f("m1.mp3", "মায়াবিনী", "Z", 200); val m2 = f("m2.mp3", "মায়াবিনী", "Z", 200); val m3 = f("m3.mp3", "মায়া", "Z", 200)
+        assertEquals(setOf(m1, m2), findDuplicates(listOf(m1, m2, m3), emptyList()).single().songs.toSet())
+    }
+
+    @Test fun rollingAlwaysChangesStyleAndKeepsDelay() {
+        val r = kotlin.random.Random(1); var v = Viz(on = true, delay = 0.3f, auto = VizAuto.Song); val seen = HashSet<VizStyle>()
+        repeat(300) { val x = rollViz(v, r); assertTrue(x.style != v.style); assertEquals(0.3f, x.delay); assertTrue(x.on && x.auto == VizAuto.Song && x.bars in 8..64); assertEquals(x, Viz.load(x.save())); seen += x.style; v = x }
+        assertEquals(VizStyle.entries.size, seen.size)
+        // settings saved by the previous version still load
+        assertEquals(Viz(true, VizStyle.Ring), Viz.load("true|Ring|Classic|200.0|330.0|28|1.0|1.6|true|0.0"))
+    }
+
     @Test fun forgottenFavourites() {
         val s = (1..5).map { song(it) }
         val plays = s.flatMap { x -> (0..3).map { play(x, now - (60 + it) * day) } }

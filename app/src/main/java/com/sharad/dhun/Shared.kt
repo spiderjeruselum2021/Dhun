@@ -20,6 +20,8 @@ object Shared {
     var shuffle by mutableStateOf(false); private set
     var floating by mutableStateOf(false); private set
     var floatSmall by mutableStateOf(false); private set
+    /** Keeps the full-screen visual exactly as it is until unlocked. */
+    var vizLocked by mutableStateOf(false)
     var original: List<String> = emptyList()
     /** Read by the sound thread. */
     @Volatile var liveEq = Eq(); private set

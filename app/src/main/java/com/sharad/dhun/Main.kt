@@ -130,6 +130,8 @@ private fun Root(vm: Vm) {
     if (!vm.hasAccess) return Welcome(vm)
     val tabs = remember { listOf(Tab(Screen.Home, "Home", Ic.Home), Tab(Screen.Library, "Library", Ic.Library), Tab(Screen.Discover, "Discover", Ic.Discover), Tab(Screen.Stats, "Stats", Ic.Stats)) }
     val pages = rememberSaveableStateHolder()
+    val asker = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { vm.confirmed(it.resultCode == android.app.Activity.RESULT_OK) }
+    LaunchedEffect(vm.confirm) { vm.confirm?.let { vm.confirm = null; asker.launch(androidx.activity.result.IntentSenderRequest.Builder(it).build()) } }
     val snack = remember { SnackbarHostState() }
     LaunchedEffect(vm.message) { vm.message?.let { vm.message = null; snack.showSnackbar(it) } }
 
@@ -159,6 +161,8 @@ private fun Root(vm: Vm) {
                     Screen.Settings -> SettingsScreen(vm)
                     Screen.Fix -> FixScreen(vm)
                     Screen.Sort -> SortScreen(vm)
+                    Screen.Duplicates -> DuplicatesScreen(vm)
+                    Screen.Bin -> BinScreen(vm)
                     is Screen.Collection -> CollectionScreen(vm, s)
                     is Screen.Edit -> EditScreen(vm, s.paths)
                 } }
@@ -305,6 +309,7 @@ private fun NowPlaying(vm: Vm) {
     if (askFloat) FloatPermission { askFloat = false }
     if (showQueue) QueueSheet(vm) { showQueue = false }
     if (showVisuals) VisualSheet(vm, song, tint, full = { full = true }) { showVisuals = false }
+    VisualChanger(vm, song)
     if (full) FullVisual(vm, song, tint) { full = false }
 }
 
@@ -407,6 +412,7 @@ private fun SongMenu(vm: Vm, song: Song) {
                 SheetItem(Ic.Edit, "Edit details and cover", act { vm.go(Screen.Edit(listOf(song.path))) })
                 if (song.hasArtist) SheetItem(Ic.Artist, "Go to artist", act { vm.go(Screen.Collection(Kind.Artist, song.artists.first())) })
                 if (song.album.isNotBlank()) SheetItem(Ic.Album, "Go to album", act { vm.go(Screen.Collection(Kind.Album, vm.albumKey(song))) })
+                SheetItem(Ic.Delete, "Delete from phone", act { vm.delete(listOf(song)) })
                 Text(song.path.removePrefix("/storage/emulated/0/"), Modifier.padding(24.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }

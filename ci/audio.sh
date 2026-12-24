@@ -22,3 +22,5 @@ Loud Room|Test Artist Five|Noise|Metal|2018
 Orchid|Test Artist Four|Still|Ambient|2020
 L
 g 350 70 "music/Demo/01 - Arijit Singh - Tum Hi Ho (320 kbps).mp3"
+mkdir -p "music/Demo/Old phone"; cp music/Demo/1.mp3 "music/Demo/Old phone/1 copy.mp3"
+ffmpeg -loglevel error -y -i music/Demo/2.mp3 -map 0:a -map_metadata 0 -b:a 192k "music/Demo/Old phone/Hill Road hq.mp3" </dev/null

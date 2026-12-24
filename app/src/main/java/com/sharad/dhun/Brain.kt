@@ -25,6 +25,7 @@ data class Song(
     val durationMs: Long = 0,
     val addedSec: Long = 0,
     val modifiedSec: Long = 0,
+    val size: Long = 0,
 ) {
     val folder: String get() = path.substringBeforeLast('/')
     val fileName: String get() = path.substringAfterLast('/')

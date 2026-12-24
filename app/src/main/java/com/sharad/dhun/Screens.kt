@@ -143,6 +143,7 @@ fun LibraryScreen(vm: Vm) {
                 trailingIcon = { if (query.isNotEmpty()) IconBtn(Ic.Close, "Clear") { query = "" } })
         } else TopLine("Library", vm) {
             IconBtn(Ic.Search, "Search") { searching = true }
+            IconBtn(Ic.Duplicate, "Find duplicates") { vm.go(Screen.Duplicates) }
             IconBtn(Ic.Refresh, "Look for new songs") { vm.reload(); vm.message = "Looking for new songs" }
         }
         if (searching) {
@@ -229,16 +230,17 @@ fun SongList(vm: Vm, songs: List<Song>, note: (Song) -> String? = { null }, head
     BackHandler(picked.isNotEmpty()) { picked = emptySet() }
     val chosen = { songs.filter { it.path in picked } }
     Column(Modifier.fillMaxSize()) {
-        if (picked.isNotEmpty()) Row(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.secondaryContainer).padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (picked.isNotEmpty()) CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides 42.dp) { Row(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.secondaryContainer).padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             IconBtn(Ic.Close, "Clear selection") { picked = emptySet() }
             Text("${picked.size}", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-            IconBtn(Ic.SelectAll, "Select all") { picked = songs.map { it.path }.toSet() }
-            IconBtn(Ic.Queue, "Play next") { vm.playNext(chosen()); picked = emptySet() }
-            IconBtn(Ic.PlaylistAdd, "Add to playlist") { vm.addTo = chosen(); picked = emptySet() }
-            IconBtn(Ic.Category, "Set category") { vm.categorise = chosen(); picked = emptySet() }
-            IconBtn(Ic.Edit, "Edit details") { vm.go(Screen.Edit(chosen().map { it.path })) }
-            IconBtn(Ic.FindOnline, "Find details online") { vm.openFix(chosen()) }
-        }
+            IconBtn(Ic.SelectAll, "Select all", Modifier.size(42.dp)) { picked = songs.map { it.path }.toSet() }
+            IconBtn(Ic.Queue, "Play next", Modifier.size(42.dp)) { vm.playNext(chosen()); picked = emptySet() }
+            IconBtn(Ic.PlaylistAdd, "Add to playlist", Modifier.size(42.dp)) { vm.addTo = chosen(); picked = emptySet() }
+            IconBtn(Ic.Category, "Set category", Modifier.size(42.dp)) { vm.categorise = chosen(); picked = emptySet() }
+            IconBtn(Ic.Edit, "Edit details", Modifier.size(42.dp)) { vm.go(Screen.Edit(chosen().map { it.path })) }
+            IconBtn(Ic.FindOnline, "Find details online", Modifier.size(42.dp)) { vm.openFix(chosen()) }
+            IconBtn(Ic.Delete, "Delete from phone", Modifier.size(42.dp)) { vm.delete(chosen()); picked = emptySet() }
+        } }
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 16.dp)) {
             item { header() }
             itemsIndexed(songs, key = { _, s -> s.path }) { i, s ->
@@ -520,6 +522,11 @@ fun SettingsScreen(vm: Vm) {
                 Text("Show a small player over other apps when you leave Dhun while music is playing", Modifier.weight(1f).padding(end = 12.dp), style = MaterialTheme.typography.bodyMedium, color = c.onSurfaceVariant)
                 Switch(Shared.floating, { flip() })
             }
+        }
+        item {
+            Heading("Clean up")
+            SheetItem(Ic.Duplicate, "Find duplicates") { vm.go(Screen.Duplicates) }
+            SheetItem(Ic.Restore, "Recently deleted") { vm.go(Screen.Bin) }
         }
         item {
             Heading("Changing song files")

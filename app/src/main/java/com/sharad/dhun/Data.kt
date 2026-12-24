@@ -113,7 +113,7 @@ object Library {
             MediaStore.Audio.Media.DATA, MediaStore.Audio.Media.TITLE, MediaStore.Audio.Media.ARTIST,
             MediaStore.Audio.Media.ALBUM, MediaStore.Audio.Media.ALBUM_ARTIST, MediaStore.Audio.Media.GENRE,
             MediaStore.Audio.Media.YEAR, MediaStore.Audio.Media.TRACK, MediaStore.Audio.Media.DURATION,
-            MediaStore.Audio.Media.DATE_ADDED, MediaStore.Audio.Media.DATE_MODIFIED,
+            MediaStore.Audio.Media.DATE_ADDED, MediaStore.Audio.Media.DATE_MODIFIED, MediaStore.Audio.Media.SIZE,
         )
         val out = ArrayList<Song>()
         ctx.contentResolver.query(c, cols, null, null, null)?.use { q ->
@@ -134,10 +134,53 @@ object Library {
                     durationMs = dur,
                     addedSec = q.getLong(9),
                     modifiedSec = q.getLong(10),
+                    size = q.getLong(11),
                 )
             }
         }
         return out.distinctBy { it.path }
+    }
+
+    private val audio get() = MediaStore.Audio.Media.getContentUri(MediaStore.VOLUME_EXTERNAL)
+
+    fun uris(ctx: Context, paths: List<String>): List<Uri> = paths.mapNotNull { p ->
+        ctx.contentResolver.query(audio, arrayOf(MediaStore.Audio.Media._ID), MediaStore.Audio.Media.DATA + "=?", arrayOf(p), null)?.use { q ->
+            if (q.moveToFirst()) android.content.ContentUris.withAppendedId(audio, q.getLong(0)) else null
+        }
+    }
+
+    /** Asks Android to move songs to its bin (or back). Android shows its own confirmation. */
+    fun binRequest(ctx: Context, uris: List<Uri>, bin: Boolean): android.content.IntentSender =
+        MediaStore.createTrashRequest(ctx.contentResolver, uris, bin).intentSender
+
+    fun binned(ctx: Context): List<Binned> {
+        val args = android.os.Bundle().apply { putInt(MediaStore.QUERY_ARG_MATCH_TRASHED, MediaStore.MATCH_ONLY) }
+        val cols = arrayOf(MediaStore.Audio.Media._ID, MediaStore.Audio.Media.TITLE, MediaStore.Audio.Media.ARTIST, MediaStore.Audio.Media.DATE_EXPIRES, MediaStore.Audio.Media.SIZE)
+        return ctx.contentResolver.query(audio, cols, args, null)?.use { q ->
+            buildList {
+                while (q.moveToNext()) add(
+                    Binned(android.content.ContentUris.withAppendedId(audio, q.getLong(0)), q.getString(1).orEmpty(), q.getString(2)?.takeIf { it != MediaStore.UNKNOWN_STRING } ?: UNKNOWN,
+                        ((q.getLong(3) - System.currentTimeMillis() / 1000) / 86_400).toInt().coerceAtLeast(0), q.getLong(4))
+                )
+            }
+        }.orEmpty().sortedByDescending { it.daysLeft }
+    }
+
+    /** Groups files that are the same byte for byte. Only files of equal size need to be read. */
+    fun identical(songs: List<Song>, step: (Int, Int) -> Unit): List<List<Song>> {
+        val same = songs.filter { it.size > 0 }.groupBy { it.size }.values.filter { it.size > 1 }
+        val total = same.sumOf { it.size }
+        var done = 0
+        return same.flatMap { g ->
+            g.groupBy { s -> step(done++, total); runCatching { md5(File(s.path)) }.getOrDefault("unreadable " + s.path) }.values.filter { it.size > 1 }
+        }
+    }
+
+    private fun md5(f: File): String {
+        val d = java.security.MessageDigest.getInstance("MD5")
+        val buf = ByteArray(1 shl 17)
+        f.inputStream().use { i -> while (true) { val n = i.read(buf); if (n < 0) break; d.update(buf, 0, n) } }
+        return d.digest().joinToString("") { "%02x".format(it) }
     }
 
     private val notMusic = listOf("/ringtones", "/notifications", "/alarms", "/recordings", "whatsapp", "/call", "/voice", "telegram audio", "/audiobooks", "/podcasts")
@@ -255,6 +298,8 @@ object Tags {
 /** Genre and year read from the file itself; Android's own index often misses or keeps old values. */
 data class FileInfo(val modified: Long, val genre: String?, val year: Int)
 
+data class Binned(val uri: Uri, val title: String, val artist: String, val daysLeft: Int, val size: Long)
+
 data class Playlist(val id: Long, val name: String, val paths: List<String>)
 
 class Db private constructor(ctx: Context) : SQLiteOpenHelper(ctx, "dhun.db", null, 1) {
@@ -313,6 +358,17 @@ class Db private constructor(ctx: Context) : SQLiteOpenHelper(ctx, "dhun.db", nu
         val out = ArrayList<Play>(q.count)
         while (q.moveToNext()) out += Play(q.getString(0), q.getString(1), q.getString(2), q.getString(3), q.getLong(4), q.getLong(5), q.getLong(6), q.getInt(7) == 1)
         out
+    }
+
+    /** A deleted copy hands its history, heart and playlist places to the copy that was kept. */
+    fun handOver(moves: Map<String, String>) = tx {
+        for ((from, to) in moves) {
+            execSQL("UPDATE plays SET path=? WHERE path=?", arrayOf(to, from))
+            execSQL("UPDATE OR IGNORE favs SET path=? WHERE path=?", arrayOf(to, from))
+            delete("favs", "path=?", arrayOf(from))
+            execSQL("DELETE FROM playlist_songs WHERE path=? AND pid IN (SELECT pid FROM playlist_songs WHERE path=?)", arrayOf(from, to))
+            execSQL("UPDATE playlist_songs SET path=? WHERE path=?", arrayOf(to, from))
+        }
     }
 
     fun clearPlays() { writableDatabase.delete("plays", null, null) }

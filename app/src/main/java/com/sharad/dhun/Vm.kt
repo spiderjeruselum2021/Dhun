@@ -40,6 +40,8 @@ sealed interface Screen {
     data object Settings : Screen
     data object Fix : Screen
     data object Sort : Screen
+    data object Duplicates : Screen
+    data object Bin : Screen
     data class Collection(val kind: Kind, val key: String) : Screen
     data class Edit(val paths: List<String>) : Screen
 }
@@ -278,6 +280,87 @@ class Vm(app: Application) : AndroidViewModel(app) {
     }
 
     fun albumKey(s: Song): String = s.album.lowercase() + "|" + (s.albumArtist.ifBlank { if (s.hasAlbum) "" else s.folder }).lowercase()
+
+    // ---------- deleting and duplicates ----------
+
+    /** Android's own confirmation, shown by the main screen. */
+    var confirm by mutableStateOf<android.content.IntentSender?>(null)
+    private var afterConfirm: (suspend () -> Unit)? = null
+    var bin by mutableStateOf<List<Binned>>(emptyList())
+    var dups by mutableStateOf<List<DupGroup>?>(null)
+    var dupProgress by mutableStateOf<Float?>(null)
+    val dupTicks = androidx.compose.runtime.mutableStateMapOf<String, Boolean>()
+    private var dupJob: Job? = null
+
+    fun delete(list: List<Song>, handOver: Map<String, String> = emptyMap()) = viewModelScope.launch {
+        val app = getApplication<Application>()
+        val paths = list.map { it.path }.toSet()
+        val sender = withContext(Dispatchers.IO) { runCatching { Library.uris(app, paths.toList()).takeIf { it.isNotEmpty() }?.let { Library.binRequest(app, it, true) } }.getOrNull() }
+        if (sender == null) { message = "Couldn't delete. Refresh the library and try again."; return@launch }
+        afterConfirm = {
+            controller?.let { c -> for (i in c.mediaItemCount - 1 downTo 0) if (c.getMediaItemAt(i).mediaId in paths) c.removeMediaItem(i) }
+            if (handOver.isNotEmpty()) withContext(Dispatchers.IO) { db.handOver(handOver) }
+            refreshSongs()
+            loadPlays()
+            dups = dups?.map { g -> g.copy(songs = g.songs.filter { it.path !in paths }) }?.filter { it.songs.size > 1 }
+            paths.forEach { dupTicks.remove(it) }
+            message = "Moved ${count(paths.size, "song")} to the bin. You can restore ${if (paths.size == 1) "it" else "them"} for 30 days."
+        }
+        confirm = sender
+    }
+
+    fun confirmed(yes: Boolean) {
+        val f = afterConfirm
+        afterConfirm = null
+        if (yes && f != null) viewModelScope.launch { f() }
+    }
+
+    fun loadBin() = viewModelScope.launch { bin = withContext(Dispatchers.IO) { runCatching { Library.binned(getApplication()) }.getOrDefault(emptyList()) } }
+
+    fun restore(list: List<Binned>) {
+        val sender = runCatching { Library.binRequest(getApplication(), list.map { it.uri }, false) }.getOrNull()
+        if (sender == null) { message = "Couldn't restore. Try the bin in the Files app."; return }
+        afterConfirm = { refreshSongs(); loadPlays(); loadBin(); indexArt(); message = "Restored ${count(list.size, "song")}" }
+        confirm = sender
+    }
+
+    fun findDups() {
+        dupJob?.cancel()
+        dupTicks.clear()
+        dups = null
+        dupProgress = 0f
+        dupJob = viewModelScope.launch {
+            val list = songs
+            val same = withContext(Dispatchers.IO) { Library.identical(list) { i, n -> dupProgress = if (n > 0) i.toFloat() / n else 0f } }
+            val g = withContext(Dispatchers.Default) { findDuplicates(list, same, playCount) }
+            // Only byte-for-byte copies are ticked in advance. The rest are for the person to judge.
+            g.filter { it.exact }.forEach { x -> x.songs.drop(1).forEach { dupTicks[it.path] = true } }
+            dups = g
+            dupProgress = null
+        }
+    }
+
+    fun tickDup(g: DupGroup, s: Song) {
+        val on = dupTicks[s.path] != true
+        if (on && g.songs.count { dupTicks[it.path] != true } <= 1) { message = "One copy always stays. Untick another copy first."; return }
+        dupTicks[s.path] = on
+    }
+
+    fun tickExtras() { dups?.forEach { g -> g.songs.forEachIndexed { i, s -> dupTicks[s.path] = i > 0 } } }
+
+    fun deleteDups() {
+        val moves = HashMap<String, String>()
+        val gone = ArrayList<Song>()
+        // Groups that keep a copy come first. A group where all are ticked is only cleared if one of its songs
+        // is also in a group that keeps something, so at least one copy of every song always stays.
+        dups?.sortedBy { g -> g.songs.all { dupTicks[it.path] == true } }?.forEach { g ->
+            val keep = g.songs.firstOrNull { dupTicks[it.path] != true } ?: g.songs.firstOrNull { it.path in moves } ?: return@forEach
+            g.songs.filter { dupTicks[it.path] == true }.forEach { gone += it; if (it.path != keep.path) moves[it.path] = keep.path }
+        }
+        // A kept copy in one group can be deleted in another, so follow the trail to a file that stays.
+        fun end(p: String): String { var x = p; var n = 0; while (x in moves && n++ < 20) x = moves.getValue(x); return x }
+        if (gone.isNotEmpty()) delete(gone.distinctBy { it.path }, moves.mapValues { end(it.value) })
+    }
 
     // ---------- categories ----------
 

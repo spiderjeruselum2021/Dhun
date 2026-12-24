@@ -138,7 +138,10 @@ fun waveStart(s: FloatArray, room: Int): Int {
     return 0
 }
 
-enum class VizStyle(val label: String) { Bars("Bars"), Mirror("Mirror bars"), Wave("Wave"), Ring("Ring"), Swirl("Swirl"), Fire("Fire") }
+enum class VizStyle(val label: String) { Bars("Bars"), Mirror("Mirror bars"), Wave("Wave"), Ring("Ring"), Swirl("Swirl"), Fire("Fire"),
+    Blocks("Blocks"), Ridges("Mountains"), Stars("Stars"), Tunnel("Tunnel"), Fountain("Fountain"), Kaleido("Kaleidoscope"), Ripples("Ripples"), Plasma("Plasma") }
+
+enum class VizAuto(val label: String) { Off("Never"), Song("Every song"), Half("Every 30 seconds") }
 
 enum class VizColours(val label: String, val stops: List<Int>?) {
     Cover("From cover", null),
@@ -161,13 +164,25 @@ data class Viz(
     val fall: Float = 1.6f,
     val caps: Boolean = true,
     val delay: Float = 0f,
+    val auto: VizAuto = VizAuto.Off,
 ) {
-    fun save() = listOf(on, style.name, colours.name, hueLow, hueHigh, bars, gain, fall, caps, delay).joinToString("|")
+    fun save() = listOf(on, style.name, colours.name, hueLow, hueHigh, bars, gain, fall, caps, delay, auto.name).joinToString("|")
 
     companion object {
         fun load(s: String?): Viz = runCatching {
             val p = s!!.split('|')
-            Viz(p[0].toBoolean(), VizStyle.valueOf(p[1]), VizColours.valueOf(p[2]), p[3].toFloat(), p[4].toFloat(), p[5].toInt().coerceIn(8, 64), p[6].toFloat(), p[7].toFloat(), p[8].toBoolean(), p[9].toFloat())
+            Viz(p[0].toBoolean(), VizStyle.valueOf(p[1]), VizColours.valueOf(p[2]), p[3].toFloat(), p[4].toFloat(), p[5].toInt().coerceIn(8, 64), p[6].toFloat(), p[7].toFloat(), p[8].toBoolean(), p[9].toFloat(), p.getOrNull(10)?.let { VizAuto.valueOf(it) } ?: VizAuto.Off)
         }.getOrDefault(Viz())
     }
+}
+
+/** A fresh look: always a different style, with everything else rolled too. Bluetooth delay and where it shows are left alone. */
+fun rollViz(v: Viz, r: kotlin.random.Random): Viz {
+    val low = r.nextFloat() * 360
+    return v.copy(
+        style = VizStyle.entries.filter { it != v.style }.random(r),
+        colours = VizColours.entries.random(r),
+        hueLow = low, hueHigh = (low + 60 + r.nextFloat() * 240) % 360,
+        bars = r.nextInt(12, 57), gain = 0.75f + r.nextFloat() * 0.75f, fall = 0.7f + r.nextFloat() * 2.5f, caps = r.nextFloat() < 0.65f,
+    )
 }
