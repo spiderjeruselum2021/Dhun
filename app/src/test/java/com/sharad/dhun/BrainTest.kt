@@ -82,6 +82,23 @@ class BrainTest {
         assertEquals(m.getValue("now").songs, Taste(all, plays, now, tz).mixes().first { it.key == "now" }.songs)
     }
 
+    @Test fun groupsGenres() {
+        mapOf("Bollywood" to "Bollywood", "Hip-Hop/Rap" to "Hip-hop", "Devotional & Spiritual" to "Devotional", "Regional Indian" to "Regional Indian",
+            "Indian Pop" to "Indian pop", "R&B/Soul" to "R&B and soul", "Alternative" to "Rock and alternative", "Heavy Metal" to "Metal", "K-Pop" to "K-pop",
+            "Indian Classical" to "Indian classical", "Classical" to "Western classical", "Trap" to "Hip-hop", "Assamese Folk" to "Assamese", "Lo-Fi" to "Calm and instrumental",
+            "Gamelan" to "Gamelan").forEach { (g, want) -> assertEquals(g, want, styleOf(g)) }
+        listOf("", "Other", "Unknown", "www.PagalWorld.com", "255").forEach { assertEquals(it, null, styleOf(it)) }
+    }
+
+    @Test fun categoryPriorityAndGuesses() {
+        val a = song(1, "Z", "Bollywood"); val b = song(2, "Z", "Bollywood"); val c = song(3, "Z"); val d = song(4, "Q"); val e = song(5, "Q", title = "মোৰ গান")
+        assertEquals("Mine", categoryOf(a, mapOf(a.path to "Mine")))
+        assertEquals("Assamese", categoryOf(e, emptyMap()))
+        val known = listOf(a, b, c, d, e).mapNotNull { s -> categoryOf(s, emptyMap())?.let { s.path to it } }.toMap()
+        assertEquals(mapOf(c.path to "Bollywood"), guessCategories(listOf(a, b, c, d, e), known))
+        assertEquals("1990s", decadeOf(a.copy(year = 1997)))
+    }
+
     @Test fun forgottenFavourites() {
         val s = (1..5).map { song(it) }
         val plays = s.flatMap { x -> (0..3).map { play(x, now - (60 + it) * day) } }

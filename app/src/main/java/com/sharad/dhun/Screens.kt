@@ -106,6 +106,19 @@ fun HomeScreen(vm: Vm) {
                 }
             }
         }
+        val unsorted = vm.songs.size - vm.categories.size
+        if (unsorted > 0) item {
+            Row(
+                Modifier.padding(start = 20.dp, end = 20.dp, top = 10.dp).fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(c.secondaryContainer).clickable { vm.go(Screen.Sort) }.padding(16.dp),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                Icon(Ic.Category, null, tint = c.onSecondaryContainer)
+                Column {
+                    Text("Sort into categories", style = MaterialTheme.typography.titleMedium, color = c.onSecondaryContainer)
+                    Text("${count(unsorted, "song isn't", "songs aren't")} sorted yet", style = MaterialTheme.typography.bodySmall, color = c.onSecondaryContainer)
+                }
+            }
+        }
         item { Heading("Recently added") }
         itemsIndexed(added, key = { _, s -> s.path }) { i, s ->
             SongRow(s, vm.now?.path == s.path, trailing = { IconBtn(Ic.More, "Options for ${s.title}") { vm.menuFor = s } }, onLong = { vm.menuFor = s }) { vm.play(added, i) }
@@ -115,7 +128,7 @@ fun HomeScreen(vm: Vm) {
 
 // ---------- library ----------
 
-private val libTabs = listOf("Songs", "Playlists", "Albums", "Artists", "Folders", "Genres")
+private val libTabs = listOf("Songs", "Categories", "Playlists", "Albums", "Artists", "Folders")
 
 @Composable
 fun LibraryScreen(vm: Vm) {
@@ -151,8 +164,9 @@ fun LibraryScreen(vm: Vm) {
                 }
                 SongList(vm, list)
             }
-            1 -> PlaylistTab(vm)
-            2 -> {
+            1 -> CategoryTab(vm)
+            2 -> PlaylistTab(vm)
+            3 -> {
                 val albums = remember(vm.songs) { vm.songs.filter { it.album.isNotBlank() }.groupBy { vm.albumKey(it) }.toList().sortedBy { it.second[0].album.lowercase() } }
                 LazyVerticalGrid(GridCells.Adaptive(150.dp), contentPadding = PaddingValues(20.dp), horizontalArrangement = Arrangement.spacedBy(14.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
                     items(albums.size, key = { albums[it].first }) { i ->
@@ -165,21 +179,16 @@ fun LibraryScreen(vm: Vm) {
                     }
                 }
             }
-            3 -> {
+            4 -> {
                 val artists = remember(vm.songs) {
                     vm.songs.flatMap { s -> s.artists.ifEmpty { listOf(UNKNOWN) }.map { it to s } }.groupBy({ it.first.lowercase() }, { it }).values
                         .map { g -> g[0].first to g.map { it.second } }.sortedWith(compareBy({ it.first == UNKNOWN }, { it.first.lowercase() }))
                 }
                 GroupList(artists) { vm.go(Screen.Collection(Kind.Artist, it)) }
             }
-            4 -> {
+            else -> {
                 val f = remember(vm.songs) { vm.songs.groupBy { it.folder }.toList().sortedBy { it.first.substringAfterLast('/').lowercase() } }
                 GroupList(f, label = { it.substringAfterLast('/') }, sub = { it.removePrefix("/storage/emulated/0/") }) { vm.go(Screen.Collection(Kind.Folder, it)) }
-            }
-            else -> {
-                val g = remember(vm.songs) { vm.songs.filter { it.genre.isNotBlank() }.groupBy { it.genre.lowercase() }.values.map { it[0].genre to it }.sortedBy { it.first.lowercase() } }
-                if (g.isEmpty()) Empty("No genres yet", "Fixing missing details fills in genres where they can be found.", "Fix missing details") { vm.openFix() }
-                else GroupList(g) { vm.go(Screen.Collection(Kind.Genre, it)) }
             }
         }
     }
@@ -197,8 +206,9 @@ private fun SortMenu(vm: Vm) {
 }
 
 @Composable
-private fun GroupList(groups: List<Pair<String, List<Song>>>, label: (String) -> String = { it }, sub: (String) -> String? = { null }, open: (String) -> Unit) {
+fun GroupList(groups: List<Pair<String, List<Song>>>, label: (String) -> String = { it }, sub: (String) -> String? = { null }, header: @Composable () -> Unit = {}, open: (String) -> Unit) {
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(vertical = 8.dp)) {
+        item { header() }
         items(groups, key = { it.first }) { (name, songs) ->
             Row(Modifier.fillMaxWidth().clickable { open(name) }.padding(horizontal = 20.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                 Collage(songs, Modifier.size(54.dp), 8.dp)
@@ -225,6 +235,7 @@ fun SongList(vm: Vm, songs: List<Song>, note: (Song) -> String? = { null }, head
             IconBtn(Ic.SelectAll, "Select all") { picked = songs.map { it.path }.toSet() }
             IconBtn(Ic.Queue, "Play next") { vm.playNext(chosen()); picked = emptySet() }
             IconBtn(Ic.PlaylistAdd, "Add to playlist") { vm.addTo = chosen(); picked = emptySet() }
+            IconBtn(Ic.Category, "Set category") { vm.categorise = chosen(); picked = emptySet() }
             IconBtn(Ic.Edit, "Edit details") { vm.go(Screen.Edit(chosen().map { it.path })) }
             IconBtn(Ic.FindOnline, "Find details online") { vm.openFix(chosen()) }
         }
@@ -388,7 +399,7 @@ fun StatsScreen(vm: Vm) {
         1 -> month.timeInMillis to (month.clone() as Calendar).apply { add(Calendar.MONTH, 1) }.timeInMillis
         else -> 0L to now + 1
     }
-    val r = remember(vm.plays, vm.byPath, from, to) { report(vm.plays, vm.byPath, from, to) }
+    val r = remember(vm.plays, vm.byPath, vm.categories, from, to) { report(vm.plays, vm.byPath.mapValues { (p, s) -> s.copy(genre = vm.categories[p].orEmpty()) }, from, to) }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 28.dp)) {
         item { TopLine("Stats", vm) }
         item {
@@ -436,7 +447,7 @@ fun StatsScreen(vm: Vm) {
             }
         }
         if (r.artists.isNotEmpty()) { item { Heading("Top artists") }; item { Bars(r.artists.take(8)) } }
-        if (r.genres.isNotEmpty()) { item { Heading("Top genres") }; item { Bars(r.genres.take(6)) } }
+        if (r.genres.isNotEmpty()) { item { Heading("Top categories") }; item { Bars(r.genres.take(6)) } }
     }
 }
 

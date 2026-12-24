@@ -40,6 +40,9 @@ tap('Options for Glass Lake'); shot('menu'); tap('Edit details and cover',wait=3
 n=find('Glass Lake')
 if n: sh('input tap %d %d'%((n[2][0]+n[2][2])//2,(n[2][1]+n[2][3])//2)); time.sleep(1); sh('input keyevent 123'); sh('input text X'); time.sleep(1)
 back(); tap('Save',wait=5); shot('saved')
+tap('Categories'); shot('categories'); tap('Decade'); shot('decades'); tap('Style'); tap('Metal'); shot('category')
+back(); tap('Sort 7 more') or tap('more song'); shot('sort'); tap('Look up online',wait=40); shot('sort_online')
+tap('Other',last=True); shot('picker'); tap('New category'); sh('input text Party'); time.sleep(1); tap('Create category'); shot('sorted_own'); tap('Library'); tap('Categories'); shot('categories_after')
 tap('Stats',wait=3); shot('stats'); sh('input swipe 500 1700 500 500 400'); time.sleep(1); shot('stats2')
 tap('Discover',wait=15); shot('discover')
 f=[n for n in nodes() if n[1] in('Preview',)]

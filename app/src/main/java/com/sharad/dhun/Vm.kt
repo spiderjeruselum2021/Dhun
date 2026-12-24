@@ -39,11 +39,12 @@ sealed interface Screen {
     data object Stats : Screen
     data object Settings : Screen
     data object Fix : Screen
+    data object Sort : Screen
     data class Collection(val kind: Kind, val key: String) : Screen
     data class Edit(val paths: List<String>) : Screen
 }
 
-enum class Kind { Album, Artist, Folder, Playlist, Mix, Favourites, Genre }
+enum class Kind { Album, Artist, Folder, Playlist, Mix, Favourites, Genre, Category, Decade }
 enum class SortBy(val label: String) { Title("Title"), Artist("Artist"), Added("Recently added"), Played("Most played"), Length("Length") }
 
 data class QItem(val uid: Long, val path: String)
@@ -81,6 +82,10 @@ class Vm(app: Application) : AndroidViewModel(app) {
     var playCount by mutableStateOf<Map<String, Int>>(emptyMap())
     var favs by mutableStateOf<List<String>>(emptyList())
     var playlists by mutableStateOf<List<Playlist>>(emptyList())
+    var categories by mutableStateOf<Map<String, String>>(emptyMap()) // path to category
+    var guesses by mutableStateOf<Map<String, String>>(emptyMap())
+    private var chosen: Map<String, String> = emptyMap()
+    private var onlineGuesses: Map<String, String> = emptyMap()
     var noArt by mutableStateOf<Set<String>>(emptySet())
     var mixes by mutableStateOf<List<Mix>>(emptyList())
     private var taste: Taste? = null
@@ -116,6 +121,7 @@ class Vm(app: Application) : AndroidViewModel(app) {
     // sheets shown over any screen
     var menuFor by mutableStateOf<Song?>(null)
     var addTo by mutableStateOf<List<Song>?>(null)
+    var categorise by mutableStateOf<List<Song>?>(null)
 
     fun checkAccess() {
         val ok = ContextCompat.checkSelfPermission(getApplication(), permission) == PackageManager.PERMISSION_GRANTED
@@ -139,6 +145,7 @@ class Vm(app: Application) : AndroidViewModel(app) {
     private suspend fun refreshSongs() {
         val app = getApplication<Application>()
         val r = withContext(Dispatchers.IO) { Triple(Library.scan(app), db.favs(), db.playlists()) }
+        chosen = withContext(Dispatchers.IO) { db.categories() }
         everything = r.first
         favs = r.second
         playlists = r.third
@@ -149,6 +156,12 @@ class Vm(app: Application) : AndroidViewModel(app) {
         folders = everything.groupingBy { it.folder }.eachCount().toList().sortedBy { it.first.substringAfterLast('/').lowercase() }
         songs = everything.filter { folderOn(it.folder) && it.durationMs >= minSeconds * 1000L }.sortedBy { it.title.lowercase() }
         byPath = songs.associateBy { it.path }
+        refreshCategories()
+    }
+
+    private fun refreshCategories() {
+        categories = songs.mapNotNull { s -> categoryOf(s, chosen)?.let { s.path to it } }.toMap()
+        guesses = guessCategories(songs, categories) + onlineGuesses.filterKeys { it !in categories }
     }
 
     fun folderOn(folder: String): Boolean = when (folder) {
@@ -186,10 +199,10 @@ class Vm(app: Application) : AndroidViewModel(app) {
     private fun rebuildMixes() {
         mixJob?.cancel()
         mixJob = viewModelScope.launch {
-            val s = songs; val p = plays
+            val s = songs.map { x -> categories[x.path]?.let { x.copy(genre = it) } ?: x }; val p = plays
             val (t, m) = withContext(Dispatchers.Default) { Taste(s, p, System.currentTimeMillis()).let { it to it.mixes() } }
             taste = t
-            mixes = m
+            mixes = m.map { x -> x.copy(songs = x.songs.mapNotNull { byPath[it.path] }) }
         }
     }
 
@@ -221,6 +234,8 @@ class Vm(app: Application) : AndroidViewModel(app) {
             .sortedWith(compareBy({ it.album.lowercase() }, { it.track }, { it.title.lowercase() }))
         Kind.Folder -> songs.filter { it.folder == c.key }.sortedBy { it.fileName.lowercase() }
         Kind.Genre -> songs.filter { it.genre.equals(c.key, true) }
+        Kind.Category -> songs.filter { categories[it.path] == c.key }
+        Kind.Decade -> songs.filter { decadeOf(it) == c.key }.sortedBy { it.year }
         Kind.Playlist -> playlists.firstOrNull { "${it.id}" == c.key }?.paths.orEmpty().mapNotNull { byPath[it] }
         Kind.Mix -> mixes.firstOrNull { it.key == c.key }?.songs.orEmpty().mapNotNull { byPath[it.path] }
         Kind.Favourites -> favs.mapNotNull { byPath[it] }
@@ -236,6 +251,58 @@ class Vm(app: Application) : AndroidViewModel(app) {
     }
 
     fun albumKey(s: Song): String = s.album.lowercase() + "|" + (s.albumArtist.ifBlank { if (s.hasAlbum) "" else s.folder }).lowercase()
+
+    // ---------- categories ----------
+
+    /** Kept inside Dhun; the song files are not changed. */
+    fun setCategory(list: List<Song>, name: String?) {
+        val paths = list.map { it.path }
+        chosen = if (name == null) chosen - paths.toSet() else chosen + paths.associateWith { name }
+        refreshCategories()
+        rebuildMixes()
+        viewModelScope.launch(Dispatchers.IO.limitedParallelism(1)) { db.setCategory(paths, name) }
+    }
+
+    fun acceptGuesses() {
+        val g = guesses
+        g.entries.groupBy({ it.value }, { it.key }).forEach { (name, paths) -> setCategory(paths.mapNotNull { byPath[it] }, name) }
+        message = "Sorted ${count(g.size, "song")}"
+    }
+
+    var sortLeft by mutableIntStateOf(0)
+    var sortRunning by mutableStateOf(false)
+    private var sortJob: Job? = null
+    private val sortTried = HashSet<String>()
+
+    fun stopSorting() { sortJob?.cancel() }
+
+    /** Sure matches are sorted straight away; less certain ones wait as suggestions. */
+    fun sortOnline() {
+        if (sortRunning) return
+        sortJob = viewModelScope.launch {
+            sortRunning = true
+            var done = 0
+            try {
+                val todo = songs.filter { it.path !in categories && it.path !in guesses && it.path !in sortTried }
+                sortLeft = todo.size
+                for (s in todo) {
+                    if (s.path !in categories) {
+                        val m = Online.find(s).firstOrNull { it.score >= 0.6 && styleOf(it.genre) != null }
+                        val style = m?.let { styleOf(it.genre) }
+                        if (style != null && m.strong) { setCategory(listOf(s), style); done++ }
+                        else if (style != null) { onlineGuesses = onlineGuesses + (s.path to style); refreshCategories() }
+                    }
+                    sortTried += s.path
+                    sortLeft--
+                }
+                message = if (todo.isEmpty()) "Dhun has already looked these up" else "Sorted ${count(done, "song")} online"
+            } catch (e: java.io.IOException) {
+                message = "Couldn't reach the music catalogue. Check your internet connection."
+            } finally {
+                sortRunning = false
+            }
+        }
+    }
 
     fun toggleFav(path: String) {
         val on = path !in favs
@@ -428,7 +495,7 @@ class Vm(app: Application) : AndroidViewModel(app) {
 
     fun playSimilar(s: Song) = viewModelScope.launch {
         val t = taste ?: return@launch
-        val list = withContext(Dispatchers.Default) { t.similar(s) }
+        val list = withContext(Dispatchers.Default) { t.similar(categories[s.path]?.let { s.copy(genre = it) } ?: s) }.mapNotNull { byPath[it.path] }
         playInOrder(listOf(s) + list)
         message = if (list.isEmpty()) "Nothing similar found yet. Fill in the artist and genre to help." else "Playing songs like ${s.title}"
     }

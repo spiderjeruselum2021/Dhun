@@ -143,6 +143,7 @@ private fun Root(vm: Vm) {
                     Screen.Stats -> StatsScreen(vm)
                     Screen.Settings -> SettingsScreen(vm)
                     Screen.Fix -> FixScreen(vm)
+                    Screen.Sort -> SortScreen(vm)
                     is Screen.Collection -> CollectionScreen(vm, s)
                     is Screen.Edit -> EditScreen(vm, s.paths)
                 }
@@ -153,6 +154,7 @@ private fun Root(vm: Vm) {
     }
     vm.menuFor?.let { SongMenu(vm, it) }
     vm.addTo?.let { AddToPlaylist(vm, it) }
+    vm.categorise?.let { CategoryPicker(vm, it) }
 }
 
 @Composable
@@ -343,6 +345,7 @@ private fun SongMenu(vm: Vm, song: Song) {
                 SheetItem(Ic.PlaylistAdd, "Add to playlist", act { vm.addTo = listOf(song) })
                 val fav = song.path in vm.favs
                 SheetItem(if (fav) Ic.Heart else Ic.HeartOff, if (fav) "Remove from favourites" else "Add to favourites", act { vm.toggleFav(song.path) })
+                SheetItem(Ic.Category, "Category: ${vm.categories[song.path] ?: "not sorted"}", act { vm.categorise = listOf(song) })
                 SheetItem(Ic.Edit, "Edit details and cover", act { vm.go(Screen.Edit(listOf(song.path))) })
                 if (song.hasArtist) SheetItem(Ic.Artist, "Go to artist", act { vm.go(Screen.Collection(Kind.Artist, song.artists.first())) })
                 if (song.album.isNotBlank()) SheetItem(Ic.Album, "Go to album", act { vm.go(Screen.Collection(Kind.Album, vm.albumKey(song))) })

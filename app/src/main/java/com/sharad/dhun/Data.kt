@@ -266,6 +266,23 @@ class Db private constructor(ctx: Context) : SQLiteOpenHelper(ctx, "dhun.db", nu
 
     override fun onUpgrade(d: SQLiteDatabase, a: Int, b: Int) {}
 
+    /** Added after the first release, so it is created here for people who are updating. */
+    override fun onOpen(d: SQLiteDatabase) {
+        d.execSQL("CREATE TABLE IF NOT EXISTS categories(path TEXT PRIMARY KEY, name TEXT)")
+    }
+
+    fun categories(): Map<String, String> = readableDatabase.rawQuery("SELECT path,name FROM categories", null).use { q ->
+        buildMap { while (q.moveToNext()) put(q.getString(0), q.getString(1)) }
+    }
+
+    /** null puts the songs back to automatic sorting. */
+    fun setCategory(paths: List<String>, name: String?) = tx {
+        paths.forEach { p ->
+            if (name == null) delete("categories", "path=?", arrayOf(p))
+            else insertWithOnConflict("categories", null, ContentValues().apply { put("path", p); put("name", name) }, SQLiteDatabase.CONFLICT_REPLACE)
+        }
+    }
+
     fun addPlay(p: Play) {
         writableDatabase.insert("plays", null, ContentValues().apply {
             put("path", p.path); put("title", p.title); put("artist", p.artist); put("genre", p.genre)

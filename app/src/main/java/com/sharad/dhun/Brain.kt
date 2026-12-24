@@ -165,6 +165,62 @@ fun mergeMatch(song: Song, m: Match): TagEdit {
     )
 }
 
+// ---------- categories ----------
+
+private val styles: List<Pair<String, List<String>>> = listOf(
+    "Devotional" to listOf("devotional", "bhajan", "bhakti", "kirtan", "borgeet", "naam", "spiritual", "gospel", "christian", "worship", "religious", "sufi", "qawwali"),
+    "Assamese" to listOf("assamese", "assam", "bihu", "axomiya"),
+    "Ghazal" to listOf("ghazal", "ghazals"),
+    "Indian classical" to listOf("indian classical", "hindustani", "carnatic", "raga", "raag"),
+    "Bollywood" to listOf("bollywood", "hindi film", "filmi", "indian film", "hindi"),
+    "Indian pop" to listOf("indian pop", "indipop", "indi pop", "indie hindi"),
+    "Regional Indian" to listOf("regional indian", "bengali", "punjabi", "tamil", "telugu", "marathi", "malayalam", "kannada", "gujarati", "bhojpuri", "odia", "khasi", "garo", "nepali", "manipuri", "haryanvi", "rajasthani", "indian"),
+    "K-pop" to listOf("k pop", "kpop"),
+    "Soundtracks" to listOf("soundtrack", "soundtracks", "score", "ost", "film", "movie", "musicals"),
+    "Hip-hop" to listOf("hip hop", "hiphop", "rap", "trap", "drill"),
+    "Metal" to listOf("metal", "metalcore", "heavy metal"),
+    "Dance and electronic" to listOf("electronic", "electronica", "dance", "edm", "house", "techno", "trance", "dubstep", "electro", "disco", "drum bass", "synthwave", "remix"),
+    "Rock and alternative" to listOf("rock", "punk", "grunge", "alternative", "indie", "emo", "britpop"),
+    "Jazz and blues" to listOf("jazz", "blues", "swing", "bossa nova"),
+    "R&B and soul" to listOf("r b", "rnb", "soul", "funk", "motown"),
+    "Western classical" to listOf("classical", "opera", "baroque", "orchestral", "symphony"),
+    "Folk and country" to listOf("folk", "country", "acoustic", "singer songwriter", "americana", "bluegrass"),
+    "Latin and reggae" to listOf("latin", "reggae", "reggaeton", "salsa", "ska", "dancehall"),
+    "Calm and instrumental" to listOf("instrumental", "ambient", "new age", "lo fi", "lofi", "chill", "chillout", "meditation", "easy listening", "relaxation"),
+    "Children" to listOf("children", "children s", "kids", "nursery"),
+    "Pop" to listOf("pop", "synthpop", "dance pop", "top 40"),
+    "World" to listOf("world", "worldwide", "ethnic"),
+)
+private val notAGenre = setOf("", "unknown", "other", "others", "music", "genre", "misc", "miscellaneous", "none", "default", "undefined", "blues country", "audio", "songs", "mp3")
+
+/** Groups the hundreds of genre names found in music files into a few easy ones. null = can't tell. */
+fun styleOf(genre: String): String? {
+    val g = norm(genre)
+    if (g in notAGenre || g.none { it.isLetter() } || "www" in g || genre.contains(".com", true)) return null
+    val padded = " $g "
+    return styles.firstOrNull { (_, words) -> words.any { " $it " in padded } }?.first ?: genre.trim()
+}
+
+/** The person's own choice wins, then the genre stored in the file. Letters used only in Assamese settle the rest. */
+fun categoryOf(s: Song, chosen: Map<String, String>): String? =
+    chosen[s.path] ?: styleOf(s.genre)
+        ?: if ((s.title + s.artist + s.album).any { it == 'ৰ' || it == 'ৱ' }) "Assamese" else null
+
+/** For songs without a category: what most of the same artist's songs are. */
+fun guessCategories(songs: List<Song>, known: Map<String, String>): Map<String, String> {
+    val byArtist = HashMap<String, HashMap<String, Int>>()
+    for (s in songs) known[s.path]?.let { c -> s.artists.forEach { byArtist.getOrPut(norm(it)) { HashMap() }.merge(c, 1, Int::plus) } }
+    return songs.filter { it.path !in known }.mapNotNull { s ->
+        s.artists.firstNotNullOfOrNull { a ->
+            val m = byArtist[norm(a)] ?: return@firstNotNullOfOrNull null
+            val top = m.maxBy { it.value }
+            if (top.value >= 2 && top.value >= 0.7 * m.values.sum()) top.key else null
+        }?.let { s.path to it }
+    }.toMap()
+}
+
+fun decadeOf(s: Song): String = if (s.year in 1900..2099) "${s.year / 10 * 10}s" else "Year not known"
+
 // ---------- suggestions ----------
 
 private const val DAY = 86_400_000L
