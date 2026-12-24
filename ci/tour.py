@@ -43,6 +43,12 @@ tap('Pause'); tap('Play'); tap('Smaller'); shot('float_small'); tap('Next song',
 t=[q for q in nodes() if 'Artist' in q[0] or 'Zubeen' in q[0]]
 if t: sh('input tap %d %d'%((t[0][2][0]+t[0][2][2])//2,(t[0][2][1]+t[0][2][3])//2)); time.sleep(4)
 W=''; shot('float_back_in_app'); print('BACK',bool(find('Equaliser')),bool(find('Repeating the queue')),flush=True)
+back(); tap('Home'); tap('Settings'); tap('Show a small player'); shot('float_setting'); sh('input keyevent 3'); time.sleep(3); shot('float_auto'); W='--windows'
+print('BACK auto',bool(find('Close floating player')),flush=True); tap('Close floating player'); print('BACK closed',not find('Close floating player'),flush=True)
+W=''; sh('am start -n com.sharad.dhun/.MainActivity'); time.sleep(2); tap('Pause'); sh('input keyevent 3'); time.sleep(3); W='--windows'; print('BACK hidden when paused',not find('Close floating player'),flush=True)
+W=''; sh('am start -n com.sharad.dhun/.MainActivity'); time.sleep(2); tap('Play',last=True)
+b=[n for n in nodes() if n[1]=='Next song']
+a=b[0][2]; sh(f'input tap 300 {(a[1]+a[3])//2}'); time.sleep(3)
 tap('Next song',last=True); tap('Queue',last=True); shot('queue')
 m=[n for n in nodes() if n[1]=='Move']
 if len(m)>3:
