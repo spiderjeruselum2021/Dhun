@@ -37,6 +37,11 @@ import kotlin.math.abs
 import kotlin.math.max
 
 class App : Application(), ImageLoaderFactory {
+    override fun onCreate() {
+        super.onCreate()
+        Shared.load(this)
+    }
+
     override fun newImageLoader(): ImageLoader = ImageLoader.Builder(this)
         .components {
             add(SongArtKeyer())

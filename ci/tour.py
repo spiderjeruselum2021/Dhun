@@ -1,8 +1,9 @@
 import subprocess as sp, time, re, html
 def sh(c): return sp.run(['adb','shell',c],capture_output=True,text=True).stdout
+W=''
 def nodes():
     for _ in range(4):
-        sh('uiautomator dump /sdcard/u.xml'); x=sh('cat /sdcard/u.xml')
+        sh('rm -f /sdcard/u.xml; uiautomator dump '+W+' /sdcard/u.xml'); x=sh('cat /sdcard/u.xml')
         r=[(html.unescape(t),html.unescape(d),tuple(map(int,b))) for t,d,*b in re.findall(r'<node[^>]*? text="([^"]*)"[^>]*?content-desc="([^"]*)"[^>]*?bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',x)]
         if r: return r
         time.sleep(1)
@@ -31,6 +32,17 @@ for t in ('Mirror bars','Wave','Ring','Swirl','Fire'): tap(t,last=True,wait=3); 
 tap('My colours'); shot('viz_mine'); tap('Neon'); tap('Swirl'); sh('input swipe 500 1900 500 1100 400'); time.sleep(1); shot('viz_knobs')
 back(); shot('viz_player'); tap('moving with the music',wait=4); shot('viz_full'); sh('input swipe 900 1000 200 1000 250'); time.sleep(4); shot('viz_full_next'); sh('input tap 500 1000'); time.sleep(2)
 tap('Visuals',last=True); tap('Show in the player'); back()
+tap('Equaliser',last=True); shot('eq_sheet'); tap('Rock'); shot('eq_rock'); back()
+print('LEVEL before float',flush=True); tap('Float over other apps',wait=4); shot('float_home'); W='--windows'
+print('FLOATNODES',[n[1] for n in nodes() if n[1]][:40],flush=True)
+tap('Repeat is off'); tap('Show equaliser'); shot('float_eq'); tap('Bass boost'); tap('Change visual style'); shot('float_eq2'); tap('Hide equaliser'); 
+n=[q for q in nodes() if q[1]=='Previous song']
+t=[q for q in nodes() if 'Artist' in q[0] or 'Zubeen' in q[0]]
+if t: x=(t[0][2][0]+t[0][2][2])//2; y=(t[0][2][1]+t[0][2][3])//2; sh(f'input swipe {x} {y} {x} {y+900} 700'); time.sleep(1); shot('float_moved')
+tap('Pause'); tap('Play'); tap('Smaller'); shot('float_small'); tap('Next song',wait=3); shot('float_small_next')
+t=[q for q in nodes() if 'Artist' in q[0] or 'Zubeen' in q[0]]
+if t: sh('input tap %d %d'%((t[0][2][0]+t[0][2][2])//2,(t[0][2][1]+t[0][2][3])//2)); time.sleep(4)
+W=''; shot('float_back_in_app'); print('BACK',bool(find('Equaliser')),bool(find('Repeating the queue')),flush=True)
 tap('Next song',last=True); tap('Queue',last=True); shot('queue')
 m=[n for n in nodes() if n[1]=='Move']
 if len(m)>3:

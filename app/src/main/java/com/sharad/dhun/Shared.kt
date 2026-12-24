@@ -1,0 +1,112 @@
+package com.sharad.dhun
+
+import android.content.Context
+import android.content.SharedPreferences
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.media3.common.C
+import androidx.media3.common.Player
+import androidx.media3.common.audio.AudioProcessor
+import androidx.media3.common.audio.BaseAudioProcessor
+import java.nio.ByteBuffer
+import kotlin.math.roundToInt
+
+/** Settings used by both the app and the floating player, which can outlive the app's screen. */
+object Shared {
+    private lateinit var prefs: SharedPreferences
+    var viz by mutableStateOf(Viz()); private set
+    var eq by mutableStateOf(Eq()); private set
+    var shuffle by mutableStateOf(false); private set
+    var floating by mutableStateOf(false); private set
+    var floatSmall by mutableStateOf(false); private set
+    var original: List<String> = emptyList()
+    /** Read by the sound thread. */
+    @Volatile var liveEq = Eq(); private set
+
+    fun load(ctx: Context) {
+        prefs = ctx.getSharedPreferences("settings", Context.MODE_PRIVATE)
+        viz = Viz.load(prefs.getString("viz", null))
+        eq = Eq.load(prefs.getString("eq", null))
+        liveEq = eq
+        shuffle = prefs.getBoolean("shuffle", false)
+        floating = prefs.getBoolean("floating", false)
+        floatSmall = prefs.getBoolean("float_small", false)
+    }
+
+    fun changeViz(v: Viz) { viz = v; prefs.edit().putString("viz", v.save()).apply() }
+    fun changeEq(e: Eq) { eq = e; liveEq = e; prefs.edit().putString("eq", e.save()).apply() }
+    fun changeShuffle(on: Boolean) { shuffle = on; prefs.edit().putBoolean("shuffle", on).apply() }
+    fun changeFloating(on: Boolean) { floating = on; prefs.edit().putBoolean("floating", on).apply() }
+    fun changeSmall(on: Boolean) { floatSmall = on; prefs.edit().putBoolean("float_small", on).apply() }
+    var floatX: Int get() = prefs.getInt("float_x", 40); set(v) = prefs.edit().putInt("float_x", v).apply()
+    var floatY: Int get() = prefs.getInt("float_y", 260); set(v) = prefs.edit().putInt("float_y", v).apply()
+
+    /** The current song keeps playing; everything else is rearranged around it. */
+    fun toggleShuffle(p: Player) {
+        changeShuffle(!shuffle)
+        val n = p.mediaItemCount
+        val i = p.currentMediaItemIndex
+        if (n < 2) return
+        val items = (0 until n).map { p.getMediaItemAt(it) }
+        val rest = items.filterIndexed { k, _ -> k != i }
+        if (i + 1 < n) p.removeMediaItems(i + 1, n)
+        if (i > 0) p.removeMediaItems(0, i)
+        if (shuffle) {
+            original = items.map { it.mediaId }
+            p.addMediaItems(rest.shuffled())
+        } else {
+            val rank = HashMap<String, Int>()
+            original.forEachIndexed { k, path -> rank.putIfAbsent(path, k) }
+            val here = rank[items[i].mediaId] ?: 0
+            val (before, after) = rest.sortedBy { rank[it.mediaId] ?: Int.MAX_VALUE }.partition { (rank[it.mediaId] ?: Int.MAX_VALUE) < here }
+            p.addMediaItems(after)
+            p.addMediaItems(0, before)
+        }
+    }
+
+    fun cycleRepeat(p: Player) {
+        p.repeatMode = when (p.repeatMode) {
+            Player.REPEAT_MODE_OFF -> Player.REPEAT_MODE_ALL
+            Player.REPEAT_MODE_ALL -> Player.REPEAT_MODE_ONE
+            else -> Player.REPEAT_MODE_OFF
+        }
+    }
+}
+
+/** Applies the equaliser. When it is off, the sound passes through untouched. */
+class EqProcessor : BaseAudioProcessor() {
+    private val filter = EqFilter()
+    private var used: Eq? = null
+
+    override fun onConfigure(inputAudioFormat: AudioProcessor.AudioFormat): AudioProcessor.AudioFormat =
+        if (inputAudioFormat.encoding == C.ENCODING_PCM_16BIT) inputAudioFormat else AudioProcessor.AudioFormat.NOT_SET
+
+    override fun onFlush() { used = null }
+
+    override fun queueInput(inputBuffer: ByteBuffer) {
+        val size = inputBuffer.remaining()
+        if (size == 0) return
+        val out = replaceOutputBuffer(size)
+        val eq = Shared.liveEq
+        if (!eq.on) {
+            used = null
+            out.put(inputBuffer)
+        } else {
+            val ch = inputAudioFormat.channelCount
+            if (eq !== used) {
+                val starting = used == null
+                filter.setup(inputAudioFormat.sampleRate, ch, eq)
+                if (starting) filter.clear()
+                used = eq
+            }
+            var k = 0
+            while (inputBuffer.remaining() >= 2) {
+                val y = filter.run(inputBuffer.short / 32768.0, k)
+                out.putShort((y * 32767).roundToInt().coerceIn(-32768, 32767).toShort())
+                k = (k + 1) % ch
+            }
+        }
+        out.flip()
+    }
+}

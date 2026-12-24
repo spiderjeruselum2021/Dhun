@@ -127,6 +127,24 @@ class BrainTest {
         assertEquals(v, Viz.load(v.save())); assertEquals(Viz(), Viz.load("junk")); assertEquals(Viz(), Viz.load(null))
     }
 
+    private fun eqGain(e: Eq, hz: Double, amp: Double = 0.1): Double {
+        val f = EqFilter(); f.setup(44100, 1, e); var a = 0.0; var b = 0.0
+        for (i in 0 until 44100) { val x = amp * Math.sin(2 * Math.PI * hz * i / 44100); val y = f.run(x, 0); if (i > 22050) { a += x * x; b += y * y } }
+        return 10 * Math.log10(b / a)
+    }
+
+    @Test fun equaliserChangesTheRightNotes() {
+        val e = Eq(true, "c", 0f, List(10) { if (it == 5) 9f else 0f })
+        assertEquals(9.0, eqGain(e, 1000.0), 0.3); assertEquals(0.0, eqGain(e, 62.0), 0.3); assertEquals(0.0, eqGain(e, 15000.0), 0.5)
+        assertEquals(0.0, eqGain(Eq(true), 440.0), 0.01); assertEquals(-6.0, eqGain(Eq(true, "p", -6f), 440.0), 0.05)
+        val f = EqFilter(); f.setup(44100, 2, Eq(true, "m", 12f, List(10) { 12f }))
+        repeat(44100) { val y = f.run(Math.sin(it * 0.05), it % 2); assertTrue(!y.isNaN() && Math.abs(y) <= 1.0) }
+    }
+
+    @Test fun equaliserSettingsSurviveSaving() {
+        val e = Eq.presets[2]; assertEquals(e, Eq.load(e.save())); assertEquals(Eq(), Eq.load("x|y")); assertTrue(Eq.presets.all { it.gains.size == 10 })
+    }
+
     @Test fun forgottenFavourites() {
         val s = (1..5).map { song(it) }
         val plays = s.flatMap { x -> (0..3).map { play(x, now - (60 + it) * day) } }

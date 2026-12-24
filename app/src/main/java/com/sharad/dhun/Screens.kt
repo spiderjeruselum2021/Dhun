@@ -511,6 +511,17 @@ fun SettingsScreen(vm: Vm) {
             }
         }
         item {
+            var ask by remember { mutableStateOf(false) }
+            val ctx = LocalContext.current
+            if (ask) FloatPermission { ask = false }
+            val flip = { if (Shared.floating) Shared.changeFloating(false) else { Shared.changeFloating(true); if (!Floating.allowed(ctx)) ask = true } }
+            Heading("Floating player")
+            Row(Modifier.fillMaxWidth().clickable { flip() }.padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text("Show a small player over other apps when you leave Dhun while music is playing", Modifier.weight(1f).padding(end = 12.dp), style = MaterialTheme.typography.bodyMedium, color = c.onSurfaceVariant)
+                Switch(Shared.floating, { flip() })
+            }
+        }
+        item {
             Heading("Changing song files")
             Column(Modifier.padding(horizontal = 20.dp)) {
                 Text(if (vm.canEdit) "Allowed. Dhun can save details and covers into your songs." else "Not allowed yet. Dhun can play your songs but can't save details into them.", style = MaterialTheme.typography.bodyMedium, color = c.onSurfaceVariant)

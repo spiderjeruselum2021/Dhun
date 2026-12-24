@@ -9,6 +9,7 @@ adb shell am instrument -w $P.test/androidx.test.runner.AndroidJUnitRunner | tee
 mkdir -p back; adb pull /sdcard/Music/TagTest back/
 for f in back/TagTest/tone.*; do ffmpeg -loglevel error -i $f -map 0:a -c copy -f md5 - | sed "s#^#$(basename $f) #"; done > out/audio_after.txt
 adb shell appops set --uid $P MANAGE_EXTERNAL_STORAGE allow
+adb shell appops set $P SYSTEM_ALERT_WINDOW allow
 python3 ci/tour.py
 adb logcat -d -b crash > out/crash.txt; adb logcat -d | grep -E "AndroidRuntime|dhun|ExoPlayer|MediaSession" | tail -300 > out/log.txt
 true

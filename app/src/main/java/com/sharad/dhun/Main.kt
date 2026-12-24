@@ -111,6 +111,16 @@ class MainActivity : ComponentActivity() {
         super.onResume()
         vm.checkAccess()
     }
+
+    override fun onStart() {
+        super.onStart()
+        Floating.hide()
+    }
+
+    override fun onStop() {
+        super.onStop()
+        if (Shared.floating && vm.playing && !isChangingConfigurations) Floating.show()
+    }
 }
 
 private class Tab(val screen: Screen, val label: String, val icon: ImageVector)
@@ -220,6 +230,8 @@ private fun NowPlaying(vm: Vm) {
     var showQueue by remember { mutableStateOf(false) }
     var showVisuals by remember { mutableStateOf(false) }
     var full by remember { mutableStateOf(false) }
+    var showEq by remember { mutableStateOf(false) }
+    var askFloat by remember { mutableStateOf(false) }
     var tint by remember { mutableStateOf<Color?>(null) }
     LaunchedEffect(song.art) {
         val r = ctx.imageLoader.execute(ImageRequest.Builder(ctx).data(song.art).size(120).allowHardware(false).build())
@@ -243,10 +255,17 @@ private fun NowPlaying(vm: Vm) {
     ) {
         Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), horizontalArrangement = Arrangement.SpaceBetween) {
             IconBtn(Ic.Down, "Close player", size = 30.dp) { vm.playerOpen = false }
-            IconBtn(Ic.More, "Song options") { vm.menuFor = song }
+            Row {
+                IconBtn(Ic.Float, "Float over other apps") {
+                    if (!Floating.allowed(ctx)) askFloat = true
+                    else if (Floating.show()) (ctx as? android.app.Activity)?.moveTaskToBack(true)
+                    else vm.message = "The floating player couldn't open. Play a song and try again."
+                }
+                IconBtn(Ic.More, "Song options") { vm.menuFor = song }
+            }
         }
         Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-            if (vm.viz.on) Visual(vm, song, tint, Modifier.widthIn(max = 420.dp).fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(14.dp)).swipeStyles(vm).clickable(onClickLabel = "Full screen visuals") { full = true })
+            if (vm.viz.on) Visual(song, tint, vm.viz, vm.playing, Modifier.widthIn(max = 420.dp).fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(14.dp)).swipeStyles(vm).clickable(onClickLabel = "Full screen visuals") { full = true })
             else Cover(song, Modifier.widthIn(max = 420.dp).fillMaxWidth(), 14.dp)
         }
         Row(Modifier.padding(top = 22.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -275,15 +294,41 @@ private fun NowPlaying(vm: Vm) {
                 tint = if (rep == Player.REPEAT_MODE_OFF) c.onSurfaceVariant else c.tertiary,
             ) { vm.cycleRepeat() }
         }
-        Row(Modifier.fillMaxWidth().padding(bottom = 10.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-            TextButton({ vm.playSimilar(song) }) { Icon(Ic.Radio, null, Modifier.size(20.dp)); Text("  Similar") }
-            TextButton({ showVisuals = true }) { Icon(Ic.Visuals, null, Modifier.size(20.dp)); Text("  Visuals") }
-            TextButton({ showQueue = true }) { Icon(Ic.Queue, null, Modifier.size(20.dp)); Text("  Queue") }
+        Row(Modifier.fillMaxWidth().padding(bottom = 10.dp)) {
+            Tool(Ic.Radio, "Similar", Modifier.weight(1f)) { vm.playSimilar(song) }
+            Tool(Ic.Tune, "Equaliser", Modifier.weight(1f), Shared.eq.on) { showEq = true }
+            Tool(Ic.Visuals, "Visuals", Modifier.weight(1f), vm.viz.on) { showVisuals = true }
+            Tool(Ic.Queue, "Queue", Modifier.weight(1f)) { showQueue = true }
         }
     }
+    if (showEq) EqSheet { showEq = false }
+    if (askFloat) FloatPermission { askFloat = false }
     if (showQueue) QueueSheet(vm) { showQueue = false }
     if (showVisuals) VisualSheet(vm, song, tint, full = { full = true }) { showVisuals = false }
     if (full) FullVisual(vm, song, tint) { full = false }
+}
+
+@Composable
+private fun Tool(icon: ImageVector, label: String, modifier: Modifier, on: Boolean = false, onClick: () -> Unit) {
+    val c = MaterialTheme.colorScheme
+    Column(modifier.clip(RoundedCornerShape(10.dp)).clickable(onClick = onClick).padding(vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Icon(icon, null, Modifier.size(22.dp), tint = if (on) c.tertiary else c.primary)
+        Text(label, style = MaterialTheme.typography.labelMedium, color = if (on) c.tertiary else c.primary)
+    }
+}
+
+@Composable
+fun FloatPermission(close: () -> Unit) {
+    val ctx = LocalContext.current
+    AlertDialog(close, title = { Text("Let Dhun float over other apps") },
+        text = { Text("Turn on \"Allow display over other apps\" for Dhun, then come back here.\n\nIf Android says the setting is restricted, open Dhun's App info, tap the three dots at the top, choose \"Allow restricted settings\" and try again.") },
+        confirmButton = { TextButton({ close(); Floating.askPermission(ctx) }) { Text("Open settings") } },
+        dismissButton = {
+            Row {
+                TextButton({ close(); ctx.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + ctx.packageName))) }) { Text("App info") }
+                TextButton(close) { Text("Cancel") }
+            }
+        })
 }
 
 @Composable

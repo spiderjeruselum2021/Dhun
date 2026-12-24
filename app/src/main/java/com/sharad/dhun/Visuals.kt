@@ -246,10 +246,10 @@ private class Engine {
 }
 
 @Composable
-fun Visual(vm: Vm, song: Song?, cover: Color?, modifier: Modifier = Modifier) {
-    val v by rememberUpdatedState(vm.viz)
-    val colours by rememberUpdatedState(paletteOf(vm.viz, cover))
-    val playing by rememberUpdatedState(vm.playing)
+fun Visual(song: Song?, cover: Color?, viz: Viz, isPlaying: Boolean, modifier: Modifier = Modifier) {
+    val v by rememberUpdatedState(viz)
+    val colours by rememberUpdatedState(paletteOf(viz, cover))
+    val playing by rememberUpdatedState(isPlaying)
     val engine = remember { Engine() }
     var frame by remember { mutableLongStateOf(0L) }
     var shape by remember { mutableFloatStateOf(1f) }
@@ -266,24 +266,24 @@ fun Visual(vm: Vm, song: Song?, cover: Color?, modifier: Modifier = Modifier) {
             }
         }
     }
-    Box(modifier.background(Color(0xFF080A1C)).semantics { contentDescription = "${vm.viz.style.label} moving with the music" }, contentAlignment = Alignment.Center) {
+    Box(modifier.background(Color(0xFF080A1C)).semantics { contentDescription = "${viz.style.label} moving with the music" }, contentAlignment = Alignment.Center) {
         Canvas(Modifier.fillMaxSize()) {
             if (size.width > 0) shape = size.height / size.width
             if (frame >= 0) with(engine) { paintOn(v, colours) }
         }
-        if (vm.viz.style == VizStyle.Ring) BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        if (viz.style == VizStyle.Ring) BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             Box(Modifier.size(minOf(maxWidth, maxHeight) * 0.5f).clip(CircleShape)) { Cover(song, Modifier.fillMaxSize(), 0.dp) }
         }
     }
 }
 
-private fun next(v: Viz, by: Int): Viz = v.copy(style = VizStyle.entries[(v.style.ordinal + by).mod(VizStyle.entries.size)])
+fun nextStyle(v: Viz, by: Int): Viz = v.copy(style = VizStyle.entries[(v.style.ordinal + by).mod(VizStyle.entries.size)])
 
 /** Sideways swipe changes the style. */
 fun Modifier.swipeStyles(vm: Vm): Modifier = pointerInput(Unit) {
     var total = 0f
     detectHorizontalDragGestures(onDragStart = { total = 0f }, onDragEnd = {
-        if (total < -90) vm.changeViz(next(vm.viz, 1)) else if (total > 90) vm.changeViz(next(vm.viz, -1))
+        if (total < -90) vm.changeViz(nextStyle(vm.viz, 1)) else if (total > 90) vm.changeViz(nextStyle(vm.viz, -1))
     }) { _, d -> total += d }
 }
 
@@ -301,7 +301,7 @@ fun FullVisual(vm: Vm, song: Song, cover: Color?, close: () -> Unit) {
     var label by remember { mutableStateOf(true) }
     LaunchedEffect(vm.viz.style, song.path) { label = true; kotlinx.coroutines.delay(2500); label = false }
     Box(Modifier.fillMaxSize().background(Color(0xFF080A1C)).swipeStyles(vm).pointerInput(Unit) { detectTapGestures { close() } }) {
-        Visual(vm, song, cover, Modifier.fillMaxSize())
+        Visual(song, cover, vm.viz, vm.playing, Modifier.fillMaxSize())
         if (label) Column(Modifier.align(Alignment.BottomStart).padding(28.dp)) {
             Text(song.title, style = MaterialTheme.typography.headlineSmall, color = Color.White, maxLines = 2)
             Text("${vm.viz.style.label}. Swipe to change, tap to close.", style = MaterialTheme.typography.bodyMedium, color = Color(0xCCFFFFFF))
@@ -329,7 +329,7 @@ fun VisualSheet(vm: Vm, song: Song, cover: Color?, full: () -> Unit, close: () -
                 Text("Visuals", Modifier.weight(1f), style = MaterialTheme.typography.headlineSmall)
                 TextButton({ close(); full() }) { Text("Full screen") }
             }
-            Visual(vm, song, cover, Modifier.padding(vertical = 8.dp).fillMaxWidth().height(190.dp).clip(RoundedCornerShape(14.dp)).swipeStyles(vm))
+            Visual(song, cover, vm.viz, vm.playing, Modifier.padding(vertical = 8.dp).fillMaxWidth().height(190.dp).clip(RoundedCornerShape(14.dp)).swipeStyles(vm))
             if (!vm.playing) Text("Play a song to see it move.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         LazyColumn(Modifier.fillMaxWidth().weight(1f), contentPadding = PaddingValues(bottom = 28.dp)) {

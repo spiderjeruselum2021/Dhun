@@ -53,11 +53,11 @@ class PlaybackService : MediaSessionService() {
     override fun onCreate() {
         super.onCreate()
         val renderers = object : DefaultRenderersFactory(this) {
-            // A copy of the sound goes to the visuals; the sound itself is not changed.
+            // The equaliser comes first, so the visuals show what is heard. A copy of the sound goes to the visuals.
             override fun buildAudioSink(context: Context, enableFloatOutput: Boolean, enableAudioTrackPlaybackParams: Boolean): AudioSink {
                 val us = (SoundTap.BUFFER_SEC * 1_000_000).toInt()
                 return DefaultAudioSink.Builder(context)
-                    .setAudioProcessors(arrayOf(TeeAudioProcessor(SoundTap)))
+                    .setAudioProcessors(arrayOf(EqProcessor(), TeeAudioProcessor(SoundTap)))
                     .setAudioTrackBufferSizeProvider(DefaultAudioTrackBufferSizeProvider.Builder().setMinPcmBufferDurationUs(us).setMaxPcmBufferDurationUs(us).build())
                     .build()
             }
@@ -71,6 +71,8 @@ class PlaybackService : MediaSessionService() {
             .build()
         tracker = Tracker(this, player)
         player.addListener(tracker)
+        Floating.service = this
+        Floating.player = player
         val open = PendingIntent.getActivity(
             this, 0, Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP), PendingIntent.FLAG_IMMUTABLE
         )
@@ -91,6 +93,9 @@ class PlaybackService : MediaSessionService() {
     }
 
     override fun onDestroy() {
+        Floating.hide()
+        Floating.player = null
+        Floating.service = null
         tracker.finish()
         session?.run { player.release(); release() }
         session = null

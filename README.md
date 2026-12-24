@@ -6,6 +6,7 @@ A music player for the songs already on your phone.
 - **Details and covers:** edit one song or many, or find missing details online and approve them. Changes are saved inside the song files
 - **Categories:** songs grouped by style (Bollywood, Assamese, Devotional, Rock and more), decade or genre, plus categories of your own
 - **Visuals:** six animations that move with the music, with your own colours, speed and strength
+- **Equaliser and floating player:** ten bands with presets, and a small player that stays over other apps
 - **Suggestions:** daily mixes learned from what you finish, skip and replay, and at what time of day
 - **Discover:** new songs from similar artists, with 30-second previews
 - **Stats:** top songs, artists and genres, and a recap for every month

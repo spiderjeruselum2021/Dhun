@@ -98,8 +98,8 @@ class Vm(app: Application) : AndroidViewModel(app) {
     var minSeconds by mutableIntStateOf(prefs.getInt("min", 30)); private set
     var sort by mutableStateOf(SortBy.entries.firstOrNull { it.name == prefs.getString("sort", null) } ?: SortBy.Title); private set
 
-    var viz by mutableStateOf(Viz.load(prefs.getString("viz", null))); private set
-    fun changeViz(v: Viz) { viz = v; prefs.edit().putString("viz", v.save()).apply() }
+    val viz: Viz get() = Shared.viz
+    fun changeViz(v: Viz) = Shared.changeViz(v)
 
     // player
     private var controller: MediaController? = null
@@ -107,9 +107,9 @@ class Vm(app: Application) : AndroidViewModel(app) {
     var playing by mutableStateOf(false)
     var queue by mutableStateOf<List<QItem>>(emptyList())
     var index by mutableIntStateOf(0)
-    var shuffle by mutableStateOf(prefs.getBoolean("shuffle", false))
+    val shuffle: Boolean get() = Shared.shuffle
     var repeat by mutableIntStateOf(Player.REPEAT_MODE_OFF)
-    private var original: List<String> = emptyList()
+    private var original: List<String> by Shared::original
 
     private fun start(app: Application) {
         viewModelScope.launch(Dispatchers.IO) { Tags.recover(app) }
@@ -447,41 +447,10 @@ class Vm(app: Application) : AndroidViewModel(app) {
     /** Mixes are already in a considered order, so they play as arranged. */
     fun playInOrder(list: List<Song>, start: Int = 0) { rememberShuffle(false); play(list, start) }
 
-    private fun rememberShuffle(on: Boolean) { shuffle = on; prefs.edit().putBoolean("shuffle", on).apply() }
+    private fun rememberShuffle(on: Boolean) = Shared.changeShuffle(on)
 
-    fun toggleShuffle() {
-        val c = controller ?: return
-        rememberShuffle(!shuffle)
-        val n = c.mediaItemCount
-        val i = c.currentMediaItemIndex
-        if (n < 2) return
-        val items = (0 until n).map { c.getMediaItemAt(it) }
-        val rest = items.filterIndexed { k, _ -> k != i }
-        // The current song keeps playing; everything else is rearranged around it.
-        if (i + 1 < n) c.removeMediaItems(i + 1, n)
-        if (i > 0) c.removeMediaItems(0, i)
-        if (shuffle) {
-            original = items.map { it.mediaId }
-            c.addMediaItems(rest.shuffled())
-        } else {
-            val rank = HashMap<String, Int>()
-            original.forEachIndexed { k, p -> rank.putIfAbsent(p, k) }
-            val here = rank[items[i].mediaId] ?: 0
-            val (before, after) = rest.sortedBy { rank[it.mediaId] ?: Int.MAX_VALUE }.partition { (rank[it.mediaId] ?: Int.MAX_VALUE) < here }
-            c.addMediaItems(after)
-            c.addMediaItems(0, before)
-        }
-    }
-
-    fun cycleRepeat() {
-        controller?.let {
-            it.repeatMode = when (it.repeatMode) {
-                Player.REPEAT_MODE_OFF -> Player.REPEAT_MODE_ALL
-                Player.REPEAT_MODE_ALL -> Player.REPEAT_MODE_ONE
-                else -> Player.REPEAT_MODE_OFF
-            }
-        }
-    }
+    fun toggleShuffle() { controller?.let { Shared.toggleShuffle(it) } }
+    fun cycleRepeat() { controller?.let { Shared.cycleRepeat(it) } }
 
     fun toggle() {
         val c = controller ?: return
