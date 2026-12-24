@@ -1,0 +1,1 @@
+<resources><string name="app_name">Dhun</string><color name="ink">#1B2359</color><color name="window">#F1F4FA</color><style name="Theme.Dhun" parent="android:Theme.Material.Light.NoActionBar"><item name="android:windowBackground">@color/window</item></style></resources>

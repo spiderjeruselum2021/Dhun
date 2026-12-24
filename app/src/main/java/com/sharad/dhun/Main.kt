@@ -1,0 +1,376 @@
+package com.sharad.dhun
+
+import android.content.Intent
+import android.net.Uri
+import android.os.Bundle
+import android.provider.Settings
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.viewModels
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.core.graphics.drawable.toBitmap
+import androidx.core.view.WindowCompat
+import androidx.media3.common.Player
+import androidx.palette.graphics.Palette
+import coil.imageLoader
+import coil.request.ImageRequest
+import coil.request.SuccessResult
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
+import sh.calvin.reorderable.ReorderableItem
+import sh.calvin.reorderable.rememberReorderableLazyListState
+
+class MainActivity : ComponentActivity() {
+    private val vm: Vm by viewModels()
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        setContent {
+            val dark = when (vm.theme) { "dark" -> true; "light" -> false; else -> isSystemInDarkTheme() }
+            DisposableEffect(dark) {
+                WindowCompat.getInsetsController(window, window.decorView).run { isAppearanceLightStatusBars = !dark; isAppearanceLightNavigationBars = !dark }
+                onDispose {}
+            }
+            DhunTheme(dark) { Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) { Root(vm) } }
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        vm.checkAccess()
+    }
+}
+
+private class Tab(val screen: Screen, val label: String, val icon: ImageVector)
+
+@Composable
+private fun Root(vm: Vm) {
+    if (!vm.hasAccess) return Welcome(vm)
+    val tabs = remember { listOf(Tab(Screen.Home, "Home", Ic.Home), Tab(Screen.Library, "Library", Ic.Library), Tab(Screen.Discover, "Discover", Ic.Discover), Tab(Screen.Stats, "Stats", Ic.Stats)) }
+    val snack = remember { SnackbarHostState() }
+    LaunchedEffect(vm.message) { vm.message?.let { vm.message = null; snack.showSnackbar(it) } }
+
+    BackHandler(vm.stack.size > 1 || vm.stack.first() != Screen.Home) { if (vm.stack.size > 1) vm.back() else vm.tab(Screen.Home) }
+
+    Box(Modifier.fillMaxSize()) {
+        Scaffold(
+            containerColor = MaterialTheme.colorScheme.background,
+            bottomBar = {
+                Column(Modifier.background(MaterialTheme.colorScheme.surfaceContainer)) {
+                    vm.now?.let { q -> vm.byPath[q.path] }?.let { MiniPlayer(vm, it) }
+                    NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainer) {
+                        tabs.forEach { t ->
+                            NavigationBarItem(selected = vm.stack.first() == t.screen, onClick = { vm.tab(t.screen) }, icon = { Icon(t.icon, null) }, label = { Text(t.label) })
+                        }
+                    }
+                }
+            },
+        ) { pad ->
+            Box(Modifier.fillMaxSize().padding(bottom = pad.calculateBottomPadding()).statusBarsPadding()) {
+                when (val s = vm.stack.last()) {
+                    Screen.Home -> HomeScreen(vm)
+                    Screen.Library -> LibraryScreen(vm)
+                    Screen.Discover -> DiscoverScreen(vm)
+                    Screen.Stats -> StatsScreen(vm)
+                    Screen.Settings -> SettingsScreen(vm)
+                    Screen.Fix -> FixScreen(vm)
+                    is Screen.Collection -> CollectionScreen(vm, s)
+                    is Screen.Edit -> EditScreen(vm, s.paths)
+                }
+            }
+        }
+        AnimatedVisibility(vm.playerOpen && vm.now != null, enter = slideInVertically { it }, exit = slideOutVertically { it }) { NowPlaying(vm) }
+        SnackbarHost(snack, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 150.dp))
+    }
+    vm.menuFor?.let { SongMenu(vm, it) }
+    vm.addTo?.let { AddToPlaylist(vm, it) }
+}
+
+@Composable
+private fun Welcome(vm: Vm) {
+    val ctx = LocalContext.current
+    var refused by remember { mutableStateOf(false) }
+    val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok -> refused = !ok; vm.checkAccess() }
+    Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(28.dp), verticalArrangement = Arrangement.Bottom) {
+        Collage(emptyList(), Modifier.size(132.dp), 14.dp)
+        Spacer(Modifier.height(28.dp))
+        Text("Play the music on your phone", style = MaterialTheme.typography.displaySmall)
+        Spacer(Modifier.height(12.dp))
+        Text(
+            if (refused) "Dhun can't find your songs without this access. Open Settings, then Permissions, and allow Music and audio."
+            else "Dhun needs access to your music files to list and play them.",
+            style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Spacer(Modifier.height(28.dp))
+        Button({
+            if (refused) ctx.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + ctx.packageName)))
+            else ask.launch(vm.permissionName)
+        }, Modifier.fillMaxWidth().height(54.dp)) { Text(if (refused) "Open Settings" else "Allow music access") }
+    }
+}
+
+@Composable
+private fun rememberPosition(vm: Vm): Long {
+    var pos by remember { mutableLongStateOf(vm.position) }
+    LaunchedEffect(vm.now, vm.playing) { while (true) { pos = vm.position; delay(300) } }
+    return pos
+}
+
+@Composable
+private fun MiniPlayer(vm: Vm, song: Song) {
+    val pos = rememberPosition(vm)
+    Column(Modifier.clickable(onClickLabel = "Open player") { vm.playerOpen = true }) {
+        LinearProgressIndicator(
+            progress = { if (vm.duration > 0) (pos.toFloat() / vm.duration).coerceIn(0f, 1f) else 0f }, Modifier.fillMaxWidth().height(2.dp),
+            trackColor = Color.Transparent, drawStopIndicator = {},
+        )
+        Row(Modifier.padding(start = 16.dp, end = 4.dp, top = 7.dp), verticalAlignment = Alignment.CenterVertically) {
+            Cover(song, Modifier.size(44.dp))
+            Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
+                Text(song.title, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(song.artist, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            IconBtn(if (vm.playing) Ic.Pause else Ic.Play, if (vm.playing) "Pause" else "Play", size = 28.dp) { vm.toggle() }
+            IconBtn(Ic.Next, "Next song", size = 28.dp) { vm.next() }
+        }
+    }
+}
+
+@Composable
+private fun NowPlaying(vm: Vm) {
+    val song = vm.now?.let { vm.byPath[it.path] } ?: return
+    val c = MaterialTheme.colorScheme
+    val ctx = LocalContext.current
+    var showQueue by remember { mutableStateOf(false) }
+    var tint by remember { mutableStateOf<Color?>(null) }
+    LaunchedEffect(song.art) {
+        val r = ctx.imageLoader.execute(ImageRequest.Builder(ctx).data(song.art).size(120).allowHardware(false).build())
+        tint = (r as? SuccessResult)?.let { ok ->
+            withContext(Dispatchers.Default) {
+                val p = Palette.from(ok.drawable.toBitmap()).generate()
+                (p.vibrantSwatch ?: p.mutedSwatch ?: p.dominantSwatch)?.let { Color(it.rgb) }
+            }
+        }
+    }
+    val top by animateColorAsState(lerp(c.background, tint ?: c.primaryContainer, 0.42f), label = "tint")
+    BackHandler { vm.playerOpen = false }
+
+    Column(
+        Modifier.fillMaxSize().background(c.background).background(Brush.verticalGradient(0f to top, 0.75f to c.background))
+            .pointerInput(Unit) {
+                var total = 0f
+                detectVerticalDragGestures(onDragStart = { total = 0f }, onDragEnd = { if (total > 160) vm.playerOpen = false else if (total < -160) showQueue = true }) { _, d -> total += d }
+            }
+            .statusBarsPadding().navigationBarsPadding().padding(horizontal = 24.dp),
+    ) {
+        Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+            IconBtn(Ic.Down, "Close player", size = 30.dp) { vm.playerOpen = false }
+            IconBtn(Ic.More, "Song options") { vm.menuFor = song }
+        }
+        Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) { Cover(song, Modifier.widthIn(max = 420.dp).fillMaxWidth(), 14.dp) }
+        Row(Modifier.padding(top = 22.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(song.title, style = MaterialTheme.typography.headlineMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(
+                    song.artist, Modifier.clickable(enabled = song.hasArtist) { vm.go(Screen.Collection(Kind.Artist, song.artists.first())) }.padding(vertical = 4.dp),
+                    style = MaterialTheme.typography.bodyLarge, color = c.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                )
+            }
+            val fav = song.path in vm.favs
+            IconBtn(if (fav) Ic.Heart else Ic.HeartOff, if (fav) "Remove from favourites" else "Add to favourites", tint = if (fav) c.tertiary else c.onSurface, size = 28.dp) { vm.toggleFav(song.path) }
+        }
+        SeekBar(vm)
+        Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            IconBtn(Ic.Shuffle, if (vm.shuffle) "Turn shuffle off" else "Turn shuffle on", tint = if (vm.shuffle) c.tertiary else c.onSurfaceVariant) { vm.toggleShuffle() }
+            IconBtn(Ic.Prev, "Previous song", Modifier.size(58.dp), size = 40.dp) { vm.prev() }
+            Box(Modifier.size(76.dp).clip(CircleShape).background(c.primary).clickable(onClickLabel = if (vm.playing) "Pause" else "Play") { vm.toggle() }, contentAlignment = Alignment.Center) {
+                Icon(if (vm.playing) Ic.Pause else Ic.Play, if (vm.playing) "Pause" else "Play", Modifier.size(42.dp), tint = c.onPrimary)
+            }
+            IconBtn(Ic.Next, "Next song", Modifier.size(58.dp), size = 40.dp) { vm.next() }
+            val rep = vm.repeat
+            IconBtn(
+                if (rep == Player.REPEAT_MODE_ONE) Ic.RepeatOne else Ic.Repeat,
+                when (rep) { Player.REPEAT_MODE_OFF -> "Repeat is off"; Player.REPEAT_MODE_ALL -> "Repeating the queue"; else -> "Repeating this song" },
+                tint = if (rep == Player.REPEAT_MODE_OFF) c.onSurfaceVariant else c.tertiary,
+            ) { vm.cycleRepeat() }
+        }
+        Row(Modifier.fillMaxWidth().padding(bottom = 10.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+            TextButton({ vm.playSimilar(song) }) { Icon(Ic.Radio, null, Modifier.size(20.dp)); Text("  Play similar") }
+            TextButton({ showQueue = true }) { Icon(Ic.Queue, null, Modifier.size(20.dp)); Text("  Queue") }
+        }
+    }
+    if (showQueue) QueueSheet(vm) { showQueue = false }
+}
+
+@Composable
+private fun SeekBar(vm: Vm) {
+    val pos = rememberPosition(vm)
+    var drag by remember { mutableStateOf<Float?>(null) }
+    val dur = vm.duration.coerceAtLeast(1)
+    val shown = drag ?: (pos.toFloat() / dur).coerceIn(0f, 1f)
+    val c = MaterialTheme.colorScheme
+    Slider(
+        shown, { drag = it }, Modifier.fillMaxWidth().padding(top = 8.dp),
+        onValueChangeFinished = { drag?.let { vm.seek((it * dur).toLong()) }; drag = null },
+        colors = SliderDefaults.colors(thumbColor = c.primary, activeTrackColor = c.primary, inactiveTrackColor = c.outlineVariant),
+    )
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        Text(time((shown * dur).toLong()), style = MaterialTheme.typography.bodySmall, color = c.onSurfaceVariant)
+        Text(time(dur), style = MaterialTheme.typography.bodySmall, color = c.onSurfaceVariant)
+    }
+}
+
+@Composable
+private fun QueueSheet(vm: Vm, close: () -> Unit) {
+    ModalBottomSheet(close, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = MaterialTheme.colorScheme.surfaceContainerLow) {
+        val list = rememberLazyListState(initialFirstVisibleItemIndex = vm.index.coerceAtLeast(0))
+        val drag = rememberReorderableLazyListState(list) { from, to -> vm.moveQueue(from.index, to.index) }
+        Text("Queue", Modifier.padding(horizontal = 20.dp), style = MaterialTheme.typography.headlineSmall)
+        Text("${count(vm.queue.size, "song")}. Drag the handle to rearrange.", Modifier.padding(horizontal = 20.dp, vertical = 4.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        LazyColumn(Modifier.fillMaxWidth().weight(1f, fill = false), state = list) {
+            itemsIndexed(vm.queue, key = { _, q -> q.uid }) { i, q ->
+                ReorderableItem(drag, key = q.uid) { lifted ->
+                    val song = vm.byPath[q.path] ?: return@ReorderableItem
+                    Row(Modifier.background(if (lifted) MaterialTheme.colorScheme.surfaceContainerHighest else MaterialTheme.colorScheme.surfaceContainerLow)) {
+                        SongRow(song, q.uid == vm.now?.uid, trailing = {
+                            Row {
+                                IconBtn(Ic.Close, "Remove from queue", size = 20.dp) { vm.removeQueue(i) }
+                                IconBtn(Ic.Drag, "Move", Modifier.draggableHandle()) {}
+                            }
+                        }) { vm.jump(i) }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun SheetItem(icon: ImageVector, label: String, onClick: () -> Unit) {
+    Row(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 24.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+        Icon(icon, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(label, style = MaterialTheme.typography.bodyLarge)
+    }
+}
+
+@Composable
+private fun SongMenu(vm: Vm, song: Song) {
+    val close = { vm.menuFor = null }
+    fun act(f: () -> Unit): () -> Unit = { close(); f() }
+    ModalBottomSheet(close, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = MaterialTheme.colorScheme.surfaceContainerLow) {
+        LazyColumn {
+            item {
+                Row(Modifier.padding(horizontal = 24.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Cover(song, Modifier.size(56.dp))
+                    Column(Modifier.padding(start = 14.dp)) {
+                        Text(song.title, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        Text(song.artist, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                }
+                HorizontalDivider(Modifier.padding(top = 14.dp, bottom = 4.dp), color = MaterialTheme.colorScheme.outlineVariant)
+                SheetItem(Ic.Queue, "Play next", act { vm.playNext(listOf(song)) })
+                SheetItem(Ic.Playlist, "Add to queue", act { vm.enqueue(listOf(song)) })
+                SheetItem(Ic.Radio, "Play similar", act { vm.playSimilar(song) })
+                SheetItem(Ic.PlaylistAdd, "Add to playlist", act { vm.addTo = listOf(song) })
+                val fav = song.path in vm.favs
+                SheetItem(if (fav) Ic.Heart else Ic.HeartOff, if (fav) "Remove from favourites" else "Add to favourites", act { vm.toggleFav(song.path) })
+                SheetItem(Ic.Edit, "Edit details and cover", act { vm.go(Screen.Edit(listOf(song.path))) })
+                if (song.hasArtist) SheetItem(Ic.Artist, "Go to artist", act { vm.go(Screen.Collection(Kind.Artist, song.artists.first())) })
+                if (song.album.isNotBlank()) SheetItem(Ic.Album, "Go to album", act { vm.go(Screen.Collection(Kind.Album, vm.albumKey(song))) })
+                Text(song.path.removePrefix("/storage/emulated/0/"), Modifier.padding(24.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+    }
+}
+
+@Composable
+fun NameDialog(title: String, initial: String = "", action: String, onDone: (String) -> Unit, close: () -> Unit) {
+    var name by remember { mutableStateOf(initial) }
+    AlertDialog(close, title = { Text(title) },
+        text = { OutlinedTextField(name, { name = it }, label = { Text("Name") }, singleLine = true) },
+        confirmButton = { TextButton({ onDone(name); close() }, enabled = name.isNotBlank()) { Text(action) } },
+        dismissButton = { TextButton(close) { Text("Cancel") } })
+}
+
+@Composable
+private fun AddToPlaylist(vm: Vm, songs: List<Song>) {
+    var naming by remember { mutableStateOf(false) }
+    val close = { vm.addTo = null }
+    if (naming) return NameDialog("New playlist", action = "Create playlist", onDone = { vm.createPlaylist(it, songs.map { s -> s.path }) }, close = close)
+    ModalBottomSheet(close, containerColor = MaterialTheme.colorScheme.surfaceContainerLow) {
+        Text("Add ${count(songs.size, "song")} to", Modifier.padding(horizontal = 24.dp, vertical = 6.dp), style = MaterialTheme.typography.headlineSmall)
+        LazyColumn {
+            item { SheetItem(Ic.Add, "New playlist") { naming = true } }
+            items(vm.playlists) { p -> SheetItem(Ic.Playlist, "${p.name} (${p.paths.size})") { vm.addToPlaylist(p, songs.map { it.path }); close() } }
+        }
+    }
+}

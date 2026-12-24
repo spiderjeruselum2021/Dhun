@@ -1,0 +1,1 @@
+<resources><color name="window">#10143A</color><style name="Theme.Dhun" parent="android:Theme.Material.NoActionBar"><item name="android:windowBackground">@color/window</item></style></resources>

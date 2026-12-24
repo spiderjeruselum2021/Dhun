@@ -1,0 +1,264 @@
+package com.sharad.dhun
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import android.content.Intent
+import android.net.Uri
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import kotlinx.coroutines.launch
+import sh.calvin.reorderable.ReorderableItem
+import sh.calvin.reorderable.rememberReorderableLazyListState
+import java.util.Calendar
+
+@Composable
+private fun NeedAccess() {
+    val c = MaterialTheme.colorScheme
+    Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 10.dp).clip(RoundedCornerShape(12.dp)).background(c.secondaryContainer).padding(16.dp)) {
+        Text("Dhun needs permission to change song files", style = MaterialTheme.typography.titleMedium, color = c.onSecondaryContainer)
+        Text("Turn on \"Allow access to manage all files\" for Dhun, then come back here.", Modifier.padding(top = 4.dp), style = MaterialTheme.typography.bodyMedium, color = c.onSecondaryContainer)
+        EditAccessButton()
+    }
+}
+
+private val fields = listOf("Title" to "TITLE", "Artist" to "ARTIST", "Album" to "ALBUM", "Album artist" to "ALBUMARTIST", "Genre" to "GENRE", "Year" to "DATE", "Track number" to "TRACKNUMBER")
+
+@Composable
+fun EditScreen(vm: Vm, paths: List<String>) {
+    val scope = rememberCoroutineScope()
+    val songs = remember(paths) { paths.mapNotNull { vm.byPath[it] } }
+    val one = songs.singleOrNull()
+    if (songs.isEmpty()) return Empty("This song is no longer here", "It may have been moved or deleted.", "Go back") { vm.back() }
+
+    val old = remember { mutableStateMapOf<String, String>() }
+    val new = remember { mutableStateMapOf<String, String>() }
+    var loaded by remember { mutableStateOf(false) }
+    var cover by remember { mutableStateOf<ByteArray?>(null) }
+    var removeCover by remember { mutableStateOf(false) }
+    var busy by remember { mutableStateOf<String?>(null) }
+    var error by remember { mutableStateOf<String?>(null) }
+    var finding by remember { mutableStateOf(false) }
+
+    LaunchedEffect(paths) {
+        if (one != null) {
+            val t = vm.fileTags(one.path)
+            fields.forEach { (_, k) -> t[k]?.let { old[k] = if (k == "DATE") it.take(4) else it } }
+            if (old["TITLE"].isNullOrBlank()) old["TITLE"] = one.title
+        } else {
+            fun same(k: String, f: (Song) -> String) { songs.map(f).distinct().singleOrNull()?.let { old[k] = it } }
+            same("ARTIST") { if (it.hasArtist) it.artist else "" }
+            same("ALBUM") { if (it.hasAlbum) it.album else "" }
+            same("ALBUMARTIST") { it.albumArtist }
+            same("GENRE") { it.genre }
+            same("DATE") { if (it.year > 0) "${it.year}" else "" }
+        }
+        new.putAll(old)
+        loaded = true
+    }
+    val pick = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri != null) scope.launch { vm.readPicture(uri)?.let { cover = it; removeCover = false } ?: run { error = "That picture couldn't be opened. Try another one." } }
+    }
+    fun change(k: String): String? = new[k]?.trim()?.takeIf { it != old[k].orEmpty().trim() }
+    val changed = cover != null || removeCover || fields.any { change(it.second) != null }
+
+    fun save() {
+        val e = TagEdit(change("TITLE"), change("ARTIST"), change("ALBUM"), change("ALBUMARTIST"), change("GENRE"), change("DATE"), change("TRACKNUMBER"), cover, removeCover && cover == null)
+        busy = if (songs.size == 1) "Saving" else "Saving ${songs.size} songs"
+        error = null
+        scope.launch {
+            val failed = vm.saveTags(songs.map { it.path }, e)
+            busy = null
+            if (failed.isEmpty()) { vm.message = if (songs.size == 1) "Saved" else "Saved ${songs.size} songs"; vm.back() }
+            else error = if (songs.size == 1) failed.values.first() else "${failed.size} of ${songs.size} songs couldn't be saved. ${failed.values.first()}"
+        }
+    }
+
+    if (finding && one != null) FindSheet(vm, one, { finding = false }) { m, withCover ->
+        finding = false
+        fun fill(k: String, v: String) { if (v.isNotBlank()) new[k] = v }
+        fill("TITLE", m.title); fill("ARTIST", m.artist); fill("ALBUM", m.album); fill("GENRE", m.genre); fill("DATE", m.year); fill("TRACKNUMBER", m.track)
+        if (withCover) scope.launch {
+            busy = "Getting the cover"
+            vm.downloadCover(m.coverUrl)?.let { cover = it; removeCover = false } ?: run { error = "The cover couldn't be downloaded. Try again." }
+            busy = null
+        }
+    }
+
+    Column(Modifier.fillMaxSize().imePadding()) {
+        TopLine(if (one != null) "Edit details" else "Edit ${songs.size} songs", vm, true) {
+            Button({ save() }, enabled = loaded && changed && busy == null && vm.canEdit) { Text("Save") }
+        }
+        if (busy != null) { Text(busy!!, Modifier.padding(horizontal = 20.dp), style = MaterialTheme.typography.bodySmall); LinearProgressIndicator(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 6.dp)) }
+        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 32.dp)) {
+            if (!vm.canEdit) item { NeedAccess() }
+            error?.let { e -> item { Text(e, Modifier.padding(horizontal = 20.dp, vertical = 8.dp), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium) } }
+            item {
+                Row(Modifier.padding(horizontal = 20.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                    Box(Modifier.size(132.dp).clip(RoundedCornerShape(12.dp))) {
+                        val pic = cover
+                        when {
+                            pic != null -> coil.compose.AsyncImage(java.nio.ByteBuffer.wrap(pic), "New cover", Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
+                            removeCover -> Sleeve(songs[0].title, Modifier.fillMaxSize())
+                            else -> Collage(songs, Modifier.fillMaxSize(), 12.dp)
+                        }
+                    }
+                    Column {
+                        TextButton({ pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }) { Icon(Ic.Image, null, Modifier.size(20.dp)); Text("  Choose picture") }
+                        if (one != null) TextButton({ finding = true }) { Icon(Ic.FindOnline, null, Modifier.size(20.dp)); Text("  Find online") }
+                        TextButton({ cover = null; removeCover = true }) { Icon(Ic.Delete, null, Modifier.size(20.dp)); Text("  Remove cover") }
+                    }
+                }
+            }
+            if (one == null) item { Text("Only the fields you change are saved, and they apply to every selected song.", Modifier.padding(horizontal = 20.dp, vertical = 6.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            items(fields.filter { one != null || it.second !in listOf("TITLE", "TRACKNUMBER") }) { (label, k) ->
+                OutlinedTextField(
+                    new[k].orEmpty(), { new[k] = it }, Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 5.dp), label = { Text(label) }, singleLine = true, enabled = loaded,
+                    placeholder = if (one == null && k !in old) ({ Text("Different in each song") }) else null,
+                    keyboardOptions = KeyboardOptions(keyboardType = if (k == "DATE") KeyboardType.Number else KeyboardType.Text, imeAction = ImeAction.Next),
+                )
+            }
+            if (one != null) item { Text(one.fileName, Modifier.padding(20.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        }
+    }
+}
+
+@Composable
+private fun FindSheet(vm: Vm, song: Song, close: () -> Unit, use: (Match, Boolean) -> Unit) {
+    var q by remember { mutableStateOf(searchText(song)) }
+    var run by remember { mutableIntStateOf(0) }
+    var results by remember { mutableStateOf<List<Match>?>(null) }
+    var error by remember { mutableStateOf(false) }
+    var withCover by remember { mutableStateOf(true) }
+    LaunchedEffect(run) {
+        results = null; error = false
+        try { results = Online.find(song, q) } catch (e: java.io.IOException) { error = true }
+    }
+    ModalBottomSheet(close, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = MaterialTheme.colorScheme.surfaceContainerLow) {
+        LazyColumn(Modifier.fillMaxWidth().heightIn(min = 420.dp)) {
+            item {
+                Column(Modifier.padding(horizontal = 20.dp)) {
+                    OutlinedTextField(q, { q = it }, Modifier.fillMaxWidth(), label = { Text("Search for") }, singleLine = true,
+                        trailingIcon = { IconBtn(Ic.Search, "Search") { run++ } }, keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search), keyboardActions = KeyboardActions(onSearch = { run++ }))
+                    Row(Modifier.clickable { withCover = !withCover }.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) { Checkbox(withCover, { withCover = it }); Text("Use the cover too") }
+                }
+            }
+            val r = results
+            when {
+                error -> item { Empty("No connection", "Check your internet connection and try again.", "Try again") { run++ } }
+                r == null -> item { LinearProgressIndicator(Modifier.fillMaxWidth().padding(20.dp)) }
+                r.isEmpty() -> item { Empty("No matches", "Try only the song name, or the song name and the film or artist.") }
+                else -> items(r) { m -> MatchRow(m, song) { use(m, withCover) } }
+            }
+        }
+    }
+}
+
+@Composable
+private fun MatchRow(m: Match, song: Song, picked: Boolean = false, onClick: () -> Unit) {
+    val c = MaterialTheme.colorScheme
+    Row(Modifier.fillMaxWidth().background(if (picked) c.secondaryContainer else Color.Transparent).clickable(onClick = onClick).padding(horizontal = 20.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+        UrlCover(m.coverUrl, m.album, Modifier.size(56.dp))
+        Column(Modifier.weight(1f)) {
+            Text(m.title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(m.artist, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(listOf(m.album, m.year).filter { it.isNotBlank() }.joinToString(", "), style = MaterialTheme.typography.bodySmall, color = c.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        Column(horizontalAlignment = Alignment.End) {
+            Text(if (m.strong) "Strong match" else if (m.score >= 0.55) "Possible" else "Unsure", style = MaterialTheme.typography.labelMedium, color = if (m.strong) c.primary else c.onSurfaceVariant)
+            Text("${time(m.durationMs)} vs ${time(song.durationMs)}", style = MaterialTheme.typography.bodySmall, color = c.onSurfaceVariant)
+        }
+    }
+}
+
+// ---------- review found details one by one, or approve the strong ones together ----------
+
+@Composable
+fun FixScreen(vm: Vm) {
+    val c = MaterialTheme.colorScheme
+    DisposableEffect(Unit) { onDispose { vm.stopFix() } }
+    LaunchedEffect(Unit) { if (vm.fixes.any { it.state == FixState.Waiting }) vm.startFix() }
+    val shown = vm.fixes.filter { it.state != FixState.Waiting }
+    val waiting = vm.fixes.size - shown.size
+    val strong = shown.filter { it.state == FixState.Ready && it.match?.strong == true && it.message.isEmpty() }
+    Column(Modifier.fillMaxSize()) {
+        TopLine("Fix missing details", vm, true)
+        if (!vm.canEdit) NeedAccess()
+        Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(if (waiting > 0) "${count(waiting, "song")} still to look up" else "All songs looked up", Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = c.onSurfaceVariant)
+            if (strong.size > 1) FilledTonalButton({ vm.acceptFixes(strong) }, enabled = vm.canEdit && !vm.fixBusy) { Text("Save ${strong.size} strong matches") }
+        }
+        if (vm.fixes.isEmpty()) return@Column Empty("All done", "There are no more songs to check here.", "Back to music") { vm.back() }
+        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(vertical = 10.dp)) {
+            if (shown.any { it.state == FixState.Error }) item { Empty("No connection", "Check your internet connection, then try again.", "Try again") { vm.retryFix() } }
+            items(shown, key = { it.song.path }) { e -> FixRow(vm, e) }
+        }
+    }
+}
+
+@Composable
+private fun FixRow(vm: Vm, e: FixEntry) {
+    val c = MaterialTheme.colorScheme
+    var others by remember { mutableStateOf(false) }
+    Column(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
+        Row(Modifier.padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(e.song.fileName, Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, color = c.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        }
+        when (e.state) {
+            FixState.Looking, FixState.Saving -> LinearProgressIndicator(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 14.dp))
+            FixState.NotFound -> Row(Modifier.padding(horizontal = 12.dp)) {
+                TextButton({ vm.go(Screen.Edit(listOf(e.song.path))) }) { Text("No match. Edit it yourself") }
+                TextButton({ vm.skipFix(e) }) { Text("Skip") }
+            }
+            FixState.Ready -> {
+                val m = e.match ?: return@Column
+                MatchRow(m, e.song) { others = !others }
+                val edit = mergeMatch(e.song, m)
+                val will = buildList {
+                    if (edit.title != null && edit.title != e.song.title) add("title"); if (edit.artist != null) add("artist"); if (edit.album != null) add("album")
+                    if (edit.genre != null) add("genre"); if (edit.year != null) add("year"); if (e.needsArt && m.coverUrl.isNotBlank()) add("cover")
+                }
+                Text(if (will.isEmpty()) "Nothing new to add" else "Will save: " + will.joinToString(", "), Modifier.padding(horizontal = 20.dp, vertical = 2.dp), style = MaterialTheme.typography.bodySmall, color = c.onSurfaceVariant)
+                if (e.message.isNotEmpty()) Text(e.message, Modifier.padding(horizontal = 20.dp, vertical = 2.dp), style = MaterialTheme.typography.bodySmall, color = c.error)
+                Row(Modifier.padding(horizontal = 12.dp).horizontalScroll(rememberScrollState())) {
+                    Button({ vm.acceptFixes(listOf(e)) }, Modifier.padding(horizontal = 8.dp), enabled = vm.canEdit && !vm.fixBusy && will.isNotEmpty()) { Text("Save") }
+                    TextButton({ vm.skipFix(e) }) { Text("Skip") }
+                    if (e.options.size > 1) TextButton({ others = !others }) { Text(if (others) "Hide others" else "Other matches (${e.options.size - 1})") }
+                    TextButton({ vm.go(Screen.Edit(listOf(e.song.path))) }) { Text("Edit") }
+                }
+                if (others) e.options.forEachIndexed { i, o -> if (i != e.pick) MatchRow(o, e.song) { e.pick = i; others = false } }
+            }
+            else -> {}
+        }
+        HorizontalDivider(Modifier.padding(start = 20.dp, end = 20.dp, top = 10.dp), color = c.outlineVariant)
+    }
+}

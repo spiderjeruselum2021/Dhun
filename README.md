@@ -1,0 +1,15 @@
+# Dhun
+
+A music player for the songs already on your phone.
+
+- **Library:** songs, albums, artists, folders, genres, favourites and playlists you can rearrange by dragging
+- **Details and covers:** edit one song or many, or find missing details online and approve them. Changes are saved inside the song files
+- **Suggestions:** daily mixes learned from what you finish, skip and replay, and at what time of day
+- **Discover:** new songs from similar artists, with 30-second previews
+- **Stats:** top songs, artists and genres, and a recap for every month
+
+Listening history stays on the phone. Online lookups send only song and artist names to the Apple (iTunes Search) and Deezer catalogues.
+
+APKs are built by GitHub Actions and appear under **Releases**. Needs Android 11 or later, 64-bit ARM.
+
+Uses AndroidX Media3, TagLib (via Kyant0/taglib), Coil, Reorderable, Material Design Icons and the Anek Latin font (SIL OFL).

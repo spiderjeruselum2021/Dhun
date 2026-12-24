@@ -1,0 +1,168 @@
+package com.sharad.dhun
+
+import android.app.PendingIntent
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.os.Bundle
+import android.os.SystemClock
+import androidx.media3.common.AudioAttributes
+import androidx.media3.common.C
+import androidx.media3.common.MediaItem
+import androidx.media3.common.MediaMetadata
+import androidx.media3.common.Player
+import androidx.media3.common.Timeline
+import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.session.MediaSession
+import androidx.media3.session.MediaSessionService
+import com.google.common.util.concurrent.Futures
+import com.google.common.util.concurrent.ListenableFuture
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import java.io.File
+import java.util.concurrent.atomic.AtomicLong
+
+private val uidSource = AtomicLong(System.currentTimeMillis())
+
+/** [uid] tells apart two copies of the same song in the queue. */
+fun Song.toMediaItem(uid: Long = uidSource.incrementAndGet()): MediaItem {
+    val uri = Uri.fromFile(File(path))
+    return MediaItem.Builder()
+        .setMediaId(path)
+        .setUri(uri)
+        .setRequestMetadata(MediaItem.RequestMetadata.Builder().setMediaUri(uri).build())
+        .setMediaMetadata(
+            MediaMetadata.Builder()
+                .setTitle(title).setArtist(artist).setAlbumTitle(album).setGenre(genre)
+                .setExtras(Bundle().apply { putLong("uid", uid); putLong("dur", durationMs) })
+                .build()
+        )
+        .build()
+}
+
+class PlaybackService : MediaSessionService() {
+    private var session: MediaSession? = null
+    private lateinit var tracker: Tracker
+
+    override fun onCreate() {
+        super.onCreate()
+        val player = ExoPlayer.Builder(this)
+            .setAudioAttributes(
+                AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MUSIC).build(), true
+            )
+            .setHandleAudioBecomingNoisy(true)
+            .setWakeMode(C.WAKE_MODE_LOCAL)
+            .build()
+        tracker = Tracker(this, player)
+        player.addListener(tracker)
+        val open = PendingIntent.getActivity(
+            this, 0, Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP), PendingIntent.FLAG_IMMUTABLE
+        )
+        session = MediaSession.Builder(this, player).setSessionActivity(open).setCallback(object : MediaSession.Callback {
+            override fun onAddMediaItems(
+                mediaSession: MediaSession, controller: MediaSession.ControllerInfo, mediaItems: MutableList<MediaItem>,
+            ): ListenableFuture<MutableList<MediaItem>> = Futures.immediateFuture(
+                mediaItems.map { m -> m.buildUpon().setUri(m.requestMetadata.mediaUri ?: Uri.fromFile(File(m.mediaId))).build() }.toMutableList()
+            )
+        }).build()
+    }
+
+    override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? = session
+
+    override fun onTaskRemoved(rootIntent: Intent?) {
+        val p = session?.player
+        if (p == null || !p.playWhenReady || p.mediaItemCount == 0) stopSelf()
+    }
+
+    override fun onDestroy() {
+        tracker.finish()
+        session?.run { player.release(); release() }
+        session = null
+        super.onDestroy()
+    }
+}
+
+/** Remembers the queue so it can be restored after the app is closed. */
+object SavedQueue {
+    private fun prefs(ctx: Context) = ctx.getSharedPreferences("queue", Context.MODE_PRIVATE)
+    fun savePaths(ctx: Context, paths: List<String>) = prefs(ctx).edit().putString("paths", paths.joinToString("\n")).apply()
+    fun savePlace(ctx: Context, index: Int, pos: Long) = prefs(ctx).edit().putInt("index", index).putLong("pos", pos).apply()
+    fun load(ctx: Context): Triple<List<String>, Int, Long> = prefs(ctx).let { p ->
+        Triple(p.getString("paths", "").orEmpty().split('\n').filter { it.isNotEmpty() }, p.getInt("index", 0), p.getLong("pos", 0))
+    }
+}
+
+/** Records what was really heard: time spent playing, and whether the song was skipped. */
+private class Tracker(private val ctx: Context, private val player: Player) : Player.Listener {
+    private val io = CoroutineScope(Dispatchers.IO.limitedParallelism(1))
+    private var cur: MediaItem? = null
+    private var heard = 0L
+    private var since = 0L
+
+    private fun tick() {
+        val now = SystemClock.elapsedRealtime()
+        if (since > 0) heard += now - since
+        since = if (player.isPlaying) now else 0
+    }
+
+    override fun onIsPlayingChanged(isPlaying: Boolean) {
+        tick()
+        if (!isPlaying) savePlace()
+    }
+
+    override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+        tick()
+        // Editing the queue around the current song is not a change of song.
+        if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_PLAYLIST_CHANGED && mediaItem != null && mediaItem.mediaId == cur?.mediaId) {
+            cur = mediaItem
+            return
+        }
+        record(skipped = reason == Player.MEDIA_ITEM_TRANSITION_REASON_SEEK)
+        cur = mediaItem
+        savePlace()
+    }
+
+    override fun onPlaybackStateChanged(playbackState: Int) {
+        if (playbackState == Player.STATE_ENDED) {
+            tick()
+            record(skipped = false)
+        }
+    }
+
+    override fun onTimelineChanged(timeline: Timeline, reason: Int) {
+        if (reason != Player.TIMELINE_CHANGE_REASON_PLAYLIST_CHANGED || player.mediaItemCount == 0) return
+        val paths = (0 until player.mediaItemCount).map { player.getMediaItemAt(it).mediaId }
+        io.launch { SavedQueue.savePaths(ctx, paths) }
+        savePlace()
+    }
+
+    private fun savePlace() {
+        if (player.mediaItemCount > 0) SavedQueue.savePlace(ctx, player.currentMediaItemIndex, player.currentPosition)
+    }
+
+    private fun record(skipped: Boolean) {
+        val m = cur
+        val ms = heard
+        heard = 0
+        if (m == null || ms < 3000) return
+        val meta = m.mediaMetadata
+        val dur = meta.extras?.getLong("dur") ?: 0L
+        val p = Play(
+            m.mediaId, meta.title?.toString().orEmpty(), meta.artist?.toString().orEmpty(), meta.genre?.toString().orEmpty(),
+            System.currentTimeMillis() - ms, ms, dur, skipped = skipped && ms < dur / 2,
+        )
+        io.launch { Db.get(ctx).addPlay(p); Events.played.tryEmit(Unit) }
+    }
+
+    fun finish() {
+        tick()
+        since = 0
+        record(skipped = false)
+        savePlace()
+    }
+}
+
+object Events {
+    val played = kotlinx.coroutines.flow.MutableSharedFlow<Unit>(extraBufferCapacity = 8)
+}
