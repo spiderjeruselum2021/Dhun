@@ -97,8 +97,8 @@ fun SortScreen(vm: Vm) {
                     SongRow(s, vm.now?.path == s.path, trailing = { IconBtn(Ic.More, "Options for ${s.title}") { vm.menuFor = s } }) { vm.play(listOf(s)) }
                     Row(Modifier.horizontalScroll(rememberScrollState()).padding(start = 84.dp, end = 20.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         if (guess != null) FilterChip(true, { vm.setCategory(listOf(s), guess) }, { Text("$guess?") })
+                        FilterChip(false, { vm.categorise = listOf(s) }, { Text("Choose") }, trailingIcon = { Icon(Ic.Down, null, Modifier.size(18.dp)) })
                         all.filter { it != guess }.take(10).forEach { n -> FilterChip(false, { vm.setCategory(listOf(s), n) }, { Text(n) }) }
-                        FilterChip(false, { vm.categorise = listOf(s) }, { Text("Other") })
                     }
                 }
             }
