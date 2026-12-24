@@ -2,6 +2,8 @@ name: Test on emulator
 on:
   push:
     branches: [device-test]
+permissions:
+  contents: write
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -15,7 +17,7 @@ jobs:
       - run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
-          sudo apt-get update -q && sudo apt-get install -yq ffmpeg
+          sudo apt-get update -q && sudo apt-get install -yq ffmpeg imagemagick
           bash ci/audio.sh
       - run: gradle :app:assembleDebug :app:assembleDebugAndroidTest -Pemulator
       - uses: reactivecircus/android-emulator-runner@v2
@@ -26,6 +28,9 @@ jobs:
           profile: pixel_7
           disable-animations: true
           script: bash ci/device.sh
-      - uses: actions/upload-artifact@v4
+      - name: Put results on this test branch
         if: always()
-        with: { name: out, path: out }
+        run: |
+          mogrify -format jpg -resize 540x -quality 82 out/*.png && rm out/*.png
+          git config user.name ci && git config user.email ci@users.noreply.github.com
+          git add -f out && git commit -qm "Test results" && git push -f origin HEAD:device-test
