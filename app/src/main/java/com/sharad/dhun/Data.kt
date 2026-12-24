@@ -186,7 +186,8 @@ object Tags {
     }
 
     private fun edit(fd: ParcelFileDescriptor, e: TagEdit): String? {
-        val lengthBefore = TagLib.getAudioProperties(fd.dup().detachFd())?.length ?: return "This file type doesn't support saved details."
+        val lengthBefore = TagLib.getAudioProperties(fd.dup().detachFd())?.length ?: 0
+        if (lengthBefore <= 0) return "This doesn't look like a playable audio file, so it was not changed."
         val map = TagLib.getMetadata(fd.dup().detachFd(), false)?.propertyMap ?: return "This file type doesn't support saved details."
         fun put(key: String, v: String?, vararg also: String) {
             if (v == null) return

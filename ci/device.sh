@@ -3,7 +3,7 @@ adb install -r -g app/build/outputs/apk/debug/app-debug.apk; adb install -r app/
 adb shell appops set --uid $P MANAGE_EXTERNAL_STORAGE allow
 for f in music/TagTest/tone.*; do ffmpeg -loglevel error -i $f -map 0:a -c copy -f md5 - | sed "s#^#$(basename $f) #"; done > out/audio_before.txt
 adb push music/TagTest /sdcard/Music/ ; adb push music/Demo /sdcard/Music/
-adb shell content call --uri content://media --method scan_volume --arg external_primary; sleep 6
+adb shell content call --uri content://media --method scan_volume --arg external_primary; sleep 12
 adb logcat -c
 adb shell am instrument -w $P.test/androidx.test.runner.AndroidJUnitRunner | tee out/instrument.txt
 mkdir -p back; adb pull /sdcard/Music/TagTest back/
