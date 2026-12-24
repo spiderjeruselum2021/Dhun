@@ -323,6 +323,18 @@ class Db private constructor(ctx: Context) : SQLiteOpenHelper(ctx, "dhun.db", nu
     override fun onOpen(d: SQLiteDatabase) {
         d.execSQL("CREATE TABLE IF NOT EXISTS categories(path TEXT PRIMARY KEY, name TEXT)")
         d.execSQL("CREATE TABLE IF NOT EXISTS info(path TEXT PRIMARY KEY, modified INTEGER, genre TEXT, year INTEGER)")
+        d.execSQL("CREATE TABLE IF NOT EXISTS sound(path TEXT PRIMARY KEY, modified INTEGER, energy REAL, bpm INTEGER)")
+    }
+
+    /** Energy below zero marks a song that could not be judged. */
+    fun sounds(): Map<String, Sound> = readableDatabase.rawQuery("SELECT path,energy,bpm FROM sound", null).use { q ->
+        buildMap { while (q.moveToNext()) put(q.getString(0), Sound(q.getFloat(1), q.getInt(2))) }
+    }
+
+    fun setSound(path: String, modified: Long, s: Sound) {
+        writableDatabase.insertWithOnConflict("sound", null, ContentValues().apply {
+            put("path", path); put("modified", modified); put("energy", s.energy); put("bpm", s.bpm)
+        }, SQLiteDatabase.CONFLICT_REPLACE)
     }
 
     fun infos(): Map<String, FileInfo> = readableDatabase.rawQuery("SELECT path,modified,genre,year FROM info", null).use { q ->

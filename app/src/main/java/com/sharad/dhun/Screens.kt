@@ -282,6 +282,7 @@ fun CollectionScreen(vm: Vm, s: Screen.Collection) {
     var deleting by remember { mutableStateOf(false) }
     BackHandler(arranging) { arranging = false }
     if (renaming && playlist != null) NameDialog("Rename playlist", playlist.name, "Rename", { vm.renamePlaylist(playlist, it) }) { renaming = false }
+    if (renaming && s.kind == Kind.Category) NameDialog("Rename category", s.key, "Rename", { vm.renameCategory(s.key, it.trim()) }) { renaming = false }
     if (deleting && playlist != null) AlertDialog({ deleting = false }, title = { Text("Delete ${playlist.name}?") }, text = { Text("Only the playlist is deleted. Your songs stay on the phone.") },
         confirmButton = { TextButton({ deleting = false; vm.back(); vm.deletePlaylist(playlist) }) { Text("Delete playlist") } }, dismissButton = { TextButton({ deleting = false }) { Text("Cancel") } })
 
@@ -294,7 +295,8 @@ fun CollectionScreen(vm: Vm, s: Screen.Collection) {
                     IconBtn(Ic.Edit, "Rename playlist") { renaming = true }
                     IconBtn(Ic.Delete, "Delete playlist") { deleting = true }
                 }
-            } else if (s.kind == Kind.Mix && list.isNotEmpty()) TextButton({ vm.createPlaylist(vm.titleOf(s), list.map { it.path }) }) { Text("Save as playlist") }
+            } else if (s.kind == Kind.Category) IconBtn(Ic.Edit, "Rename category") { renaming = true }
+            else if (s.kind == Kind.Mix && list.isNotEmpty()) TextButton({ vm.createPlaylist(vm.titleOf(s), list.map { it.path }) }) { Text("Save as playlist") }
         }
         if (arranging && playlist != null) return@Column Arrange(vm, playlist, list)
         SongList(vm, list, note = { if (s.kind == Kind.Artist && it.album.isNotBlank()) it.album else null }) {

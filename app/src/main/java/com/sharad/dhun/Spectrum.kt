@@ -71,6 +71,13 @@ class Spectrum(private val n: Int = 2048) {
         }
     }
 
+    /** Plain strengths of each frequency for the stretch of [x] starting at [from]. */
+    fun magnitudes(x: FloatArray, from: Int, out: FloatArray) {
+        for (i in 0 until n) { re[i] = x[from + i] * window[i]; im[i] = 0f }
+        fft()
+        for (i in out.indices) out[i] = hypot(re[i], im[i]) * 4f / n
+    }
+
     private fun fft() {
         var j = 0
         for (i in 1 until n) {

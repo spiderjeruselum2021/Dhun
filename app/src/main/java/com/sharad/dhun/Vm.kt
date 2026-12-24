@@ -46,7 +46,7 @@ sealed interface Screen {
     data class Edit(val paths: List<String>) : Screen
 }
 
-enum class Kind { Album, Artist, Folder, Playlist, Mix, Favourites, Genre, Category, Decade }
+enum class Kind { Album, Artist, Folder, Playlist, Mix, Favourites, Genre, Category, Decade, Mood }
 enum class SortBy(val label: String) { Title("Title"), Artist("Artist"), Added("Recently added"), Played("Most played"), Length("Length") }
 
 data class QItem(val uid: Long, val path: String)
@@ -151,7 +151,8 @@ class Vm(app: Application) : AndroidViewModel(app) {
     private suspend fun refreshSongs() {
         val app = getApplication<Application>()
         val r = withContext(Dispatchers.IO) { Triple(Library.scan(app), db.favs(), db.playlists()) }
-        chosen = withContext(Dispatchers.IO) { db.categories() }
+        chosen = withContext(Dispatchers.IO) { db.categories() }.mapValues { if (it.value == "Soundtracks") "Movie soundtracks" else it.value }
+        sounds = withContext(Dispatchers.IO) { db.sounds() }
         infos = withContext(Dispatchers.IO) { db.infos() }
         everything = r.first
         favs = r.second
@@ -169,6 +170,7 @@ class Vm(app: Application) : AndroidViewModel(app) {
     }
 
     private fun refreshCategories() {
+        moods = moodsOf(sounds.filter { it.value.energy >= 0 && it.key in byPath })
         categories = songs.mapNotNull { s -> categoryOf(s, chosen)?.let { s.path to it } }.toMap()
         guesses = guessCategories(songs, categories) + onlineGuesses.filterKeys { it !in categories }
     }
@@ -208,8 +210,8 @@ class Vm(app: Application) : AndroidViewModel(app) {
     private fun rebuildMixes() {
         mixJob?.cancel()
         mixJob = viewModelScope.launch {
-            val s = songs.map { x -> categories[x.path]?.let { x.copy(genre = it) } ?: x }; val p = plays
-            val (t, m) = withContext(Dispatchers.Default) { Taste(s, p, System.currentTimeMillis()).let { it to it.mixes() } }
+            val s = songs.map { x -> categories[x.path]?.let { x.copy(genre = it) } ?: x }; val p = plays; val md = moods
+            val (t, m) = withContext(Dispatchers.Default) { Taste(s, p, System.currentTimeMillis(), moods = md).let { it to it.mixes() } }
             taste = t
             mixes = m.map { x -> x.copy(songs = x.songs.mapNotNull { byPath[it.path] }) }
         }
@@ -264,6 +266,7 @@ class Vm(app: Application) : AndroidViewModel(app) {
         Kind.Folder -> songs.filter { it.folder == c.key }.sortedBy { it.fileName.lowercase() }
         Kind.Genre -> songs.filter { it.genre.equals(c.key, true) }
         Kind.Category -> songs.filter { categories[it.path] == c.key }
+        Kind.Mood -> songs.filter { moods[it.path] == c.key }
         Kind.Decade -> songs.filter { decadeOf(it) == c.key }.sortedBy { it.year }
         Kind.Playlist -> playlists.firstOrNull { "${it.id}" == c.key }?.paths.orEmpty().mapNotNull { byPath[it] }
         Kind.Mix -> mixes.firstOrNull { it.key == c.key }?.songs.orEmpty().mapNotNull { byPath[it.path] }
@@ -379,6 +382,51 @@ class Vm(app: Application) : AndroidViewModel(app) {
         message = "Sorted ${count(g.size, "song")}"
     }
 
+    // moods, judged by listening to the files
+    var sounds by mutableStateOf<Map<String, Sound>>(emptyMap())
+    var moods by mutableStateOf<Map<String, String>>(emptyMap())
+    var listenLeft by mutableIntStateOf(0)
+    var listening by mutableStateOf(false)
+    private var listenJob: Job? = null
+
+    fun stopListening() { listenJob?.cancel() }
+
+    fun listenToSongs() {
+        if (listening) return
+        listenJob = viewModelScope.launch {
+            listening = true
+            try {
+                val todo = songs.filter { it.path !in sounds }
+                listenLeft = todo.size
+                var got = sounds
+                for ((i, s) in todo.withIndex()) {
+                    val r = withContext(Dispatchers.Default) {
+                        val x = Listen.sample(s.path)?.let { (a, rate) -> analyse(a, rate) } ?: Sound(-1f, 0)
+                        db.setSound(s.path, s.modifiedSec, x)
+                        x
+                    }
+                    got = got + (s.path to r)
+                    listenLeft--
+                    // Shown in steps, since every new song can shift the others a little.
+                    if (i % 20 == 19 || listenLeft == 0) { sounds = got; refreshCategories() }
+                }
+                message = "Sorted ${count(todo.size, "song")} by mood"
+            } finally {
+                listening = false
+                sounds = withContext(kotlinx.coroutines.NonCancellable + Dispatchers.IO) { db.sounds() }
+                refreshCategories()
+                rebuildMixes()
+            }
+        }
+    }
+
+    fun renameCategory(from: String, to: String) {
+        val list = songs.filter { categories[it.path] == from }
+        setCategory(list, to)
+        if (stack.last() == Screen.Collection(Kind.Category, from)) { stack.removeAt(stack.lastIndex); stack += Screen.Collection(Kind.Category, to) }
+        message = "Renamed to $to"
+    }
+
     var sortLeft by mutableIntStateOf(0)
     var sortRunning by mutableStateOf(false)
     private var sortJob: Job? = null
@@ -397,8 +445,8 @@ class Vm(app: Application) : AndroidViewModel(app) {
                 sortLeft = todo.size
                 for (s in todo) {
                     if (s.path !in categories) {
-                        val m = Online.find(s).firstOrNull { it.score >= 0.6 && styleOf(it.genre) != null }
-                        val style = m?.let { styleOf(it.genre) }
+                        val m = Online.find(s).firstOrNull { it.score >= 0.6 && styleFrom(it.genre, it.title, it.album) != null }
+                        val style = m?.let { styleFrom(it.genre, it.title, it.album) }
                         if (style != null && m.strong) { setCategory(listOf(s), style); done++ }
                         else if (style != null) { onlineGuesses = onlineGuesses + (s.path to style); refreshCategories() }
                     }

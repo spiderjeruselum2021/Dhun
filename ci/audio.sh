@@ -24,3 +24,12 @@ L
 g 350 70 "music/Demo/01 - Arijit Singh - Tum Hi Ho (320 kbps).mp3"
 mkdir -p "music/Demo/Old phone"; cp music/Demo/1.mp3 "music/Demo/Old phone/1 copy.mp3"
 ffmpeg -loglevel error -y -i music/Demo/2.mp3 -map 0:a -map_metadata 0 -b:a 192k "music/Demo/Old phone/Hill Road hq.mp3" </dev/null
+n=0
+while IFS='|' read -r t a l ge; do n=$((n+1))
+ffmpeg -loglevel error -y -i music/Demo/$n.mp3 -map 0:a -metadata title="$t" -metadata artist="$a" -metadata album="$l" -metadata genre="$ge" -af "volume=0.$((n+3)),lowpass=f=$((n*1500))" "music/Demo/screen$n.mp3" </dev/null
+done <<'L'
+Test Voyage|Test Composer|Space Story (Original Motion Picture Soundtrack)|Soundtrack
+Test Quest|Test Composer|Pixel Quest (Original Game Soundtrack)|Electronic
+Test Opening|Test Singer|Sky Academy Anime OST|
+Test Title Theme|Test Composer|Harbour: Season 2 (Original Soundtrack)|
+L

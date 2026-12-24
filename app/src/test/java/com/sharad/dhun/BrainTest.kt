@@ -177,6 +177,47 @@ class BrainTest {
         assertEquals(Viz(true, VizStyle.Ring), Viz.load("true|Ring|Classic|200.0|330.0|28|1.0|1.6|true|0.0"))
     }
 
+    @Test fun soundtracksAreToldApart() {
+        fun c(genre: String, title: String, album: String) = styleFrom(genre, title, album)
+        assertEquals("Movie soundtracks", c("Soundtrack", "Cornfield Chase", "Interstellar (Original Motion Picture Soundtrack)"))
+        assertEquals("Movie soundtracks", c("", "Time", "Inception OST"))
+        assertEquals("Movie soundtracks", c("Rock", "Hooked on a Feeling", "Awesome Mix (Original Motion Picture Soundtrack)"))
+        assertEquals("Game soundtracks", c("Soundtrack", "Dragonborn", "Skyrim (Original Game Soundtrack)"))
+        assertEquals("Game soundtracks", c("Electronic", "Megalovania", "UNDERTALE Soundtrack"))
+        assertEquals("Game soundtracks", c("Video Game", "x", "y"))
+        assertEquals("TV and series", c("", "Main Title", "Dark: Season 1 (Original Soundtrack)"))
+        assertEquals("Anime", c("Anime", "Blue Bird", "Naruto OST"))
+        assertEquals("Musicals", c("", "x", "Hamilton (Original Broadway Cast Recording)"))
+        assertEquals("Bollywood", c("Bollywood", "Tum Hi Ho", "Aashiqui 2 (Original Motion Picture Soundtrack)"))
+        assertEquals("Pop", c("Pop", "Halo", "I Am... Sasha Fierce"))
+        assertEquals("Metal", c("Metal", "Doom", "Persona"))
+        assertEquals(null, c("", "Lost in the Game", ""))
+        assertEquals("Assamese", categoryOf(song(1, title = "মোৰ গান"), emptyMap()))
+    }
+
+    private fun tune(bpm: Int, noise: Float, tone: Float): FloatArray {
+        val r = kotlin.random.Random(3); val rate = 22050; val beat = rate * 60 / bpm
+        return FloatArray(rate * 20) { i -> val t = i % beat; (noise * (r.nextFloat() - 0.5f) * Math.exp(-t / 900.0) + tone * Math.sin(i * 0.06)).toFloat() }
+    }
+
+    @Test fun moodFollowsTheSound() {
+        val fast = analyse(tune(128, 1.4f, 0.1f), 22050)!!
+        val slow = analyse(tune(75, 0.05f, 0.12f), 22050)!!
+        assertTrue("${fast.bpm}", Math.abs(fast.bpm - 128) <= 3)
+        assertTrue("$fast $slow", fast.energy > slow.energy + 0.15f)
+        assertEquals(null, analyse(FloatArray(22050 * 10), 22050)); assertEquals(null, analyse(FloatArray(100), 22050))
+        val m = moodsOf((1..100).associate { "$it" to Sound(it / 100f, 100) })
+        assertEquals("Calm", m["1"]); assertEquals("Easy-going", m["40"]); assertEquals("Upbeat", m["70"]); assertEquals("High energy", m["100"])
+        assertEquals(4, m.values.toSet().size)
+    }
+
+    @Test fun moodAndCategoryMixes() {
+        val s = (1..20).map { song(it, "A$it", if (it <= 10) "Game soundtracks" else "Pop") }
+        val m = Taste(s, emptyList(), now, tz, s.associate { it.path to if (it.path.length % 2 == 0) "Calm" else "High energy" }).mixes().map { it.key }
+        assertTrue(m.toString(), "cat:game soundtracks" in m && "cat:pop" in m && m.any { it.startsWith("mood:") })
+        assertEquals("start", m.first())
+    }
+
     @Test fun forgottenFavourites() {
         val s = (1..5).map { song(it) }
         val plays = s.flatMap { x -> (0..3).map { play(x, now - (60 + it) * day) } }

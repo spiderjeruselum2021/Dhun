@@ -408,11 +408,13 @@ private fun SongMenu(vm: Vm, song: Song) {
                 SheetItem(Ic.PlaylistAdd, "Add to playlist", act { vm.addTo = listOf(song) })
                 val fav = song.path in vm.favs
                 SheetItem(if (fav) Ic.Heart else Ic.HeartOff, if (fav) "Remove from favourites" else "Add to favourites", act { vm.toggleFav(song.path) })
-                SheetItem(Ic.Category, "Category: ${vm.categories[song.path] ?: "not sorted"}", act { vm.categorise = listOf(song) })
+                SheetItem(categoryIcon(vm.categories[song.path]), "Category: ${vm.categories[song.path] ?: "not sorted"}", act { vm.categorise = listOf(song) })
                 SheetItem(Ic.Edit, "Edit details and cover", act { vm.go(Screen.Edit(listOf(song.path))) })
                 if (song.hasArtist) SheetItem(Ic.Artist, "Go to artist", act { vm.go(Screen.Collection(Kind.Artist, song.artists.first())) })
                 if (song.album.isNotBlank()) SheetItem(Ic.Album, "Go to album", act { vm.go(Screen.Collection(Kind.Album, vm.albumKey(song))) })
                 SheetItem(Ic.Delete, "Delete from phone", act { vm.delete(listOf(song)) })
+                val sound = vm.sounds[song.path]
+                vm.moods[song.path]?.let { m -> Text("Sounds ${m.lowercase()}" + (if (sound != null && sound.bpm > 0) ", about ${sound.bpm} beats a minute" else ""), Modifier.padding(start = 24.dp, end = 24.dp, top = 14.dp), style = MaterialTheme.typography.bodyMedium) }
                 Text(song.path.removePrefix("/storage/emulated/0/"), Modifier.padding(24.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }

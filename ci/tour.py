@@ -27,16 +27,6 @@ print('SESSION',re.findall(r'state=PlaybackState \{[^}]*',sh('dumpsys media_sess
 tap('River Morning') if False else None
 b=[n for n in nodes() if n[1]=='Next song']
 a=b[0][2]; sh(f'input tap 300 {(a[1]+a[3])//2}'); time.sleep(3); shot('player')
-tap('Visuals',last=True); shot('viz_sheet')
-for t in ('Blocks','Mountains','Stars','Tunnel','Fountain','Kaleidoscope','Ripples','Plasma'): tap(t,last=True,wait=5); shot('viz_'+t.lower())
-for i in range(2): tap('Random',wait=3); shot('viz_random')
-sh('input swipe 500 1900 500 700 400'); time.sleep(1); shot('viz_auto'); tap('Full screen',wait=5)
-if find('Got it'): tap('Got it')
-T=lambda x,y,w=1:(sh(f'input tap {x} {y}'),time.sleep(w))
-time.sleep(4); T(500,1300,.6); shot('viz_full'); time.sleep(4); T(500,1300,.4); T(666,110,.6); shot('viz_full_random'); T(818,110,.6); shot('viz_locked')
-time.sleep(4); sh('input swipe 900 1000 200 1000 250'); sh('input keyevent 4'); T(666,110,.6); time.sleep(4); T(500,1300,.6); shot('viz_still_locked')
-T(970,110,.6); shot('viz_unlocked'); T(970,110,2); print('BACK closed full',bool(find('Equaliser')),flush=True)
-tap('Visuals',last=True); tap('Show in the player'); back()
 tap('Equaliser',last=True); shot('eq_sheet'); tap('Rock'); shot('eq_rock'); back()
 print('LEVEL before float',flush=True); tap('Float over other apps',wait=4); shot('float_home'); W='--windows'
 print('FLOATNODES',[n[1] for n in nodes() if n[1]][:40],flush=True)
@@ -68,10 +58,10 @@ tap('Options for Glass Lake'); shot('menu'); tap('Edit details and cover',wait=3
 n=find('Glass Lake')
 if n: sh('input tap %d %d'%((n[2][0]+n[2][2])//2,(n[2][1]+n[2][3])//2)); time.sleep(1); sh('input keyevent 123'); sh('input text X'); time.sleep(1)
 back(); tap('Save',wait=5); shot('saved')
-tap('Categories'); shot('categories'); tap('Decade'); shot('decades'); tap('Style'); tap('Metal'); shot('category')
+tap('Categories'); shot('categories'); tap('Mood'); shot('mood_before'); tap('by mood',wait=45); shot('mood_after'); tap('High energy'); shot('mood_open'); back(); tap('Style'); tap('Game soundtracks'); tap('Rename category'); tap('Name'); sh('input text X'); time.sleep(1); tap('Rename',last=True); shot('category_renamed'); back(); tap('Decade'); shot('decades'); tap('Style'); tap('Metal'); shot('category_one')
 back(); tap('more song'); shot('sort'); tap('Look up online',wait=40); shot('sort_online')
-tap('Accept 1'); shot('accepted'); tap('Choose'); shot('picker'); tap('New category'); tap('Name') ; sh('input text Party'); time.sleep(1); tap('Create category'); shot('sorted_own'); tap('Library'); tap('Categories'); shot('categories_after')
-tap('Stats',wait=3); shot('stats'); sh('input swipe 500 1700 500 500 400'); time.sleep(1); shot('stats2')
+tap('Accept 1'); shot('accepted'); tap('Choose'); shot('picker'); sh('input swipe 500 1900 500 900 400'); time.sleep(1); shot('picker2'); sh('input swipe 500 900 500 1900 300'); time.sleep(1); tap('New category'); tap('Name') ; sh('input text Party'); time.sleep(1); tap('Create category'); shot('sorted_own'); tap('Library'); tap('Categories'); shot('categories_after')
+tap('Home'); sh('input swipe 900 1150 100 1150 300'); sh('input swipe 900 1150 100 1150 300'); time.sleep(1); shot('mood_mixes'); tap('Stats',wait=3); shot('stats'); sh('input swipe 500 1700 500 500 400'); time.sleep(1); shot('stats2')
 tap('Discover',wait=15); shot('discover')
 f=[n for n in nodes() if n[1] in('Preview',)]
 if f: tap('Preview',wait=7); shot('preview'); print('PREVIEW',bool(find('Stop preview')),flush=True); tap('Stop preview')

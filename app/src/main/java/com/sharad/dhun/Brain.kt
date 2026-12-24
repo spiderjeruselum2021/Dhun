@@ -177,7 +177,11 @@ private val styles: List<Pair<String, List<String>>> = listOf(
     "Indian pop" to listOf("indian pop", "indipop", "indi pop", "indie hindi"),
     "Regional Indian" to listOf("regional indian", "bengali", "punjabi", "tamil", "telugu", "marathi", "malayalam", "kannada", "gujarati", "bhojpuri", "odia", "khasi", "garo", "nepali", "manipuri", "haryanvi", "rajasthani", "indian"),
     "K-pop" to listOf("k pop", "kpop"),
-    "Soundtracks" to listOf("soundtrack", "soundtracks", "score", "ost", "film", "movie", "musicals"),
+    "Anime" to listOf("anime", "anison"),
+    "Game soundtracks" to listOf("video game", "video games", "game", "games", "gaming", "chiptune", "8 bit", "8bit", "vgm", "gamerip"),
+    "TV and series" to listOf("tv soundtrack", "television", "tv", "serial", "series"),
+    "Musicals" to listOf("musical", "musicals", "broadway", "show tunes"),
+    "Movie soundtracks" to listOf("soundtrack", "soundtracks", "original score", "score", "ost", "film", "films", "movie", "movies", "cinematic"),
     "Hip-hop" to listOf("hip hop", "hiphop", "rap", "trap", "drill"),
     "Metal" to listOf("metal", "metalcore", "heavy metal"),
     "Dance and electronic" to listOf("electronic", "electronica", "dance", "edm", "house", "techno", "trance", "dubstep", "electro", "disco", "drum bass", "synthwave", "remix"),
@@ -202,9 +206,40 @@ fun styleOf(genre: String): String? {
     return styles.firstOrNull { (_, words) -> words.any { " $it " in padded } }?.first ?: genre.trim()
 }
 
-/** The person's own choice wins, then the genre stored in the file. Letters used only in Assamese settle the rest. */
+private val filmStays = setOf("Bollywood", "Assamese", "Regional Indian", "Devotional", "Ghazal", "Indian pop", "Indian classical")
+private val gameNames = listOf(
+    "final fantasy", "zelda", "skyrim", "elder scrolls", "witcher", "halo", "minecraft", "undertale", "genshin", "honkai", "elden ring", "dark souls", "god of war",
+    "assassin s creed", "grand theft auto", "gta", "need for speed", "call of duty", "pubg", "valorant", "league of legends", "hollow knight", "doom", "nier", "persona",
+    "resident evil", "silent hill", "red dead", "cyberpunk 2077", "pokemon", "super mario", "sonic", "street fighter", "mortal kombat", "tekken", "metal gear", "mass effect",
+    "fallout", "stardew valley", "celeste", "hades", "ori and the", "death stranding", "ghost of tsushima", "uncharted", "tomb raider", "bioshock", "fifa", "prince of persia", "age of empires", "counter strike",
+)
+
+/** Album and title often say what the music was made for, even when the genre does not. */
+fun screenStyle(title: String, album: String): String? {
+    val t = " " + norm("$album $title") + " "
+    fun has(vararg w: String) = w.any { " $it " in t }
+    val track = has("soundtrack", "soundtracks", "ost", "o s t", "original score", "theme", "bgm")
+    return when {
+        has("anime", "anison") -> "Anime"
+        has("game soundtrack", "game ost", "game score", "original game", "video game", "video games", "videogame", "gamerip", "chiptune", "game music") || (track && gameNames.any { " $it " in t }) -> "Game soundtracks"
+        has("broadway", "cast recording", "west end") -> "Musicals"
+        has("tv soundtrack", "television soundtrack", "tv series", "tv serial", "netflix", "original series soundtrack", "series soundtrack", "web series", "tv show") ||
+            (track && Regex(" season \\d").containsMatchIn(t)) -> "TV and series"
+        has("motion picture", "film soundtrack", "movie soundtrack", "film score", "original film", "the movie", "original soundtrack", "original score", "soundtrack", "ost", "o s t") -> "Movie soundtracks"
+        else -> null
+    }
+}
+
+/** Genre and wording together. Indian film songs stay with Bollywood or their language. */
+fun styleFrom(genre: String, title: String, album: String): String? {
+    val g = styleOf(genre)
+    val s = screenStyle(title, album) ?: return g
+    return if (g in filmStays) g else if (s == "Movie soundtracks" && g in setOf("Anime", "Game soundtracks", "TV and series", "Musicals")) g else s
+}
+
+/** The person's own choice wins, then the wording and genre stored in the file. Letters used only in Assamese settle the rest. */
 fun categoryOf(s: Song, chosen: Map<String, String>): String? =
-    chosen[s.path] ?: styleOf(s.genre)
+    chosen[s.path] ?: styleFrom(s.genre, s.title + " " + s.fileName.substringBeforeLast('.'), s.album)
         ?: if ((s.title + s.artist + s.album).any { it == 'ৰ' || it == 'ৱ' }) "Assamese" else null
 
 /** For songs without a category: what most of the same artist's songs are. */
@@ -226,7 +261,7 @@ fun decadeOf(s: Song): String = if (s.year in 1900..2099) "${s.year / 10 * 10}s"
 
 private const val DAY = 86_400_000L
 
-class Taste(val songs: List<Song>, val plays: List<Play>, val now: Long, private val tz: TimeZone = TimeZone.getDefault()) {
+class Taste(val songs: List<Song>, val plays: List<Play>, val now: Long, private val tz: TimeZone = TimeZone.getDefault(), private val moods: Map<String, String> = emptyMap()) {
     val byPath = songs.associateBy { it.path }
     val lastPlayed = HashMap<String, Long>()
     val counted = HashMap<String, Int>()
@@ -354,6 +389,15 @@ class Taste(val songs: List<Song>, val plays: List<Play>, val now: Long, private
             val list = (own.shuffled(rnd).take(15) + similar(seed, 25)).distinctBy { it.path }
             add("artist:" + norm(name), "$name and similar", "Built around $name", list)
         }
+
+        fun liked(list: List<Song>) = list.map { it to affinity(it) + rnd.nextDouble() * 0.8 }.sortedByDescending { it.second }.map { it.first }.take(40)
+        val late = hourNow >= 21 || hourNow < 5
+        for (m in if (late) listOf("Calm", "High energy") else listOf("High energy", "Calm"))
+            add("mood:$m", if (m == "Calm") "Wind down" else "Turn it up", if (m == "Calm") "Your calmest songs, judged by their sound" else "Your liveliest songs, judged by their sound", liked(songs.filter { moods[it.path] == m }), 8)
+        // Favourite categories, or the biggest ones before there is any history.
+        val sizes = songs.filter { it.genre.isNotBlank() }.groupBy { it.genre }.filter { it.value.size >= 8 }
+        for ((name, list) in sizes.entries.sortedWith(compareByDescending<Map.Entry<String, List<Song>>> { genreScore[norm(it.key)] ?: 0.0 }.thenByDescending { it.value.size }).take(3))
+            add("cat:" + norm(name), "$name mix", "The ones you're most likely to enjoy today", liked(list), 8)
         return out
     }
 
