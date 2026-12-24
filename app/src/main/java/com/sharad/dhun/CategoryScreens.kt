@@ -65,12 +65,11 @@ fun categoryIcon(name: String?): androidx.compose.ui.graphics.vector.ImageVector
 
 private val tileColours = listOf(0xFF2A3A94, 0xFFB3204F, 0xFF0B6665, 0xFF6A3FA0, 0xFFA83F18, 0xFF2F6B2E, 0xFF1F5FA8, 0xFF855700).map { Color(it) }
 
-/** A category keeps its colour wherever it appears in the list. */
 private fun tileColour(name: String): Color = tileColours[(MOODS.indexOf(name).takeIf { it >= 0 }?.let { listOf(2, 6, 7, 1)[it] } ?: offered.indexOf(name).takeIf { it >= 0 } ?: (name.hashCode() and 0xffff)) % tileColours.size]
 
 @Composable
-private fun Tile(name: String, songs: List<Song>, play: () -> Unit, open: () -> Unit) {
-    Box(Modifier.fillMaxWidth().height(112.dp).clip(RoundedCornerShape(14.dp)).background(tileColour(name)).clickable(onClick = open)) {
+private fun Tile(name: String, songs: List<Song>, colour: Color, play: () -> Unit, open: () -> Unit) {
+    Box(Modifier.fillMaxWidth().height(112.dp).clip(RoundedCornerShape(14.dp)).background(colour).clickable(onClick = open)) {
         Icon(categoryIcon(name), null, Modifier.align(Alignment.BottomEnd).offset(12.dp, 14.dp).size(92.dp), tint = Color.White.copy(alpha = 0.2f))
         Column(Modifier.padding(start = 14.dp, top = 12.dp, end = 10.dp)) {
             Text(name, style = MaterialTheme.typography.titleMedium, color = Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -115,13 +114,23 @@ fun CategoryTab(vm: Vm) {
             }
         }
     }
+    // Each category has its usual colour, moved on when a tile beside or above it already has the same one.
+    val colours = remember(groups) {
+        val out = ArrayList<Color>()
+        groups.forEach { (name, _) ->
+            var c = tileColour(name)
+            while (c in out.takeLast(2)) c = tileColours[(tileColours.indexOf(c) + 3) % tileColours.size]
+            out += c
+        }
+        out
+    }
     if (by > 1) return GroupList(groups, header = head) { vm.go(Screen.Collection(kind, it)) }
     LazyVerticalGrid(GridCells.Fixed(2), Modifier.fillMaxSize(), contentPadding = PaddingValues(top = 8.dp, bottom = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }) { head() }
         items(groups.size, key = { groups[it].first }) { i ->
             val (name, songs) = groups[i]
             Box(Modifier.padding(start = if (i % 2 == 0) 20.dp else 6.dp, end = if (i % 2 == 0) 6.dp else 20.dp)) {
-                Tile(name, songs, { vm.play(songs, shuffled = true) }) { vm.go(Screen.Collection(kind, name)) }
+                Tile(name, songs, colours[i], { vm.play(songs, shuffled = true) }) { vm.go(Screen.Collection(kind, name)) }
             }
         }
     }
