@@ -99,6 +99,34 @@ class BrainTest {
         assertEquals("1990s", decadeOf(a.copy(year = 1997)))
     }
 
+    @Test fun spectrumFindsTheNote() {
+        val sp = Spectrum(); val out = FloatArray(32)
+        fun top(hz: Double): Int { sp.bars(FloatArray(4096) { (0.5 * Math.sin(2 * Math.PI * hz * it / 44100)).toFloat() }, 44100, 1f, out); return out.indices.maxBy { out[it] } }
+        fun want(hz: Double) = (32 * Math.log(hz / 45) / Math.log(15000.0 / 45)).toInt()
+        for (hz in listOf(200.0, 1000.0, 5000.0)) assertTrue("$hz: ${top(hz)} vs ${want(hz)}", Math.abs(top(hz) - want(hz)) <= 1)
+        sp.bars(FloatArray(4096), 44100, 1f, out)
+        assertTrue(out.all { it == 0f })
+    }
+
+    @Test fun ringHoldsOnlyCurrentSound() {
+        val r = SoundRing(6); repeat(100) { r.add(it.toFloat()) }
+        val o = FloatArray(4); r.read(o, r.written); assertEquals(listOf(96f, 97f, 98f, 99f), o.toList())
+        r.read(o, r.written + 2); assertEquals(listOf(98f, 99f, 0f, 0f), o.toList())
+        r.cut(); r.add(5f); r.read(o, r.written); assertEquals(listOf(0f, 0f, 0f, 5f), o.toList())
+    }
+
+    @Test fun barsFallAndCapsHang() {
+        val l = Levels(1); l.target[0] = 1f; repeat(30) { l.step(0.016f, 1.6f) }
+        assertTrue(l.bar[0] > 0.95f); l.target[0] = 0f; repeat(15) { l.step(0.016f, 1.6f) }
+        assertTrue(l.cap[0] > l.bar[0] + 0.2f); repeat(200) { l.step(0.016f, 1.6f) }
+        assertEquals(0f, l.bar[0]); assertEquals(0f, l.cap[0])
+    }
+
+    @Test fun visualSettingsSurviveSaving() {
+        val v = Viz(true, VizStyle.Fire, VizColours.Mine, 12f, 99f, 40, 1.3f, 2f, false, 0.2f)
+        assertEquals(v, Viz.load(v.save())); assertEquals(Viz(), Viz.load("junk")); assertEquals(Viz(), Viz.load(null))
+    }
+
     @Test fun forgottenFavourites() {
         val s = (1..5).map { song(it) }
         val plays = s.flatMap { x -> (0..3).map { play(x, now - (60 + it) * day) } }

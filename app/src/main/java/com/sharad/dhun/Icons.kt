@@ -12,6 +12,7 @@ private fun icon(d: String): ImageVector =
 
 /** Icon paths from Material Design Icons (pictogrammers.com, Apache 2.0). */
 object Ic {
+    val Visuals by lazy { icon("M10,20H14V4H10V20M4,20H8V12H4V20M16,9V20H20V9H16Z") }
     val Category by lazy { icon("M11,13.5V21.5H3V13.5H11M12,2L17.5,11H6.5L12,2M17.5,13C20,13 22,15 22,17.5C22,20 20,22 17.5,22C15,22 13,20 13,17.5C13,15 15,13 17.5,13Z") }
     val Home by lazy { icon("M10,20V14H14V20H19V12H22L12,3L2,12H5V20H10Z") }
     val Library by lazy { icon("M4,6H2V20A2,2 0 0,0 4,22H18V20H4M18,7H15V12.5A2.5,2.5 0 0,1 12.5,15A2.5,2.5 0 0,1 10,12.5A2.5,2.5 0 0,1 12.5,10C13.07,10 13.58,10.19 14,10.5V5H18M20,2H8A2,2 0 0,0 6,4V16A2,2 0 0,0 8,18H20A2,2 0 0,0 22,16V4A2,2 0 0,0 20,2Z") }

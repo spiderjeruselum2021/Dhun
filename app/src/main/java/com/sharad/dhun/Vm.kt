@@ -98,6 +98,9 @@ class Vm(app: Application) : AndroidViewModel(app) {
     var minSeconds by mutableIntStateOf(prefs.getInt("min", 30)); private set
     var sort by mutableStateOf(SortBy.entries.firstOrNull { it.name == prefs.getString("sort", null) } ?: SortBy.Title); private set
 
+    var viz by mutableStateOf(Viz.load(prefs.getString("viz", null))); private set
+    fun changeViz(v: Viz) { viz = v; prefs.edit().putString("viz", v.save()).apply() }
+
     // player
     private var controller: MediaController? = null
     var now by mutableStateOf<QItem?>(null)

@@ -6,9 +6,9 @@ g 440 40 -c:a libvorbis music/TagTest/tone.ogg; g 440 40 -c:a libopus music/TagT
 g 300 40 music/TagTest/interrupted.mp3; echo "not music" > music/TagTest/broken.mp3
 i=0
 while IFS='|' read -r t a l ge y; do i=$((i+1)); c="#$(printf %06x $((i*1234567%16777215)))"
-  if [ $((i%3)) = 0 ]; then g $((200+i*40)) $((60+i*7)) -metadata title="$t" -metadata artist="$a" -metadata album="$l" -metadata genre="$ge" -metadata date=$y "music/Demo/$i.mp3"
+  if [ $((i%3)) = 0 ]; then ffmpeg -loglevel error -y -f lavfi -i "aevalsrc='0.45*sin(2*PI*90*t)*exp(-5*mod(t,0.5))+0.18*sin(2*PI*(330+110*floor(mod(t,2)*2))*t)+0.1*sin(2*PI*1320*t)*exp(-6*mod(t,0.25))+0.5*(random(0)-0.5)*exp(-14*mod(t+0.25,0.5))':d=$((60+i*7))" -metadata title="$t" -metadata artist="$a" -metadata album="$l" -metadata genre="$ge" -metadata date=$y "music/Demo/$i.mp3" </dev/null
   else ffmpeg -loglevel error -y -f lavfi -i "color=$c:s=500x500:d=1" -frames:v 1 c.jpg </dev/null
-    ffmpeg -loglevel error -y -f lavfi -i "sine=frequency=$((200+i*40)):duration=$((60+i*7))" -i c.jpg -map 0 -map 1 -c:v copy -disposition:v attached_pic -metadata title="$t" -metadata artist="$a" -metadata album="$l" -metadata genre="$ge" -metadata date=$y "music/Demo/$i.mp3" </dev/null; fi
+    ffmpeg -loglevel error -y -f lavfi -i "aevalsrc='0.45*sin(2*PI*90*t)*exp(-5*mod(t,0.5))+0.18*sin(2*PI*(330+110*floor(mod(t,2)*2))*t)+0.1*sin(2*PI*1320*t)*exp(-6*mod(t,0.25))+0.5*(random(0)-0.5)*exp(-14*mod(t+0.25,0.5))':d=$((60+i*7))" -i c.jpg -map 0 -map 1 -c:v copy -disposition:v attached_pic -metadata title="$t" -metadata artist="$a" -metadata album="$l" -metadata genre="$ge" -metadata date=$y "music/Demo/$i.mp3" </dev/null; fi
 done <<'L'
 River Morning|Test Artist One|Water Songs|Folk|2019
 Hill Road|Test Artist One|Water Songs|Folk|2019

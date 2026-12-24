@@ -1,0 +1,173 @@
+package com.sharad.dhun
+
+import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.cos
+import kotlin.math.hypot
+import kotlin.math.log10
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.pow
+import kotlin.math.sin
+
+/* The maths behind the visuals. No Android code, so it can be unit tested. */
+
+/** The last few seconds of sound, written by the player and read by the screen. */
+class SoundRing(bits: Int = 18) {
+    private val buf = FloatArray(1 shl bits)
+    private val mask = (1L shl bits) - 1
+    @Volatile var written = 0L; private set
+    @Volatile private var validFrom = 0L
+    @Volatile var rate = 44100
+
+    fun add(v: Float) { buf[(written and mask).toInt()] = v; written++ }
+
+    /** After a jump, older sound no longer belongs to what is playing. */
+    fun cut() { validFrom = written }
+
+    /** Fills [out] with the samples that end at [end]; anything not available is silence. */
+    fun read(out: FloatArray, end: Long) {
+        val first = end - out.size
+        val w = written
+        for (i in out.indices) {
+            val p = first + i
+            out[i] = if (p < validFrom || p >= w || p < 0 || w - p > mask) 0f else buf[(p and mask).toInt()]
+        }
+    }
+}
+
+class Spectrum(private val n: Int = 2048) {
+    private val window = FloatArray(n) { (0.5 - 0.5 * cos(2 * PI * it / (n - 1))).toFloat() }
+    private val cosT = FloatArray(n / 2) { cos(2 * PI * it / n).toFloat() }
+    private val sinT = FloatArray(n / 2) { sin(2 * PI * it / n).toFloat() }
+    private val re = FloatArray(n)
+    private val im = FloatArray(n)
+    private val mag = FloatArray(n / 2)
+
+    /** Levels from 0 to 1 for [out].size bars, low notes first, spaced the way we hear pitch. */
+    fun bars(samples: FloatArray, rate: Int, gain: Float, out: FloatArray) {
+        for (i in 0 until n) { re[i] = samples[samples.size - n + i] * window[i]; im[i] = 0f }
+        fft()
+        for (i in mag.indices) mag[i] = hypot(re[i], im[i]) * 4f / n
+        val lo = 45.0
+        val hi = min(15000.0, rate * 0.45)
+        val hz = rate.toDouble() / n
+        for (b in out.indices) {
+            val f0 = lo * (hi / lo).pow(b.toDouble() / out.size)
+            val f1 = lo * (hi / lo).pow((b + 1.0) / out.size)
+            val i0 = f0 / hz
+            val i1 = f1 / hz
+            var m = 0f
+            if (i1 - i0 < 1) {
+                val x = (i0 + i1) / 2
+                val k = x.toInt().coerceIn(0, mag.size - 2)
+                val t = (x - k).toFloat()
+                m = mag[k] * (1 - t) + mag[k + 1] * t
+            } else for (k in i0.toInt()..min(i1.toInt(), mag.size - 1)) m = max(m, mag[k])
+            // Treble is naturally quieter, so it is lifted to keep the right-hand bars alive.
+            val lift = 3.0 * log10(f0 / 100) / log10(2.0)
+            val db = 20 * log10(m.toDouble() + 1e-7) + lift
+            out[b] = (((db + 58) / 58) * gain).toFloat().coerceIn(0f, 1f)
+        }
+    }
+
+    private fun fft() {
+        var j = 0
+        for (i in 1 until n) {
+            var bit = n shr 1
+            while (j and bit != 0) { j = j xor bit; bit = bit shr 1 }
+            j = j xor bit
+            if (i < j) { val a = re[i]; re[i] = re[j]; re[j] = a; val b = im[i]; im[i] = im[j]; im[j] = b }
+        }
+        var len = 2
+        while (len <= n) {
+            val half = len / 2
+            val step = n / len
+            var i = 0
+            while (i < n) {
+                for (k in 0 until half) {
+                    val c = cosT[k * step]; val s = -sinT[k * step]
+                    val x = re[i + k + half] * c - im[i + k + half] * s
+                    val y = re[i + k + half] * s + im[i + k + half] * c
+                    re[i + k + half] = re[i + k] - x; im[i + k + half] = im[i + k] - y
+                    re[i + k] += x; im[i + k] += y
+                }
+                i += len
+            }
+            len = len shl 1
+        }
+    }
+}
+
+/** Bars jump up with the beat and fall back smoothly, with a cap that hangs for a moment before dropping. */
+class Levels(val size: Int) {
+    val target = FloatArray(size)
+    val bar = FloatArray(size)
+    val cap = FloatArray(size)
+    private val hold = FloatArray(size)
+    private val speed = FloatArray(size)
+
+    fun step(dt: Float, fall: Float) {
+        for (i in 0 until size) {
+            val t = target[i]
+            bar[i] = if (t > bar[i]) bar[i] + (t - bar[i]) * min(1f, dt * 28) else max(t, bar[i] - dt * fall)
+            if (bar[i] >= cap[i]) { cap[i] = bar[i]; hold[i] = 0.35f; speed[i] = 0f }
+            else if (hold[i] > 0) hold[i] -= dt
+            else { speed[i] += dt * 2.2f; cap[i] = max(bar[i], cap[i] - speed[i] * dt) }
+        }
+    }
+
+    val loud: Float get() = bar.average().toFloat()
+    val bass: Float get() = bar.take(max(1, size / 6)).average().toFloat()
+}
+
+/** Follows the sound being heard, which is a little behind the sound being prepared. */
+class PlayHead {
+    private var at = -1.0
+    fun advance(dt: Float, written: Long, rate: Int, delaySec: Float): Long {
+        val want = written - delaySec.toDouble() * rate
+        at += dt * rate
+        at = if (at < 0 || abs(want - at) > rate * 0.25) want else at + (want - at) * 0.06
+        return at.toLong()
+    }
+}
+
+/** Where a wave should start being drawn so that it stands still instead of jittering. */
+fun waveStart(s: FloatArray, room: Int): Int {
+    for (i in 1 until room) if (s[i - 1] < 0 && s[i] >= 0) return i
+    return 0
+}
+
+enum class VizStyle(val label: String) { Bars("Bars"), Mirror("Mirror bars"), Wave("Wave"), Ring("Ring"), Swirl("Swirl"), Fire("Fire") }
+
+enum class VizColours(val label: String, val stops: List<Int>?) {
+    Cover("From cover", null),
+    Classic("Classic", listOf(0xFF19C22E.toInt(), 0xFFF5E31B.toInt(), 0xFFF0301C.toInt())),
+    Marigold("Marigold", listOf(0xFFE0386F.toInt(), 0xFFF2A900.toInt(), 0xFFFFF0B8.toInt())),
+    Ocean("Ocean", listOf(0xFF2757E8.toInt(), 0xFF15C2C9.toInt(), 0xFFC9FFF1.toInt())),
+    Neon("Neon", listOf(0xFF8A2BFF.toInt(), 0xFFFF2BC2.toInt(), 0xFF35F2FF.toInt())),
+    Ember("Ember", listOf(0xFFB3150A.toInt(), 0xFFFF7A00.toInt(), 0xFFFFE27A.toInt())),
+    Mine("My colours", null),
+}
+
+data class Viz(
+    val on: Boolean = false,
+    val style: VizStyle = VizStyle.Bars,
+    val colours: VizColours = VizColours.Classic,
+    val hueLow: Float = 200f,
+    val hueHigh: Float = 330f,
+    val bars: Int = 28,
+    val gain: Float = 1f,
+    val fall: Float = 1.6f,
+    val caps: Boolean = true,
+    val delay: Float = 0f,
+) {
+    fun save() = listOf(on, style.name, colours.name, hueLow, hueHigh, bars, gain, fall, caps, delay).joinToString("|")
+
+    companion object {
+        fun load(s: String?): Viz = runCatching {
+            val p = s!!.split('|')
+            Viz(p[0].toBoolean(), VizStyle.valueOf(p[1]), VizColours.valueOf(p[2]), p[3].toFloat(), p[4].toFloat(), p[5].toInt().coerceIn(8, 64), p[6].toFloat(), p[7].toFloat(), p[8].toBoolean(), p[9].toFloat())
+        }.getOrDefault(Viz())
+    }
+}

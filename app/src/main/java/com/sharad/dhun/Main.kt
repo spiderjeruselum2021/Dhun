@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -37,6 +38,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
@@ -216,6 +218,8 @@ private fun NowPlaying(vm: Vm) {
     val c = MaterialTheme.colorScheme
     val ctx = LocalContext.current
     var showQueue by remember { mutableStateOf(false) }
+    var showVisuals by remember { mutableStateOf(false) }
+    var full by remember { mutableStateOf(false) }
     var tint by remember { mutableStateOf<Color?>(null) }
     LaunchedEffect(song.art) {
         val r = ctx.imageLoader.execute(ImageRequest.Builder(ctx).data(song.art).size(120).allowHardware(false).build())
@@ -241,7 +245,10 @@ private fun NowPlaying(vm: Vm) {
             IconBtn(Ic.Down, "Close player", size = 30.dp) { vm.playerOpen = false }
             IconBtn(Ic.More, "Song options") { vm.menuFor = song }
         }
-        Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) { Cover(song, Modifier.widthIn(max = 420.dp).fillMaxWidth(), 14.dp) }
+        Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+            if (vm.viz.on) Visual(vm, song, tint, Modifier.widthIn(max = 420.dp).fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(14.dp)).swipeStyles(vm).clickable(onClickLabel = "Full screen visuals") { full = true })
+            else Cover(song, Modifier.widthIn(max = 420.dp).fillMaxWidth(), 14.dp)
+        }
         Row(Modifier.padding(top = 22.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(song.title, style = MaterialTheme.typography.headlineMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -269,11 +276,14 @@ private fun NowPlaying(vm: Vm) {
             ) { vm.cycleRepeat() }
         }
         Row(Modifier.fillMaxWidth().padding(bottom = 10.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-            TextButton({ vm.playSimilar(song) }) { Icon(Ic.Radio, null, Modifier.size(20.dp)); Text("  Play similar") }
+            TextButton({ vm.playSimilar(song) }) { Icon(Ic.Radio, null, Modifier.size(20.dp)); Text("  Similar") }
+            TextButton({ showVisuals = true }) { Icon(Ic.Visuals, null, Modifier.size(20.dp)); Text("  Visuals") }
             TextButton({ showQueue = true }) { Icon(Ic.Queue, null, Modifier.size(20.dp)); Text("  Queue") }
         }
     }
     if (showQueue) QueueSheet(vm) { showQueue = false }
+    if (showVisuals) VisualSheet(vm, song, tint, full = { full = true }) { showVisuals = false }
+    if (full) FullVisual(vm, song, tint) { full = false }
 }
 
 @Composable

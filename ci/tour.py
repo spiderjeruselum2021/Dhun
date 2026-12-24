@@ -26,6 +26,12 @@ print('SESSION',re.findall(r'state=PlaybackState \{[^}]*',sh('dumpsys media_sess
 tap('River Morning') if False else None
 b=[n for n in nodes() if n[1]=='Next song']
 a=b[0][2]; sh(f'input tap 300 {(a[1]+a[3])//2}'); time.sleep(3); shot('player')
+tap('Visuals',last=True); shot('viz_sheet')
+for t in ('Mirror bars','Wave','Ring','Swirl','Fire'): tap(t,last=True,wait=3); shot('viz_'+t.split()[0].lower())
+sh('input swipe 900 1500 200 1500 300'); time.sleep(1); tap('Ocean') ; tap('Bars'); shot('viz_colours')
+sh('input swipe 500 1900 500 1100 400'); time.sleep(1); shot('viz_knobs')
+back(); shot('viz_player'); tap('moving with the music',wait=4); shot('viz_full'); sh('input swipe 900 1000 200 1000 250'); time.sleep(4); shot('viz_full_next'); sh('input tap 500 1000'); time.sleep(2)
+tap('Visuals',last=True); tap('Show in the player'); back()
 tap('Next song',last=True); tap('Queue',last=True); shot('queue')
 m=[n for n in nodes() if n[1]=='Move']
 if len(m)>3:
