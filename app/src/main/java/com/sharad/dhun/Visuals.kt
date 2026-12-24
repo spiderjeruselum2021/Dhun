@@ -168,7 +168,7 @@ private class Engine {
         val h = 90
         if (fire.size != w * h) { fire = FloatArray(w * h); firePx = IntArray(w * h); fireBmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888) }
         val n = levels.size
-        for (x in 0 until w) fire[(h - 1) * w + x] = (levels.bar[x * n / w] * 1.25f * (0.75f + 0.25f * Random.nextFloat())).coerceAtMost(1f)
+        for (x in 0 until w) fire[(h - 1) * w + x] = fire[(h - 1) * w + x] * 0.8f + 0.2f * (levels.bar[x * n / w] * 1.25f * (0.6f + 0.4f * Random.nextFloat())).coerceAtMost(1f)
         for (y in 0 until h - 1) for (x in 0 until w) {
             val from = (y + 1) * w + (x + Random.nextInt(-1, 2)).coerceIn(0, w - 1)
             val also = min(h - 1, y + 2) * w + x
