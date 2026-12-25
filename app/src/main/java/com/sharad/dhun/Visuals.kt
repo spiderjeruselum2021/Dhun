@@ -138,6 +138,7 @@ private class Engine {
     private val dancer = Dancer()
     private val pen = CanvasPen()
     private var mirror: Bitmap? = null
+    private var odd = false
     private val from = android.graphics.Rect()
     private val onto = android.graphics.RectF()
     private var tint = IntArray(3)
@@ -503,8 +504,9 @@ private class Engine {
         // Her reflection is a small copy, upside down and rippling
         val mw = 300; val k = mw / (s.size * 1.3f); val mh = (s.size * 0.62f * k).toInt().coerceAtLeast(8)
         val m = mirror?.takeIf { it.width == mw && it.height == mh } ?: Bitmap.createBitmap(mw, mh, Bitmap.Config.ARGB_8888).also { mirror = it }
-        m.eraseColor(0)
-        pen.on = android.graphics.Canvas(m); dancer.draw(pen, mw / 2f, mh.toFloat(), s.size * k, tint, hit)
+        // Every other frame is plenty for something this blurred
+        odd = !odd
+        if (odd) { m.eraseColor(0); pen.on = android.graphics.Canvas(m); dancer.draw(pen, mw / 2f, mh.toFloat(), s.size * k, tint, hit) }
         val rows = 56; val deep = min(h - s.floor, mh / k / 1.2f)
         paint.style = Paint.Style.FILL
         for (i in 0 until rows) {
@@ -942,7 +944,8 @@ private class CanvasPen : Pen {
     override fun fill(p: FloatArray, n: Int, argb: Int) { trace(p, n); path.close(); paint.style = Paint.Style.FILL; paint.color = argb; on.drawPath(path, paint) }
     override fun line(p: FloatArray, n: Int, width: Float, argb: Int) {
         paint.style = Paint.Style.STROKE; paint.strokeWidth = width; paint.color = argb
-        if (n == 2) on.drawLine(p[0], p[1], p[2], p[3], paint) else { trace(p, n); on.drawPath(path, paint) }
+        // Raindrops are too thin for their ends to show, and square ends are much quicker to draw
+        if (n == 2) { paint.strokeCap = if (width < 6) Paint.Cap.BUTT else Paint.Cap.ROUND; on.drawLine(p[0], p[1], p[2], p[3], paint); paint.strokeCap = Paint.Cap.ROUND } else { trace(p, n); on.drawPath(path, paint) }
     }
     override fun glow(x: Float, y: Float, rx: Float, ry: Float, argb: Int) { paint.style = Paint.Style.FILL; paint.color = argb; spot.set(x - rx, y - ry, x + rx, y + ry); on.drawBitmap(blur, null, spot, paint) }
     override fun fade(x: Float, y: Float, w: Float, h: Float, top: Int, bottom: Int) { paint.style = Paint.Style.FILL; paint.color = -1; paint.shader = android.graphics.LinearGradient(0f, y, 0f, y + h, top, bottom, android.graphics.Shader.TileMode.CLAMP); on.drawRect(x, y, x + w, y + h, paint); paint.shader = null }

@@ -175,10 +175,10 @@ class Dancer {
 
     /** A limb: a smooth outline through points with a thickness at each. */
     private fun limb(p: FloatArray, r: FloatArray): FloatArray {
-        val n = r.size; val fine = (n - 1) * 9 + 1
+        val n = r.size; val per = if (n > 4) 4 else 8; val fine = (n - 1) * per + 1
         val x = FloatArray(fine); val y = FloatArray(fine); val w = FloatArray(fine)
         for (i in 0 until fine) {
-            val k = min(i / 9, n - 2); val t = (i - k * 9) / 9f
+            val k = min(i / per, n - 2); val t = (i - k * per) / per.toFloat()
             fun s(a: (Int) -> Float): Float { val p0 = a(max(0, k - 1)); val p1 = a(k); val p2 = a(k + 1); val p3 = a(min(n - 1, k + 2)); return 0.5f * (2 * p1 + (p2 - p0) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t * t + (3 * p1 - p0 - 3 * p2 + p3) * t * t * t) }
             // Joints keep some of their corner: half way between a curve and a straight line
             x[i] = 0.72f * s { p[it * 2] } + 0.28f * (p[k * 2] + (p[k * 2 + 2] - p[k * 2]) * t); y[i] = 0.72f * s { p[it * 2 + 1] } + 0.28f * (p[k * 2 + 1] + (p[k * 2 + 3] - p[k * 2 + 1]) * t); w[i] = s { r[it] }

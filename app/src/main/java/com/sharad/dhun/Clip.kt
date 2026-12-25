@@ -57,10 +57,11 @@ fun ClipView(playing: Boolean, beat: () -> Float) {
         // Until its size is known the video stays hidden, so it is never seen stretched.
         val wide = if (shape <= 0f) maxWidth else if ((shape > room) == Shared.clipWhole) maxWidth else maxHeight * shape
         val high = if (shape <= 0f) maxHeight else wide / shape
-        AndroidView({ TextureView(it).also { t -> t.isOpaque = false; player.setVideoTextureView(t) } }, Modifier.requiredSize(wide, high).graphicsLayer {
+        // A new surface for each video, or the next one would have nowhere to appear
+        key(player) { AndroidView({ TextureView(it).also { t -> t.isOpaque = false; player.setVideoTextureView(t) } }, Modifier.requiredSize(wide, high).graphicsLayer {
             val s = if (Shared.clipRain) 1f + 0.025f * beat() else 1f
             scaleX = s; scaleY = s; alpha = if (shape <= 0f) 0f else 1f
-        })
+        }) }
     }
 }
 
