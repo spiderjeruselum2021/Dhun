@@ -360,4 +360,12 @@ class BrainTest {
         assertTrue("mono ${clipStart(b, null, rate)}", clipStart(b, null, rate) in 24.5f..28.5f)
         assertEquals(0f, clipStart(FloatArray(rate * 50), null, rate)); assertEquals(0f, clipStart(FloatArray(100), null, rate))
     }
+
+    @Test fun cassetteTapeMovesAcross() {
+        val (a0, b0) = reels(0f, 15f, 46f); val (a1, b1) = reels(1f, 15f, 46f)
+        assertEquals(46f, a0, 0.01f); assertEquals(15f, b0, 0.01f); assertEquals(15f, a1, 0.01f); assertEquals(46f, b1, 0.01f)
+        for (i in 0..10) { val (a, b) = reels(i / 10f, 15f, 46f); assertEquals(46f * 46 + 15f * 15, a * a + b * b, 0.5f) }
+        assertEquals(0f, meter(0f)); assertEquals(1f, meter(1f)); assertTrue(meter(0.1f) in 0.3f..0.6f)
+        assertEquals(12, FloatShape.entries.count { it.skin })
+    }
 }

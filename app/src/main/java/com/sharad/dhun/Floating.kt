@@ -114,7 +114,7 @@ private class FloatWindow(private val service: Context, private val player: Play
         registry.currentState = Lifecycle.State.CREATED
         view.setViewTreeLifecycleOwner(this)
         view.setViewTreeSavedStateRegistryOwner(this)
-        view.setContent { DhunTheme(true) { FloatPlayer(player, ::drag, ::openApp) { Floating.hide() } } }
+        view.setContent { DhunTheme(true) { FloatPlayer(player, ::drag, ::drop, ::openApp) { Floating.hide() } } }
         wm.addView(view, params)
         view.addOnLayoutChangeListener { _, l, t, r, b, ol, ot, or, ob -> if (r - l != or - ol || b - t != ob - ot) view.post { place(params.x, params.y) } }
         registry.currentState = Lifecycle.State.RESUMED
@@ -130,13 +130,31 @@ private class FloatWindow(private val service: Context, private val player: Play
         runCatching { wm.removeView(view) }
     }
 
-    private fun drag(dx: Int, dy: Int) = place(params.x + dx, params.y + dy)
+    private var held = false
+
+    private fun drag(dx: Int, dy: Int) { held = true; place(params.x + dx, params.y + dy) }
+
+    /** The finger has let go. The ticker snaps to whichever edge is nearer. */
+    private fun drop() {
+        if (!held) return
+        held = false
+        if (Shared.shape == FloatShape.Ticker) { Shared.changeDock(params.y + view.height / 2 > room().height() / 2); place(params.x, params.y) }
+    }
+
+    /** The part of the screen between the status bar and the navigation bar. */
+    private fun room(): android.graphics.Rect {
+        val m = wm.currentWindowMetrics
+        val i = m.windowInsets.getInsetsIgnoringVisibility(android.view.WindowInsets.Type.systemBars())
+        return android.graphics.Rect(0, 0, m.bounds.width() - i.left - i.right, m.bounds.height() - i.top - i.bottom)
+    }
 
     private fun place(x: Int, y: Int) {
         if (!view.isAttachedToWindow) return
-        val area = wm.currentWindowMetrics.bounds
-        params.x = x.coerceIn(0, (area.width() - view.width).coerceAtLeast(0))
-        params.y = y.coerceIn(0, (area.height() - view.height).coerceAtLeast(0))
+        val area = room()
+        val low = (area.height() - view.height).coerceAtLeast(0)
+        val docked = Shared.shape == FloatShape.Ticker && !held
+        params.x = if (docked) 0 else x.coerceIn(0, (area.width() - view.width).coerceAtLeast(0))
+        params.y = if (docked) (if (Shared.dockBottom) low else 0) else y.coerceIn(0, low)
         wm.updateViewLayout(view, params)
     }
 
@@ -147,7 +165,7 @@ private class FloatWindow(private val service: Context, private val player: Play
 
 /** Dragging moves the window; a plain tap opens Dhun. Screen coordinates are used because the window itself moves. */
 @OptIn(ExperimentalComposeUiApi::class)
-private fun Modifier.handle(drag: (Int, Int) -> Unit, tap: () -> Unit): Modifier {
+private fun Modifier.handle(drag: (Int, Int) -> Unit, drop: () -> Unit, tap: () -> Unit): Modifier {
     var x = 0f; var y = 0f; var moved = 0f
     return pointerInteropFilter { e ->
         when (e.actionMasked) {
@@ -158,14 +176,15 @@ private fun Modifier.handle(drag: (Int, Int) -> Unit, tap: () -> Unit): Modifier
                 x += dx; y += dy
                 if (moved > 12) drag(dx, dy)
             }
-            MotionEvent.ACTION_UP -> if (moved <= 12) tap()
+            MotionEvent.ACTION_UP -> { drop(); if (moved <= 12) tap() }
+            MotionEvent.ACTION_CANCEL -> drop()
         }
         true
     }
 }
 
 @Composable
-private fun FloatPlayer(p: Player, drag: (Int, Int) -> Unit, open: () -> Unit, close: () -> Unit) {
+private fun FloatPlayer(p: Player, drag: (Int, Int) -> Unit, drop: () -> Unit, open: () -> Unit, close: () -> Unit) {
     var tick by remember { mutableIntStateOf(0) }
     DisposableEffect(p) {
         val l = object : Player.Listener { override fun onEvents(player: Player, events: Player.Events) { tick++ } }
@@ -179,7 +198,8 @@ private fun FloatPlayer(p: Player, drag: (Int, Int) -> Unit, open: () -> Unit, c
     var pos by remember { mutableLongStateOf(p.currentPosition) }
     LaunchedEffect(p, playing, tick) { while (true) { pos = p.currentPosition; delay(400) } }
     var eqOpen by remember { mutableStateOf(false) }
-    val grip = remember(p) { Modifier.handle(drag, open) }
+    // The invisible skin first shows its buttons, which include one that opens Dhun.
+    val grip = remember(p) { Modifier.handle(drag, drop) { if (Shared.shape == FloatShape.Invisible) Shared.floatTaps++ else open() } }
     val c = MaterialTheme.colorScheme
     val small = Shared.floatSmall
 
@@ -191,6 +211,7 @@ private fun FloatPlayer(p: Player, drag: (Int, Int) -> Unit, open: () -> Unit, c
         }
     }
 
+    if (Shared.shape.skin) return SkinPlayer(p, song, playing, repeat, pos, { pos = it }, grip, ::playPause, open, close)
     if (Shared.shape != FloatShape.Classic) return Column(horizontalAlignment = Alignment.Start) {
         ShapedPlayer(p, song, playing, repeat, pos, eqOpen, grip, ::playPause, { eqOpen = !eqOpen }, close)
         if (eqOpen && !small) Surface(Modifier.padding(top = 6.dp).width(320.dp), shape = soft(12.dp), color = c.surfaceContainer, contentColor = c.onSurface) {
@@ -225,7 +246,7 @@ private fun FloatPlayer(p: Player, drag: (Int, Int) -> Unit, open: () -> Unit, c
                     Small(Ic.Next, "Next song", big = true) { p.seekToNextMediaItem() }
                     Small(if (repeat == Player.REPEAT_MODE_ONE) Ic.RepeatOne else Ic.Repeat, when (repeat) { Player.REPEAT_MODE_OFF -> "Repeat is off"; Player.REPEAT_MODE_ALL -> "Repeating the queue"; else -> "Repeating this song" }, if (repeat == Player.REPEAT_MODE_OFF) c.onSurfaceVariant else c.primary) { Shared.cycleRepeat(p) }
                     Small(Ic.Visuals, "Change visual style") { Shared.changeViz(nextStyle(Shared.viz, 1)) }
-                    Small(Ic.Dice, "Random shape") { Shared.rollShape() }
+                    Small(Ic.Dice, "Random skin") { Shared.rollShape() }
                     Small(Ic.Tune, if (eqOpen) "Hide equaliser" else "Show equaliser", if (Shared.eq.on) c.primary else c.onSurfaceVariant) { eqOpen = !eqOpen }
                 }
                 if (eqOpen) {
@@ -282,6 +303,44 @@ private fun reach(points: FloatArray): FloatArray {
     return e
 }
 
+@Composable
+private fun SkinPlayer(p: Player, song: Song, playing: Boolean, repeat: Int, pos: Long, moved: (Long) -> Unit, grip: Modifier, playPause: () -> Unit, open: () -> Unit, close: () -> Unit) {
+    val kind = Shared.shape
+    var more by remember { mutableStateOf(false) }
+    var eq by remember { mutableStateOf(false) }
+    val dur = p.duration.takeIf { it > 0 } ?: 1L
+    val beat = rememberBeat(playing, still = false)
+    val facts = rememberFacts(p, song, playing)
+    val here = LocalDensity.current
+    val slim = kind == FloatShape.Ticker
+    val (back, ink, lit) = trayOf(kind)
+    val tray: @Composable () -> Unit = {
+        if (more) MaterialTheme(MaterialTheme.colorScheme.copy(primary = lit, onPrimary = back, onSurface = ink, onSurfaceVariant = ink.copy(alpha = 0.85f), outline = ink.copy(alpha = 0.6f), outlineVariant = ink.copy(alpha = 0.3f), secondaryContainer = ink.copy(alpha = 0.25f), onSecondaryContainer = ink, surfaceContainerHighest = ink.copy(alpha = 0.3f)), typography = MaterialTheme.typography) {
+            Column(Modifier.padding(vertical = 5.dp).width(308.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(10.dp)).background(back).padding(8.dp)) {
+                SeekRow(p, pos, moved)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Small(Ic.Shuffle, if (Shared.shuffle) "Turn shuffle off" else "Turn shuffle on", if (Shared.shuffle) lit else ink.copy(alpha = 0.75f)) { Shared.toggleShuffle(p) }
+                    Small(if (repeat == Player.REPEAT_MODE_ONE) Ic.RepeatOne else Ic.Repeat, when (repeat) { Player.REPEAT_MODE_OFF -> "Repeat is off"; Player.REPEAT_MODE_ALL -> "Repeating the queue"; else -> "Repeating this song" }, if (repeat == Player.REPEAT_MODE_OFF) ink.copy(alpha = 0.75f) else lit) { Shared.cycleRepeat(p) }
+                    Small(Ic.Tune, if (eq) "Hide equaliser" else "Show equaliser", if (eq || Shared.eq.on) lit else ink) { eq = !eq }
+                    Small(Ic.Dice, "Random skin", ink) { Shared.rollShape() }
+                    if (!slim) Small(if (Shared.floatSmall) Ic.Up else Ic.Down, if (Shared.floatSmall) "Larger" else "Smaller", ink) { Shared.changeSmall(!Shared.floatSmall) }
+                    Small(Ic.Close, "Close floating player", ink, onClick = close)
+                }
+                if (eq) EqPanel()
+            }
+        }
+    }
+    Column(horizontalAlignment = if (slim) Alignment.CenterHorizontally else Alignment.Start) {
+        // At the bottom edge the tray opens upwards.
+        if (slim && Shared.dockBottom) tray()
+        // Very large text settings would push the parts of a skin out of place, so they are limited here.
+        CompositionLocalProvider(LocalDensity provides androidx.compose.ui.unit.Density(here.density * (if (Shared.floatSmall && !slim) 0.76f else 1f), here.fontScale.coerceAtMost(1.1f))) {
+            SkinBody(kind, Skin(song, playing, (pos.toFloat() / dur).coerceIn(0f, 1f), pos, dur, beat, facts, grip, more, playPause, { p.seekToPrevious() }, { p.seekToNextMediaItem() }, { more = !more }, open))
+        }
+        if (!(slim && Shared.dockBottom)) tray()
+    }
+}
+
 /** The player in an unusual shape. The visual fills it, and the song's progress runs around the edge. */
 @Composable
 private fun ShapedPlayer(p: Player, song: Song, playing: Boolean, repeat: Int, pos: Long, eqOpen: Boolean, grip: Modifier, playPause: () -> Unit, tune: () -> Unit, close: () -> Unit) {
@@ -335,7 +394,7 @@ private fun ShapedPlayer(p: Player, song: Song, playing: Boolean, repeat: Int, p
                     IconBtn(Ic.Tune, if (eqOpen) "Hide equaliser" else "Show equaliser", s, if (eqOpen || Shared.eq.on) lit else dim, size = 19.dp, onClick = tune)
                 }
                 Row {
-                    IconBtn(Ic.Dice, "Random shape", Modifier.size(32.dp), lit, size = 20.dp) { Shared.rollShape() }
+                    IconBtn(Ic.Dice, "Random skin", Modifier.size(32.dp), lit, size = 20.dp) { Shared.rollShape() }
                     IconBtn(Ic.Down, "Smaller", Modifier.size(32.dp), dim, size = 20.dp) { Shared.changeSmall(true) }
                 }
             }
@@ -348,7 +407,7 @@ private fun ShapedPlayer(p: Player, song: Song, playing: Boolean, repeat: Int, p
 fun ShapeChooser(modifier: Modifier = Modifier) {
     val c = MaterialTheme.colorScheme
     FlowRow(modifier, horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        FloatShape.entries.forEach { k ->
+        FloatShape.entries.filter { !it.skin }.forEach { k ->
             val on = Shared.shape == k && !Shared.shapeSurprise
             Column(Modifier.width(66.dp).clip(soft(10.dp)).background(if (on) c.secondaryContainer else Color.Transparent).clickable { Shared.changeSurprise(false); Shared.changeShape(k, kotlin.random.Random.nextInt(1, 10_000)) }.padding(vertical = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 val seed = if (Shared.shape == k) Shared.shapeSeed else 8

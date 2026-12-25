@@ -83,6 +83,7 @@ object Shared {
         floatSmall = prefs.getBoolean("float_small", false)
         shape = FloatShape.entries.firstOrNull { it.name == prefs.getString("shape", null) } ?: FloatShape.Blob
         shapeSeed = prefs.getInt("shape_seed", 1)
+        dockBottom = prefs.getBoolean("dock_bottom", false)
         shapeSurprise = prefs.getBoolean("shape_surprise", true)
     }
 
@@ -94,6 +95,11 @@ object Shared {
     fun rollShape() { val (k, seed) = rollShape(shape, kotlin.random.Random); changeShape(k, seed) }
     fun changeSurprise(on: Boolean) { shapeSurprise = on; prefs.edit().putBoolean("shape_surprise", on).apply() }
     fun changeSmall(on: Boolean) { floatSmall = on; prefs.edit().putBoolean("float_small", on).apply() }
+    /** Which edge the ticker sits on. */
+    var dockBottom by mutableStateOf(false); private set
+    fun changeDock(bottom: Boolean) { dockBottom = bottom; prefs.edit().putBoolean("dock_bottom", bottom).apply() }
+    /** Counts taps on the floating player's text, for the skin that hides its buttons. */
+    var floatTaps by mutableStateOf(0)
     var quizBest: Int get() = prefs.getInt("quiz_best", 0); set(v) = prefs.edit().putInt("quiz_best", v).apply()
     var floatX: Int get() = prefs.getInt("float_x", 40); set(v) = prefs.edit().putInt("float_x", v).apply()
     var floatY: Int get() = prefs.getInt("float_y", 260); set(v) = prefs.edit().putInt("float_y", v).apply()

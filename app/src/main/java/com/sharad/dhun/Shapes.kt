@@ -12,9 +12,12 @@ import kotlin.random.Random
 
 /* Outlines for the floating player. Pure maths, so it can be unit tested. */
 
-enum class FloatShape(val label: String) {
+/** The unusual shapes, and the skins, which draw themselves. */
+enum class FloatShape(val label: String, val skin: Boolean = false) {
     Classic("Classic"), Disc("Disc"), Blob("Blob"), Splat("Splat"), Flower("Flower"), Burst("Burst"), Gear("Gear"), Star("Star"), Gem("Gem"),
     Cat("Cat"), Bear("Bear"), Bunny("Bunny"), Imp("Imp"), Ghost("Ghost"), Robot("Robot"), Planet("Planet"), Drop("Drop"), Cloud("Cloud"),
+    Metal("Brushed metal", true), Cassette("Cassette", true), Terminal("Terminal", true), HiFi("Hi-fi receiver", true), Glass("Frosted glass", true), Ticker("Edge ticker", true),
+    Vinyl("Vinyl", true), Accent("Cover colours", true), Hud("Cyber HUD", true), Handheld("Pixel handheld", true), Paper("Paper", true), Invisible("Invisible", true),
 }
 
 const val OUTLINE = 360
@@ -58,6 +61,7 @@ fun outline(kind: FloatShape, seed: Int): FloatArray {
             FloatShape.Planet -> { val e = (a - 72 + 360) % 360; 1.05f + 0.43f * max(ball(e, 0f, 9f), ball(e, 180f, 9f)).pow(0.7f) }
             FloatShape.Drop -> 1.05f + 0.43f * point(a, 0f, 46f).pow(1.8f)
             FloatShape.Cloud -> { val b = 1.05f + puffs.maxOf { (at, wide, tall) -> tall * ball(a, at, wide) }; if (away(a, 180f) < 55) min(b, 1.06f / cos(away(a, 180f) * pi / 180).coerceAtLeast(0.6f)).coerceAtLeast(1.05f) else b }
+            else -> 1.06f
         }.coerceIn(1.04f, 1.5f)
     }
 }
@@ -66,3 +70,12 @@ private fun flat(d: Float, wide: Float) = ((wide - d) / 2).coerceIn(0f, 1f)
 
 /** Always a different shape from the one showing. Classic is left out, since it isn't a surprise. */
 fun rollShape(now: FloatShape, r: Random): Pair<FloatShape, Int> = FloatShape.entries.filter { it != now && it != FloatShape.Classic }.random(r) to r.nextInt(1, 10_000)
+
+/** Where a meter needle points, from 0 to 1, with 0 dB (the start of the red) at 0.75. */
+fun meter(rms: Float): Float = ((20 * kotlin.math.log10(rms + 1e-6f) + 34) / 32).coerceIn(0f, 1f)
+
+/** Radius of the tape on each cassette reel. The same tape is shared, so the areas add up to a constant. */
+fun reels(at: Float, hub: Float, full: Float): Pair<Float, Float> {
+    val a = full * full - hub * hub
+    return sqrt(hub * hub + a * (1 - at)) to sqrt(hub * hub + a * at)
+}

@@ -82,13 +82,13 @@ private val Dark = darkColorScheme(
     outline = Color(0xFF7F88B5), outlineVariant = Color(0xFF353D78),
 )
 
-private val Anek = FontFamily(Font(R.font.anek_400, FontWeight.Normal), Font(R.font.anek_600, FontWeight.SemiBold), Font(R.font.anek_800, FontWeight.ExtraBold))
-private val Cyber = FontFamily(Font(R.font.chakra_400, FontWeight.Normal), Font(R.font.chakra_600, FontWeight.SemiBold), Font(R.font.chakra_800, FontWeight.ExtraBold))
+val AnekType = FontFamily(Font(R.font.anek_400, FontWeight.Normal), Font(R.font.anek_600, FontWeight.SemiBold), Font(R.font.anek_800, FontWeight.ExtraBold))
+val CyberType = FontFamily(Font(R.font.chakra_400, FontWeight.Normal), Font(R.font.chakra_600, FontWeight.SemiBold), Font(R.font.chakra_800, FontWeight.ExtraBold))
 private val RoundType = FontFamily(Font(R.font.fredoka_400, FontWeight.Normal), Font(R.font.fredoka_600, FontWeight.SemiBold), Font(R.font.fredoka_800, FontWeight.ExtraBold))
-private val Slab = FontFamily(Font(R.font.zilla_400, FontWeight.Normal), Font(R.font.zilla_600, FontWeight.SemiBold), Font(R.font.zilla_800, FontWeight.ExtraBold))
+val SlabType = FontFamily(Font(R.font.zilla_400, FontWeight.Normal), Font(R.font.zilla_600, FontWeight.SemiBold), Font(R.font.zilla_800, FontWeight.ExtraBold))
 
 private fun typeOf(font: LookFont, k: Float): Typography {
-    val f = when (font) { LookFont.Anek -> Anek; LookFont.Cyber -> Cyber; LookFont.Round -> RoundType; LookFont.Slab -> Slab; LookFont.Phone -> FontFamily.Default }
+    val f = when (font) { LookFont.Anek -> AnekType; LookFont.Cyber -> CyberType; LookFont.Round -> RoundType; LookFont.Slab -> SlabType; LookFont.Phone -> FontFamily.Default }
     // These faces are drawn wider or narrower than Anek, so they are evened out.
     val z = k * when (font) { LookFont.Cyber, LookFont.Round -> 0.93f; LookFont.Phone -> 0.94f; else -> 1f }
     fun t(size: Int, line: Int, w: FontWeight = FontWeight.Normal) = TextStyle(fontFamily = f, fontSize = (size * z).sp, lineHeight = (line * z).sp, fontWeight = w)

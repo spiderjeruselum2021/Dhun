@@ -537,10 +537,12 @@ fun SettingsScreen(vm: Vm) {
                 Switch(Shared.floating, { flip() })
             }
             Row(Modifier.fillMaxWidth().clickable { Shared.changeSurprise(!Shared.shapeSurprise) }.padding(horizontal = 20.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("A new random shape every time it opens", Modifier.weight(1f).padding(end = 12.dp), style = MaterialTheme.typography.bodyMedium, color = c.onSurfaceVariant)
+                Text("A new random shape or skin every time it opens", Modifier.weight(1f).padding(end = 12.dp), style = MaterialTheme.typography.bodyMedium, color = c.onSurfaceVariant)
                 Switch(Shared.shapeSurprise, { Shared.changeSurprise(it) })
             }
-            Text("Or always use", Modifier.padding(start = 20.dp, bottom = 4.dp), style = MaterialTheme.typography.titleSmall)
+            Text("Or always use a skin", Modifier.padding(start = 20.dp, bottom = 8.dp), style = MaterialTheme.typography.titleSmall)
+            SkinChooser(Modifier.padding(horizontal = 16.dp))
+            Text("Or a shape filled with your visual", Modifier.padding(start = 20.dp, top = 14.dp, bottom = 4.dp), style = MaterialTheme.typography.titleSmall)
             ShapeChooser(Modifier.padding(horizontal = 16.dp))
         }
         item {

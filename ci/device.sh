@@ -11,6 +11,6 @@ for f in back/TagTest/tone.*; do ffmpeg -loglevel error -i $f -map 0:a -c copy -
 adb shell appops set --uid $P MANAGE_EXTERNAL_STORAGE allow
 adb shell appops set $P SYSTEM_ALERT_WINDOW allow
 adb shell settings put global hide_error_dialogs 1
-timeout 900 python3 ci/tour.py
+timeout 1500 python3 ci/tour.py
 timeout 30 adb logcat -d -b crash > out/crash.txt; timeout 30 adb logcat -d | grep -E "AndroidRuntime|dhun|ExoPlayer|MediaSession" | tail -300 > out/log.txt
 true

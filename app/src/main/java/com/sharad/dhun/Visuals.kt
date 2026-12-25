@@ -56,6 +56,8 @@ import kotlin.random.Random
 /** Listens in on Dhun's own player. No microphone is involved, and nothing is recorded or stored. */
 object SoundTap : TeeAudioProcessor.AudioBufferSink {
     val ring = SoundRing()
+    /** Half the difference between left and right, for meters that show each side. */
+    val side = SoundRing()
     /** Length of the player's sound buffer: what is written now is heard this much later. */
     const val BUFFER_SEC = 0.4f
     @Volatile var watchers = 0
@@ -66,7 +68,7 @@ object SoundTap : TeeAudioProcessor.AudioBufferSink {
         ring.rate = sampleRateHz
         channels = channelCount
         usable = encoding == C.ENCODING_PCM_16BIT
-        ring.cut()
+        ring.cut(); side.cut()
     }
 
     override fun handleBuffer(buffer: ByteBuffer) {
@@ -74,7 +76,10 @@ object SoundTap : TeeAudioProcessor.AudioBufferSink {
         val b = buffer.duplicate().order(ByteOrder.nativeOrder())
         while (b.remaining() >= channels * 2) {
             var sum = 0
-            repeat(channels) { sum += b.short }
+            var first = 0
+            var second = 0
+            repeat(channels) { k -> val x = b.short.toInt(); if (k == 0) first = x else if (k == 1) second = x; sum += x }
+            side.add(if (channels == 2) (first - second) / 65536f else 0f)
             ring.add(sum / (32768f * channels))
         }
     }

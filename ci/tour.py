@@ -38,6 +38,15 @@ W=0
 go('--es viz Edges --es colours Neon'); sh('input tap 925 636'); time.sleep(3); shot('full_edges')
 W=''
 sh('input keyevent 4'); time.sleep(1); back()
+go('--es screen settings',3); sh('input swipe 500 1900 500 900 400'); time.sleep(2); shot('skin_choose'); sh('input swipe 500 1900 500 700 400'); time.sleep(2); shot('skin_choose2')
+go('--es screen home',2); tap('Play',wait=3)
+for q in ('Metal','Cassette','Terminal','HiFi','Glass','Ticker','Vinyl','Accent','Hud','Handheld','Paper','Invisible'):
+    go(f'--es shape {q} --ez float true',5); shot('skin_'+q.lower())
+    if q in ('Metal','Ticker','Paper'):
+        if tap('More controls',wait=2): shot('skin_'+q.lower()+'_more'); tap('Show equaliser',wait=2); shot('skin_'+q.lower()+'_eq'); tap('Fewer controls',wait=1)
+    if q=='Ticker': sh('input swipe 300 180 300 1900 600'); time.sleep(2); shot('skin_ticker_bottom'); tap('More controls',wait=2); shot('skin_ticker_bottom_more'); tap('Fewer controls',wait=1); sh('input swipe 300 2260 300 400 600'); time.sleep(1)
+    if q=='Invisible': time.sleep(4); shot('skin_invisible_hidden'); n=find('Orchid'); tap('Orchid',wait=1) if n else None; shot('skin_invisible_shown')
+go('--es shape Vinyl --ez float true',5); tap('Pause',wait=3); shot('skin_vinyl_paused'); tap('More controls',wait=2); tap('Smaller',wait=2); shot('skin_vinyl_small'); tap('Larger',wait=1); tap('Random skin',wait=2); shot('skin_random'); 
 turn=lambda r:(sh(f'wm user-rotation lock {r}'),time.sleep(4))
 def round_(tag,full=True):
     go('--es screen home',3); shot(tag+'_home')
