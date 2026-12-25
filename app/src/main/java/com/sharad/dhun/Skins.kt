@@ -281,11 +281,11 @@ private fun words(family: FontFamily, size: Int, colour: Color, weight: FontWeig
 
 /** Long titles scroll while music plays. When it is paused they stand still, so that nothing has to be drawn. */
 @Composable
-private fun Title(s: Skin, style: TextStyle, modifier: Modifier = Modifier, inner: Modifier = Modifier) = Slide(s, androidx.compose.ui.text.AnnotatedString(s.song.title), style, modifier, inner)
+private fun Title(s: Skin, style: TextStyle, modifier: Modifier = Modifier) = Slide(s, androidx.compose.ui.text.AnnotatedString(s.song.title), style, modifier)
 
 @Composable
-private fun Slide(s: Skin, text: androidx.compose.ui.text.AnnotatedString, style: TextStyle, modifier: Modifier = Modifier, inner: Modifier = Modifier) =
-    Text(text, (if (s.playing && !s.still) modifier.basicMarquee(iterations = Int.MAX_VALUE, repeatDelayMillis = 2500, initialDelayMillis = 2000) else modifier).then(inner), style = style, maxLines = 1, overflow = TextOverflow.Ellipsis)
+private fun Slide(s: Skin, text: androidx.compose.ui.text.AnnotatedString, style: TextStyle, modifier: Modifier = Modifier) =
+    Text(text, if (s.playing && !s.still) modifier.basicMarquee(iterations = Int.MAX_VALUE, repeatDelayMillis = 2500, initialDelayMillis = 2000) else modifier, style = style, maxLines = 1, overflow = TextOverflow.Ellipsis)
 
 @Composable
 private fun Artist(s: Skin, style: TextStyle, modifier: Modifier = Modifier) = Text(s.song.artist, modifier, style = style, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -517,10 +517,10 @@ private fun Cassette(s: Skin) {
         Box(Modifier.fillMaxWidth().height(186.dp).clip(shell).then(s.grip).painted {
             val u = 1.dp.toPx()
             // Smoky plastic. What is behind it shows through a little.
-            drawRect(Brush.linearGradient(listOf(Color(0xD05A5F6B), Color(0xD92B2E36), Color(0xDE3A3D47))))
-            soften(Color(0x66000000), 7 * u) { drawRoundRect(12 * u, 62 * u, 288 * u, 164 * u, 10 * u, 10 * u, it) }
+            drawRect(Brush.linearGradient(listOf(Color(0xBF5F6470), Color(0xCC2B2E36), Color(0xD13A3D47))))
+            soften(Color(0x66000000), 2.5f * u) { drawRoundRect(12 * u, 62 * u, 288 * u, 160 * u, 10 * u, 10 * u, it) }
             // The tape runs down past the rollers and along the bottom
-            val run = Path().apply { moveTo((left.x - 40) * u, left.y * u); lineTo(20 * u, 166 * u); lineTo(20 * u, 174 * u); lineTo(280 * u, 174 * u); lineTo(280 * u, 166 * u); lineTo((right.x + 40) * u, right.y * u) }
+            val run = Path().apply { moveTo(17 * u, 169 * u); lineTo(20 * u, 174 * u); lineTo(280 * u, 174 * u); lineTo(283 * u, 169 * u) }
             drawPath(run, Color(0xFF24170F), style = Stroke(2 * u))
             for (x in listOf(23f, 277f)) { drawCircle(Color(0xFFB9B2A2), 7 * u, Offset(x * u, 167 * u)); drawCircle(Color(0xFF6E685C), 7 * u, Offset(x * u, 167 * u), style = Stroke(u)); drawCircle(Color(0xFF26282E), 2.5f * u, Offset(x * u, 167 * u)) }
             // The thick part at the bottom, with its holes
@@ -548,6 +548,8 @@ private fun Cassette(s: Skin) {
                             drawCircle(Color(0xFFB3492B), 1.7f * u, Offset(0f, -14 * u))
                         }
                     }
+                    // The tape leaves each reel at its edge and runs down to the roller
+                    drawLine(Color(0xFF24170F), Offset((left.x - a * 0.97f) * u, (left.y + a * 0.24f) * u), Offset(16.5f * u, 165 * u), 1.6f * u); drawLine(Color(0xFF24170F), Offset((right.x + b * 0.97f) * u, (right.y + b * 0.24f) * u), Offset(283.5f * u, 165 * u), 1.6f * u)
                     reel(left, a); reel(right, b)
                 }
             })
@@ -604,7 +606,7 @@ private fun Terminal(s: Skin) {
         // The bar is text, so it is laid over the strip that takes the touches.
         val done = (s.at * cells).roundToInt()
         Text("[" + "|".repeat(done) + "-".repeat(cells - done) + "] " + clock, Modifier.align(Alignment.BottomStart).padding(start = 13.dp, bottom = 47.dp), style = t, maxLines = 1, softWrap = false)
-        Box(Modifier.matchParentSize().painted { val h = 1.5.dp.toPx(); var y = 0f; while (y < size.height) { drawRect(Color(0x4D000000), Offset(0f, y), Size(size.width, h)); y += h * 2 }; drawRect(Brush.radialGradient(listOf(Color.Transparent, Color(0x59000000)), center, size.width * 0.62f)) })
+        Box(Modifier.matchParentSize().painted { val h = 1.5.dp.toPx(); var y = 0f; while (y < size.height) { drawRect(Color(0x33000000), Offset(0f, y), Size(size.width, h)); y += h * 2 } })
     }
 }
 
@@ -944,7 +946,7 @@ private fun Handheld(s: Skin) {
                     val under = lerp(colour, Color.Black, 0.5f)
                     if (!down) { drawRect(under, Offset(u, 2 * u), Size((w - 2) * u, 13 * u)); drawRect(under, Offset(0f, 3 * u), Size(w * u, 11 * u)) }
                     drawRect(colour, Offset(u, y), Size((w - 2) * u, 13 * u)); drawRect(colour, Offset(0f, y + u), Size(w * u, 11 * u))
-                    drawRect(lerp(colour, Color.White, 0.28f), Offset(u, y), Size((w - 2) * u, u))
+                    drawRect(lerp(colour, Color.White, 0.16f), Offset(u, y), Size((w - 2) * u, u))
                     pixels(rows, Offset(4 * u, y + 3 * u), u, Color(0xFFF1EDE1), flip)
                 })
             }
@@ -957,6 +959,8 @@ private fun Handheld(s: Skin) {
 @Composable
 private fun Paper(s: Skin) {
     val ink = Color(0xFF1A1916); val quiet = Color(0xFF5A564C)
+    // Indian scripts have no italics of their own, and slanting them looks wrong.
+    val latin = remember(s.song.artist) { plainLetters(s.song.artist) != null }
     Column(Modifier.width(306.dp).painted {
         val u = 1.dp.toPx()
         drawRect(Color(0xFFF4EFE3))
@@ -965,7 +969,7 @@ private fun Paper(s: Skin) {
         for (i in 0 until 70) { val a = grain(i, 6) * 6.28f; val o = Offset(grain(i, 4) * size.width, grain(i, 5) * size.height); drawLine(Color(0xFF9C9078), o, o + Offset(cos(a), sin(a)) * (5 * u), 0.5f * u, alpha = 0.22f) }
         drawRect(Color(0xFFCFC7B4), style = Stroke(u)); drawRect(ink, Offset(20 * u, 11 * u), Size(size.width - 40 * u, 1.4f * u))
     }.padding(start = 20.dp, end = 20.dp, top = 19.dp, bottom = 6.dp)) {
-        Column(Modifier.fillMaxWidth().then(s.grip)) { Title(s, words(FontFamily.Serif, 21, ink)); Artist(s, words(FontFamily.Serif, 14, quiet).copy(fontStyle = androidx.compose.ui.text.font.FontStyle.Italic), Modifier.padding(top = 1.dp)) }
+        Column(Modifier.fillMaxWidth().then(s.grip)) { Title(s, words(FontFamily.Serif, 21, ink)); Artist(s, words(FontFamily.Serif, 14, quiet).copy(fontStyle = if (latin) androidx.compose.ui.text.font.FontStyle.Italic else androidx.compose.ui.text.font.FontStyle.Normal), Modifier.padding(top = 1.dp)) }
         SkinSeek(s.at, s.dur, s.seek, Modifier.padding(top = 3.dp).fillMaxWidth().height(20.dp)) { at -> val u = 1.dp.toPx(); val y = size.height / 2; drawRect(Color(0xFFB8AF9B), Offset(0f, y - u / 2), Size(size.width, u)); drawRect(ink, Offset(0f, y - u), Size(size.width * at, 2 * u)) }
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(time(s.pos) + " of " + time(s.dur), Modifier.weight(1f), style = words(FontFamily.Serif, 13, quiet), maxLines = 1)
@@ -983,13 +987,17 @@ private fun Invisible(s: Skin) {
     val shade = Shadow(Color.Black, Offset(0f, 1.5f), 9f)
     // Drawn three times over, the soft shadow becomes a dark edge that holds up on a white screen too.
     val halo = Modifier.drawWithContent { repeat(3) { this@drawWithContent.drawContent() } }.padding(horizontal = 6.dp, vertical = 1.dp)
+    // Words too long to fit fade out. Cutting them off would cut their shadow into a hard box.
+    val fade = Modifier.graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }.drawWithCache {
+        val edge = Brush.horizontalGradient(listOf(Color.Black, Color.Transparent), size.width - 22.dp.toPx(), size.width)
+        onDrawWithContent { drawContent(); drawRect(edge, blendMode = androidx.compose.ui.graphics.BlendMode.DstIn) }
+    }
+    @Composable fun line(text: String, style: TextStyle) = Text(text, (if (s.playing && !s.still) Modifier.fillMaxWidth().basicMarquee(iterations = Int.MAX_VALUE, repeatDelayMillis = 2500, initialDelayMillis = 2000) else Modifier.fillMaxWidth()).then(halo), style = style, maxLines = 1, softWrap = false, overflow = TextOverflow.Visible)
     Box(Modifier.width(300.dp)) {
         androidx.compose.animation.AnimatedVisibility(on, Modifier.matchParentSize(), fadeIn(), fadeOut()) { Box(Modifier.fillMaxSize().clip(case).background(Color(0xCC141720)).border(0.8.dp, Color(0x40FFFFFF), case)) }
         Column(Modifier.padding(horizontal = 10.dp, vertical = 9.dp)) {
             // Touching the words brings the buttons in; touching them again opens Dhun.
-            Column(Modifier.fillMaxWidth().then(s.grip)) {
-                Title(s, words(AnekType, 22, Color.White, FontWeight.SemiBold, shade), Modifier.fillMaxWidth(), halo); Text(s.song.artist, halo, style = words(AnekType, 15, Color.White, shadow = shade), maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
+            Column(Modifier.fillMaxWidth().then(s.grip).then(fade)) { line(s.song.title, words(AnekType, 22, Color.White, FontWeight.SemiBold, shade)); line(s.song.artist, words(AnekType, 15, Color.White, shadow = shade)) }
             androidx.compose.animation.AnimatedVisibility(on, enter = fadeIn(), exit = fadeOut()) {
                 Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.SpaceBetween) { ThreeKeys(s, Color.White, 46.dp, 26.dp); Key(Ic.Open, "Open Dhun", Color.White, 46.dp, 22.dp, click = s.open); More(s, Color.White, 46.dp) }
             }
