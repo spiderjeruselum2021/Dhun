@@ -38,30 +38,13 @@ W=0
 go('--es viz Edges --es colours Neon'); sh('input tap 925 636'); time.sleep(3); shot('full_edges')
 W=''
 sh('input keyevent 4'); time.sleep(1); back()
-go('--es screen settings',3); sh('input swipe 500 1900 500 900 400'); time.sleep(2); shot('skin_choose'); sh('input swipe 500 1900 500 700 400'); time.sleep(2); shot('skin_choose2')
-go('--es screen home',2); tap('Play',wait=3)
-W='--windows'
+def mem(tag):
+    m=sh('dumpsys meminfo com.sharad.dhun'); g=lambda k:(re.findall(k+r':?\s+([\d,]+)',m) or ['?'])[0]
+    q=sp.run("ps -eo rss,comm | grep -E 'qemu' | sort -n | tail -1; free -m | awk 'NR==2{print $3,$7}'",shell=True,capture_output=True,text=True).stdout.split()
+    print('MEM',tag,'pss',g('TOTAL PSS'),'graphics',g('Graphics'),'native',g('Native Heap'),'java',g('Java Heap'),'host',q,flush=True)
+go('--es screen home',2); tap('Play',wait=3); mem('start')
 for q in ('Metal','Cassette','Terminal','HiFi','Glass','Ticker','Vinyl','Accent','Hud','Handheld','Paper','Invisible'):
-    go(f'--es shape {q} --ez float true',5); shot('skin_'+q.lower())
-    if q in ('Metal','Ticker','Paper','HiFi'):
-        if tap('More controls',wait=2): shot('skin_'+q.lower()+'_more'); tap('Show equaliser',wait=2); shot('skin_'+q.lower()+'_eq'); tap('Fewer controls',wait=1)
-    if q=='Ticker': sh('input swipe 300 180 300 1900 600'); time.sleep(2); shot('skin_ticker_bottom'); tap('More controls',wait=2); shot('skin_ticker_bottom_more'); tap('Fewer controls',wait=1); sh('input swipe 300 2260 300 400 600'); time.sleep(1)
-    if q=='Invisible': time.sleep(4); shot('skin_invisible_hidden'); n=find('Orchid'); tap('Orchid',wait=1) if n else None; shot('skin_invisible_shown')
-go('--es shape Vinyl --ez float true',5); tap('Pause',wait=3); shot('skin_vinyl_paused'); tap('More controls',wait=2); tap('Smaller',wait=2); shot('skin_vinyl_small'); tap('Larger',wait=1); tap('Random skin',wait=2); shot('skin_random'); 
-W=''
-turn=lambda r:(sh(f'wm user-rotation lock {r}'),time.sleep(4))
-def round_(tag,full=True):
-    go('--es screen home',3); shot(tag+'_home')
-    go('--es screen library',3); shot(tag+'_library')
-    if tap('Categories',wait=2): shot(tag+'_categories')
-    go('--es screen stats',3); shot(tag+'_stats')
-    go('--es screen discover',4); shot(tag+'_discover')
-    go('--es screen settings',3); shot(tag+'_settings')
-    go('--es screen look',3); shot(tag+'_look')
-    go('--es viz Pools --es colours Neon --ez full false',4); shot(tag+'_player')
-    if tap('Equaliser',wait=2): shot(tag+'_eq'); back()
-    go('--es viz Swirl --es colours Neon',4); shot(tag+'_full'); back(); time.sleep(1); back()
-go('--es screen home',3); round_('up'); go('--es screen home',3); turn(1); go('--es shape Ticker --ez float true',5); shot('side_ticker')
-sh('wm size 924x1480; wm density 140'); time.sleep(8); turn(1); turn(0)
-go('--es screen settings',3); sh('input swipe 400 1200 400 700 300'); time.sleep(2); shot('tabup_skins'); go('--es shape Ticker --ez float true',5); shot('tabup_ticker'); go('--es shape HiFi --ez float true',5); shot('tabup_hifi')
-sh('wm size reset; wm density reset')
+    go(f'--es shape {q} --ez float true',6); mem(q+' 6s'); time.sleep(25); mem(q+' 31s')
+for i in range(4):
+    go('--es screen settings',3); sh('input swipe 500 1900 500 900 400'); time.sleep(1); sh('input swipe 500 1900 500 700 400'); time.sleep(4); mem(f'settings {i}'); go('--es screen look',4); mem(f'look {i}')
+go('--es viz Pools --es colours Neon --ez full false',10); mem('pools'); go('--es viz Swirl --es colours Neon',10); mem('swirl'); shot('end_alive')
