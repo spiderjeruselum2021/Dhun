@@ -123,7 +123,7 @@ class MainActivity : ComponentActivity() {
         i.getStringExtra("screen")?.let { n -> vm.tab(when (n) { "library" -> Screen.Library; "stats" -> Screen.Stats; "look" -> Screen.Look; "settings" -> Screen.Settings; else -> Screen.Home }) }
         i.getStringExtra("viz")?.let { n ->
             Shared.changeViz(Shared.viz.copy(style = VizStyle.valueOf(n), colours = VizColours.valueOf(i.getStringExtra("colours") ?: "Neon"), on = true))
-            Shared.openFull = true
+            Shared.openFull = i.getBooleanExtra("full", true)
             vm.playerOpen = true
         }
         if (i.getBooleanExtra("player", false)) vm.playerOpen = true

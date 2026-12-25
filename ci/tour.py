@@ -40,8 +40,8 @@ back(); tap('Home'); tap('Play',wait=3)
 def float_():
     go('--ez player true',3); sh('input tap 910 193'); time.sleep(4)
 go('--ez player true',3); shot('shape_player')
-for k,z in (('Cat','Falling'),('Splat','Pools'),('Star','Fire'),('Robot','Glitch'),('Bunny','Plasma'),('Cloud','Aurora'),('Classic','Bars')):
-    go(f'--es shape {k} --es viz {z} --es colours Neon',2); sh('input keyevent 4'); time.sleep(1); float_(); shot('shape_'+k.lower())
+for q,z in (('Cat','Falling'),('Splat','Pools'),('Star','Fire'),('Robot','Glitch'),('Bunny','Plasma'),('Cloud','Aurora'),('Classic','Bars')):
+    go(f'--es shape {q} --es viz {z} --es colours Neon --ez full false',3); float_(); shot('shape_'+q.lower())
 W='--windows'
 tap('Random shape'); shot('shape_rolled'); tap('Random shape'); tap('Show equaliser'); shot('shape_eq'); tap('Hide equaliser'); tap('Repeat is off')
 n=find('Next song'); x,y=(n[2][0]+n[2][2])//2,(n[2][1]+n[2][3])//2
