@@ -576,6 +576,15 @@ fun SettingsScreen(vm: Vm) {
             Text("Your listening history stays on this device. When Dhun looks up details or new music, it sends only song and artist names to Apple Music and Deezer.", Modifier.padding(horizontal = 20.dp), style = MaterialTheme.typography.bodyMedium, color = c.onSurfaceVariant)
             TextButton({ clearing = true }, Modifier.padding(horizontal = 8.dp, vertical = 6.dp)) { Text("Clear listening history") }
         }
+        item {
+            Heading("About")
+            val ctx = LocalContext.current
+            val version = remember { runCatching { ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName }.getOrNull().orEmpty() }
+            Column(Modifier.padding(horizontal = 20.dp)) {
+                Text("By Claude ft. Sharad", style = MaterialTheme.typography.titleLarge)
+                Text("Dhun $version", Modifier.padding(top = 2.dp), style = MaterialTheme.typography.bodyMedium, color = c.onSurfaceVariant)
+            }
+        }
     }
 }
 

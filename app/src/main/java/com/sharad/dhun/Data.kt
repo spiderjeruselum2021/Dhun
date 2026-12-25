@@ -324,7 +324,26 @@ class Db private constructor(ctx: Context) : SQLiteOpenHelper(ctx, "dhun.db", nu
         d.execSQL("CREATE TABLE IF NOT EXISTS categories(path TEXT PRIMARY KEY, name TEXT)")
         d.execSQL("CREATE TABLE IF NOT EXISTS info(path TEXT PRIMARY KEY, modified INTEGER, genre TEXT, year INTEGER)")
         d.execSQL("CREATE TABLE IF NOT EXISTS sound(path TEXT PRIMARY KEY, modified INTEGER, energy REAL, bpm INTEGER)")
+        d.execSQL("CREATE TABLE IF NOT EXISTS prints(path TEXT PRIMARY KEY, modified INTEGER, data BLOB)")
         d.execSQL("CREATE TABLE IF NOT EXISTS quality(path TEXT PRIMARY KEY, modified INTEGER, loud REAL, cutoff INTEGER)")
+    }
+
+    /** What songs sound like, while the files are unchanged. An empty print marks a song that could not be judged. */
+    fun prints(songs: List<Song>): Map<String, IntArray> {
+        val times = songs.associate { it.path to it.modifiedSec }
+        return readableDatabase.rawQuery("SELECT path,modified,data FROM prints", null).use { q ->
+            buildMap {
+                while (q.moveToNext()) if (times[q.getString(0)] == q.getLong(1)) {
+                    val b = java.nio.ByteBuffer.wrap(q.getBlob(2)).asIntBuffer()
+                    put(q.getString(0), IntArray(b.remaining()).also { b.get(it) })
+                }
+            }
+        }
+    }
+
+    fun setPrint(path: String, modified: Long, p: IntArray?) {
+        val b = java.nio.ByteBuffer.allocate((p?.size ?: 0) * 4).also { x -> p?.forEach { x.putInt(it) } }
+        writableDatabase.insertWithOnConflict("prints", null, ContentValues().apply { put("path", path); put("modified", modified); put("data", b.array()) }, SQLiteDatabase.CONFLICT_REPLACE)
     }
 
     fun quality(path: String, modified: Long): Quality? = readableDatabase.rawQuery("SELECT loud,cutoff FROM quality WHERE path=? AND modified=?", arrayOf(path, "$modified")).use { q ->

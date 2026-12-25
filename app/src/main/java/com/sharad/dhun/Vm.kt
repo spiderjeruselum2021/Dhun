@@ -332,21 +332,60 @@ class Vm(app: Application) : AndroidViewModel(app) {
         confirm = sender
     }
 
-    fun findDups() {
+    /** Songs left to listen to, while copies are being looked for by sound. */
+    var dupListen by mutableIntStateOf(0)
+    /** Also looks in folders that are switched off, and at short clips. */
+    var dupEverywhere by mutableStateOf(false); private set
+    val dupHidden: Int get() = everything.size - songs.size
+    var dupHeard by mutableStateOf(false); private set
+
+    fun changeDupEverywhere(on: Boolean) { dupEverywhere = on; findDups() }
+
+    /** By name and contents first, which is quick, then by listening to the songs those turn up. [all] listens to every song. */
+    fun findDups(all: Boolean = false) {
         dupJob?.cancel()
-        dupTicks.clear()
-        dups = null
-        dupProgress = 0f
+        dupListen = 0
+        if (!all) { dupTicks.clear(); dups = null; dupProgress = 0f; dupHeard = false }
         dupJob = viewModelScope.launch {
-            val list = songs
+            val list = if (dupEverywhere) everything else songs
             val same = withContext(Dispatchers.IO) { Library.identical(list) { i, n -> dupProgress = if (n > 0) i.toFloat() / n else 0f } }
-            val g = withContext(Dispatchers.Default) { findDuplicates(list, same, playCount) }
-            // Only byte-for-byte copies are ticked in advance. The rest are for the person to judge.
-            g.filter { it.exact }.forEach { x -> x.songs.drop(1).forEach { dupTicks[it.path] = true } }
-            dups = g
+            var prints = withContext(Dispatchers.IO) { db.prints(list) }
+            suspend fun show() {
+                val g = withContext(Dispatchers.Default) { findDuplicates(list, same, playCount, prints.filterValues { it.isNotEmpty() }) }
+                // Only byte-for-byte copies are ticked in advance. The rest are for the person to judge.
+                g.filter { it.exact }.forEach { x -> x.songs.drop(1).forEach { if (it.path !in dupTicks) dupTicks[it.path] = true } }
+                dups = g
+            }
+            show()
             dupProgress = null
+            val copies = same.flatMap { it.drop(1) }.map { it.path }.toSet()
+            val todo = (if (all) list.filter { it.path !in copies && it.durationMs >= 35_000 } else withContext(Dispatchers.Default) { namesakes(list.filter { it.path !in copies }, loose = true).flatMap { listOf(it.first, it.second) }.distinctBy { it.path } }).filter { it.path !in prints }
+            dupListen = todo.size
+            val found = java.util.concurrent.ConcurrentHashMap<String, IntArray>()
+            // Three at a time keeps the phone usable. What is learned is kept, so stopping loses nothing.
+            val next = java.util.concurrent.atomic.AtomicInteger()
+            kotlinx.coroutines.coroutineScope {
+                repeat(3) {
+                    launch(Dispatchers.Default) {
+                        while (true) {
+                            val s = todo.getOrNull(next.getAndIncrement()) ?: break
+                            yield()
+                            val p = runCatching { Listen.print(s.path) }.getOrNull()
+                            found[s.path] = p ?: IntArray(0)
+                            db.setPrint(s.path, s.modifiedSec, p)
+                            withContext(Dispatchers.Main) { dupListen-- }
+                        }
+                    }
+                }
+            }
+            dupListen = 0
+            if (found.isNotEmpty() || all) { prints = prints + found; show() }
+            dupHeard = all || list.all { it.path in prints || it.path in copies || it.durationMs < 35_000 }
         }
     }
+
+    /** Keeps what has been found so far. */
+    fun stopDupListen() { dupJob?.cancel(); dupListen = 0; dupProgress = null }
 
     fun tickDup(g: DupGroup, s: Song) {
         val on = dupTicks[s.path] != true
@@ -354,7 +393,8 @@ class Vm(app: Application) : AndroidViewModel(app) {
         dupTicks[s.path] = on
     }
 
-    fun tickExtras() { dups?.forEach { g -> g.songs.forEachIndexed { i, s -> dupTicks[s.path] = i > 0 } } }
+    /** Files that only share a name may be different songs, so those are never ticked for you. */
+    fun tickExtras() { dups?.filter { it.why != Same.Name }?.forEach { g -> g.songs.forEachIndexed { i, s -> dupTicks[s.path] = i > 0 } } }
 
     fun deleteDups() {
         val moves = HashMap<String, String>()
