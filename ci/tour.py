@@ -37,17 +37,17 @@ go('--es viz Edges --es colours Neon'); sh('input tap 925 636'); time.sleep(3); 
 W=''
 sh('am force-stop com.sharad.dhun'); go('--es screen settings',8); sh('input swipe 500 1600 500 900 300'); time.sleep(1); shot('shape_settings')
 back(); tap('Home'); tap('Play',wait=3)
-def float_():
-    go('--ez player true',3); sh('input tap 910 193'); time.sleep(4)
-go('--ez player true',3); shot('shape_player')
-for q,z in (('Cat','Falling'),('Splat','Pools'),('Star','Fire'),('Robot','Glitch'),('Bunny','Plasma'),('Cloud','Aurora'),('Classic','Bars')):
-    go(f'--es shape {q} --es viz {z} --es colours Neon --ez full false',3); float_(); shot('shape_'+q.lower())
-W='--windows'
-tap('Random shape'); shot('shape_rolled'); tap('Random shape'); tap('Show equaliser'); shot('shape_eq'); tap('Hide equaliser'); tap('Repeat is off')
-n=find('Next song'); x,y=(n[2][0]+n[2][2])//2,(n[2][1]+n[2][3])//2
-tap('Smaller'); shot('shape_small'); print('BACK small',bool(find('Larger')),flush=True); tap('Larger'); print('BACK large',bool(find('Smaller')),bool(find('Repeating the queue')),flush=True)
-n=find('Previous song'); x,y=n[2][0]+20,n[2][1]-30; sh(f'input swipe {x} {y} {x} {y+700} 600'); time.sleep(1); shot('shape_dragged')
-tap('Close floating player'); print('BACK closed',not find('Close floating player'),flush=True); W=''
-go('',3); back(); tap('Home'); tap('Settings',wait=2); shot('settings'); back()
+for q,z in (('Cat','Falling'),('Splat','Pools'),('Star','Fire'),('Robot','Glitch'),('Bunny','Plasma'),('Cloud','Aurora'),('Classic','Bars'),('Disc','Swirl')):
+    go(f'--es shape {q} --es viz {z} --es colours Neon --ez full false --ez float true',6); shot('shape_'+q.lower())
+D=2.625
+def press(dx,dy,w=1.5,r=104,x0=40,y0=260):   # the Disc's middle is known, so its buttons are too
+    c=(r*1.06+4)*D; sh(f'input tap {int(x0+c+dx*D)} {int(y0+c+dy*D)}'); time.sleep(w)
+press(-17,47); press(51,47); shot('shape_repeat_and_panel'); press(51,47); press(0,1); shot('shape_paused'); press(0,1)
+press(16,82); shot('shape_small'); press(0,34,r=48); shot('shape_large_again')
+c=(104*1.06+4)*D; sh(f'input swipe {int(40+c)} {int(260+c-46*D)} {int(40+c)+200} {int(260+c-46*D)+900} 700'); time.sleep(1); shot('shape_dragged')
+press(-16,82,x0=240,y0=1160); shot('shape_rolled')
+go('',3); go('--es shape Disc --ez float true',6); shot('shape_reopened'); press(0,-83,x0=240,y0=1160); shot('shape_closed')
+go('--es screen home',3)
+tap('Settings',wait=2); shot('settings'); back()
 b=[n for n in nodes() if n[1]=='Next song']
 if b: a=b[0][2]; sh(f'input tap 300 {(a[1]+a[3])//2}'); time.sleep(3); shot('player_dark')

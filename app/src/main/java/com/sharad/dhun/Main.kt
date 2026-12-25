@@ -127,6 +127,7 @@ class MainActivity : ComponentActivity() {
             vm.playerOpen = true
         }
         if (i.getBooleanExtra("player", false)) vm.playerOpen = true
+        if (i.getBooleanExtra("float", false)) window.decorView.postDelayed({ if (Floating.show()) moveTaskToBack(true) }, 1500)
     }
 
     override fun onStart() {
