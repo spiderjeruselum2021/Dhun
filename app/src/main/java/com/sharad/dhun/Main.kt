@@ -132,7 +132,7 @@ class MainActivity : ComponentActivity() {
         i.getStringExtra("look")?.let { n -> Look.ready.firstOrNull { it.first == n }?.let { Shared.changeLook(it.second) } ?: Shared.changeLook(rollLook(Shared.look, kotlin.random.Random(n.hashCode()))) }
         i.getStringExtra("shape")?.let { Shared.changeSurprise(false); Shared.changeShape(FloatShape.valueOf(it), i.getIntExtra("seed", 8)) }
         i.getStringExtra("theme")?.let { vm.setThemeMode(it) }
-        i.getStringExtra("screen")?.let { n -> vm.tab(when (n) { "library" -> Screen.Library; "stats" -> Screen.Stats; "look" -> Screen.Look; "settings" -> Screen.Settings; "discover" -> Screen.Discover; "fix" -> Screen.Fix; else -> Screen.Home }) }
+        i.getStringExtra("screen")?.let { n -> vm.quizOpen = false; vm.tab(when (n) { "library" -> Screen.Library; "stats" -> Screen.Stats; "look" -> Screen.Look; "settings" -> Screen.Settings; "discover" -> Screen.Discover; "fix" -> Screen.Fix; else -> Screen.Home }) }
         i.getStringExtra("viz")?.let { n ->
             Shared.changeViz(Shared.viz.copy(style = VizStyle.valueOf(n), colours = VizColours.valueOf(i.getStringExtra("colours") ?: "Neon"), on = true))
             Shared.openFull = i.getBooleanExtra("full", true)
@@ -140,7 +140,7 @@ class MainActivity : ComponentActivity() {
         }
         if (i.getBooleanExtra("quiz", false)) { vm.playerOpen = false; vm.quizOpen = true }
         if (i.getBooleanExtra("player", false)) vm.playerOpen = true
-        if (i.getBooleanExtra("float", false)) window.decorView.postDelayed({ if (Floating.show()) moveTaskToBack(true) }, 1500)
+        if (i.getBooleanExtra("float", false)) { vm.quizOpen = false; window.decorView.postDelayed({ if (Floating.show()) moveTaskToBack(true) }, 1500) }
     }
 
     override fun onStart() {
@@ -169,21 +169,23 @@ private fun Root(vm: Vm, dark: Boolean) {
     BackHandler(vm.stack.size > 1 || vm.stack.first() != Screen.Home) { if (vm.stack.size > 1) vm.back() else vm.tab(Screen.Home) }
 
     Box(Modifier.fillMaxSize()) {
-        BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))) {
+        BoxWithConstraints(Modifier.fillMaxSize()) {
             val rail = maxWidth >= 600.dp
             val panel = maxWidth >= 1000.dp && maxHeight >= 600.dp && maxWidth > maxHeight
             val song = vm.now?.let { q -> vm.byPath[q.path] }
             Row(Modifier.fillMaxSize()) {
-                if (rail) NavigationRail(containerColor = MaterialTheme.colorScheme.surfaceContainer) {
+                if (rail) NavigationRail(containerColor = MaterialTheme.colorScheme.surfaceContainer, windowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Start + WindowInsetsSides.Vertical)) {
                     Spacer(Modifier.weight(1f))
                     tabs.forEach { t -> NavigationRailItem(selected = vm.stack.first() == t.screen, onClick = { vm.tab(t.screen) }, icon = { Icon(t.icon, null) }, label = { Text(t.label) }) }
                     Spacer(Modifier.weight(1f))
                 }
+                // The colours behind the tabs reach the very edge of the screen. Only the contents keep clear of a camera cut-out.
+                val clear = WindowInsets.safeDrawing.only(if (panel && song != null) WindowInsetsSides.Top else if (rail) WindowInsetsSides.End else WindowInsetsSides.Horizontal)
                 Column(Modifier.weight(1f).fillMaxHeight()) {
                     val top = vm.stack.last()
                     // Lists use the whole width. Forms and settings are easier to read when they don't.
                     val form = top is Screen.Edit || top in listOf(Screen.Settings, Screen.Fix, Screen.Look, Screen.Sort, Screen.Duplicates, Screen.Bin)
-                    Box(Modifier.weight(1f).fillMaxWidth().statusBarsPadding(), contentAlignment = Alignment.TopCenter) {
+                    Box(Modifier.weight(1f).fillMaxWidth().windowInsetsPadding(clear).statusBarsPadding(), contentAlignment = Alignment.TopCenter) {
                         Box(if (form) Modifier.widthIn(max = 760.dp).fillMaxSize() else Modifier.fillMaxSize()) {
                             // Keeps the open tab and scroll position of each screen for when you come back to it.
                             pages.SaveableStateProvider("${vm.stack.size} $top") { when (val s = top) {
@@ -203,7 +205,7 @@ private fun Root(vm: Vm, dark: Boolean) {
                         }
                     }
                     Column(Modifier.background(MaterialTheme.colorScheme.surfaceContainer)) {
-                        if (song != null && !panel) MiniPlayer(vm, song)
+                        if (song != null && !panel) Box(Modifier.windowInsetsPadding(clear)) { MiniPlayer(vm, song) }
                         if (rail) Spacer(Modifier.navigationBarsPadding())
                         else NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainer) {
                             tabs.forEach { t -> NavigationBarItem(selected = vm.stack.first() == t.screen, onClick = { vm.tab(t.screen) }, icon = { Icon(t.icon, null) }, label = { Text(t.label) }) }
@@ -407,7 +409,7 @@ private fun Controls(vm: Vm) {
 @Composable
 private fun PlayerPanel(vm: Vm, song: Song) {
     val c = MaterialTheme.colorScheme
-    Column(Modifier.width(360.dp).fillMaxHeight().background(c.surfaceContainerLow).statusBarsPadding().navigationBarsPadding()) {
+    Column(Modifier.width(360.dp).fillMaxHeight().background(c.surfaceContainerLow).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.End)).statusBarsPadding().navigationBarsPadding()) {
         Column(Modifier.padding(horizontal = 24.dp).padding(top = 16.dp)) {
             val m = Modifier.fillMaxWidth()
             // The visual rests here while the full player is open, so only one is being drawn.

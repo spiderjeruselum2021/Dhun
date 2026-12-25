@@ -245,7 +245,10 @@ fun QuizScreen(vm: Vm) {
             }
         }
         val wheel: @Composable (Dp) -> Unit = { d -> Wheel(d, g.paused, { g.move(it) }, ::press, ::up, { g.replay() }, { g.skip() }) { if (g.stage == Stage.Menu) g.begin() else g.pause() } }
-        BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding().padding(if (isShort()) 12.dp else 20.dp), contentAlignment = Alignment.Center) {
+        // Everything is drawn larger on a tablet, where the game is seen from further away.
+        val big = androidx.compose.ui.platform.LocalConfiguration.current.let { minOf(it.screenWidthDp, it.screenHeightDp) >= 600 }
+        val near = androidx.compose.ui.platform.LocalDensity.current
+        androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalDensity provides if (big) androidx.compose.ui.unit.Density(near.density * 1.45f, near.fontScale) else near) { BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding().padding(if (isShort()) 12.dp else 20.dp), contentAlignment = Alignment.Center) {
             val high = maxHeight
             val across = maxWidth
             // Held sideways, the wheel goes to the right of the screen, under the thumb.
@@ -258,7 +261,7 @@ fun QuizScreen(vm: Vm) {
                 wheel(min(min(across * 0.78f, high * 0.40f), 460.dp))
                 Spacer(Modifier.height(10.dp))
             }
-        }
+        } }
     }
 }
 

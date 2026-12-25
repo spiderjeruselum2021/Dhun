@@ -55,7 +55,7 @@ go('--es screen home --ez quiz true',3); tap('Start',wait=3); shot('side_quiz')
 turn(0); shot('up_quiz_turned')        # the game must carry on
 turn(1); shot('side_quiz_back'); go('--es shape Star --ez full false --ez float true',5); shot('side_float')
 turn(0); shot('up_float'); round_('up')
-sh('wm size 924x1480; wm density 140'); time.sleep(8)
+sh('wm size 924x1480; wm density 140'); time.sleep(8); turn(1); turn(0)
 round_('tabup'); go('--es screen home --ez quiz true',3); tap('Start',wait=3); shot('tabup_quiz'); back(); back()
 turn(1); round_('tabside'); go('--es screen home --ez quiz true',3); shot('tabside_quiz_menu'); tap('Start',wait=3); shot('tabside_quiz'); back(); back()
 go('--es screen fix',3); shot('tabside_fix')

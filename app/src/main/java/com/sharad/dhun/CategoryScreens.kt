@@ -128,14 +128,15 @@ fun CategoryTab(vm: Vm) {
     if (by > 1) return GroupList(groups, header = head) { vm.go(Screen.Collection(kind, it)) }
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val across = (maxWidth / 185.dp).toInt().coerceIn(2, 6)
-        // 20 dp at the edges of the screen and 12 dp between tiles, with every tile the same width.
-        val spare = (40.dp + 12.dp * (across - 1)) / across
+        // 20 dp at the edges of the screen, and a gap between tiles that keeps every tile the same width.
+        val gap = if (across > 3) 20.dp else 12.dp
+        val spare = (40.dp + gap * (across - 1)) / across
         val colours = remember(groups, across) { tileRow(groups.map { it.first }, across) }
-        LazyVerticalGrid(GridCells.Fixed(across), Modifier.fillMaxSize(), contentPadding = PaddingValues(top = 8.dp, bottom = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        LazyVerticalGrid(GridCells.Fixed(across), Modifier.fillMaxSize(), contentPadding = PaddingValues(top = 8.dp, bottom = 20.dp), verticalArrangement = Arrangement.spacedBy(gap)) {
             item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }) { head() }
             items(groups.size, key = { groups[it].first }) { i ->
                 val (name, songs) = groups[i]
-                val before = 20.dp - (spare - 12.dp) * (i % across)
+                val before = 20.dp - (spare - gap) * (i % across)
                 Box(Modifier.padding(start = before, end = spare - before)) {
                     Tile(name, songs, colours[i], { vm.play(songs, shuffled = true) }) { vm.go(Screen.Collection(kind, name)) }
                 }
