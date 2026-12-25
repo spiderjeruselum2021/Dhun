@@ -1,7 +1,7 @@
 name: Test on emulator
 on:
   push:
-    branches: [device-test]
+    branches: [dup-test]
 permissions:
   contents: write
 jobs:
@@ -33,4 +33,4 @@ jobs:
         run: |
           mogrify -format jpg -quality 88 out/*.png && rm out/*.png
           git config user.name ci && git config user.email ci@users.noreply.github.com
-          git add -f out && git commit -qm "Test results" && git push -f origin HEAD:device-test
+          git add -f out && git commit -qm "Test results" && git push -f origin HEAD:dup-test
