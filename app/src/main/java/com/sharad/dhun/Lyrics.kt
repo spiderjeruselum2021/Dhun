@@ -281,10 +281,10 @@ private fun Following(vm: Vm, lines: List<LyricLine>, shift: Long, modifier: Mod
             // An empty row on top, so that the first line has somewhere to come from.
             item { Box(Modifier.padding(top = h * 0.32f)) }
             itemsIndexed(lines) { i, l ->
-                val ink by animateColorAsState(if (i == cur) c.onBackground else c.onSurfaceVariant.copy(alpha = if (i < cur) 0.55f else 0.8f), label = "line")
+                val ink by animateColorAsState(if (i == cur) c.onBackground else c.onSurfaceVariant.copy(alpha = if (i < cur) 0.5f else 0.7f), label = "line")
                 Text(
                     l.text.ifEmpty { "♪" }, Modifier.fillMaxWidth().clickable(onClickLabel = "Play from here") { vm.seek((l.ms + shift).coerceAtLeast(0)); free = false }.padding(horizontal = 4.dp, vertical = 8.dp),
-                    style = MaterialTheme.typography.titleLarge, fontWeight = if (i == cur) FontWeight.Bold else FontWeight.Medium, color = ink,
+                    style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = ink,
                 )
             }
             item { Box(Modifier.padding(top = h * 0.6f)) }
