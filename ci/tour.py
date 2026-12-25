@@ -72,4 +72,14 @@ go('--es screen home',3); turn(1); round_('tabside'); skins_page('tabside',700,7
 go('--ez quiz true',3); shot('tabside_quiz'); go('--es screen home',3)
 go('--es shape Metal --ez float true',4.5); shot('tabside_metal')
 go('--es screen home',3); turn(0); sh('wm size reset; wm density reset'); time.sleep(6); mark('tablet')
+sh('wm size reset; wm density reset'); time.sleep(6); turn(0)
+go('--es screen library',4); tap('Find duplicates',wait=25); shot('dup_names'); tap('Listen',wait=2)
+for i in range(30):
+    if not find('Listening to compare'): break
+    time.sleep(3)
+shot('dup_sound')
+for i in range(3): sh('input swipe 500 1700 500 700 400'); time.sleep(1); shot(f'dup_sound{i+2}')
+go('--es screen settings',3)
+for i in range(6): sh('input swipe 500 1800 500 300 200'); time.sleep(.6)
+shot('about')
 go('--es screen home',3); stress(25); go('--es screen home',3); shot('end_alive'); mark('end')
