@@ -38,7 +38,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
@@ -97,19 +96,36 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        testHook(intent)
         setContent {
             val dark = when (vm.theme) { "dark" -> true; "light" -> false; else -> isSystemInDarkTheme() }
             DisposableEffect(dark) {
                 WindowCompat.getInsetsController(window, window.decorView).run { isAppearanceLightStatusBars = !dark; isAppearanceLightNavigationBars = !dark }
                 onDispose {}
             }
-            DhunTheme(dark) { Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) { Root(vm) } }
+            DhunTheme(dark) { Surface(Modifier.fillMaxSize().backdrop(), color = Color.Transparent, contentColor = MaterialTheme.colorScheme.onBackground) { Root(vm, dark) } }
         }
     }
 
     override fun onResume() {
         super.onResume()
         vm.checkAccess()
+    }
+
+    override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); testHook(intent) }
+
+    /** Lets the automatic tests jump straight to a look or visual. Does nothing in the released app. */
+    private fun testHook(i: Intent?) {
+        if (applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE == 0 || i == null) return
+        i.getStringExtra("look")?.let { n -> Look.ready.firstOrNull { it.first == n }?.let { Shared.changeLook(it.second) } ?: Shared.changeLook(rollLook(Shared.look, kotlin.random.Random(n.hashCode()))) }
+        i.getStringExtra("theme")?.let { vm.setThemeMode(it) }
+        i.getStringExtra("screen")?.let { n -> vm.tab(when (n) { "library" -> Screen.Library; "stats" -> Screen.Stats; "look" -> Screen.Look; else -> Screen.Home }) }
+        i.getStringExtra("viz")?.let { n ->
+            Shared.changeViz(Shared.viz.copy(style = VizStyle.valueOf(n), colours = VizColours.valueOf(i.getStringExtra("colours") ?: "Neon"), on = true))
+            Shared.openFull = true
+            vm.playerOpen = true
+        }
+        if (i.getBooleanExtra("player", false)) vm.playerOpen = true
     }
 
     override fun onStart() {
@@ -126,7 +142,7 @@ class MainActivity : ComponentActivity() {
 private class Tab(val screen: Screen, val label: String, val icon: ImageVector)
 
 @Composable
-private fun Root(vm: Vm) {
+private fun Root(vm: Vm, dark: Boolean) {
     if (!vm.hasAccess) return Welcome(vm)
     val tabs = remember { listOf(Tab(Screen.Home, "Home", Ic.Home), Tab(Screen.Library, "Library", Ic.Library), Tab(Screen.Discover, "Discover", Ic.Discover), Tab(Screen.Stats, "Stats", Ic.Stats)) }
     val pages = rememberSaveableStateHolder()
@@ -139,7 +155,7 @@ private fun Root(vm: Vm) {
 
     Box(Modifier.fillMaxSize()) {
         Scaffold(
-            containerColor = MaterialTheme.colorScheme.background,
+            containerColor = Color.Transparent,
             bottomBar = {
                 Column(Modifier.background(MaterialTheme.colorScheme.surfaceContainer)) {
                     vm.now?.let { q -> vm.byPath[q.path] }?.let { MiniPlayer(vm, it) }
@@ -160,6 +176,7 @@ private fun Root(vm: Vm) {
                     Screen.Stats -> StatsScreen(vm)
                     Screen.Settings -> SettingsScreen(vm)
                     Screen.Fix -> FixScreen(vm)
+                    Screen.Look -> LookScreen(vm, dark)
                     Screen.Sort -> SortScreen(vm)
                     Screen.Duplicates -> DuplicatesScreen(vm)
                     Screen.Bin -> BinScreen(vm)
@@ -270,7 +287,7 @@ private fun NowPlaying(vm: Vm) {
             }
         }
         Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-            if (vm.viz.on) Visual(song, tint, vm.viz, vm.playing, Modifier.widthIn(max = 420.dp).fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(14.dp)).swipeStyles(vm).clickable(onClickLabel = "Full screen visuals") { full = true })
+            if (vm.viz.on) Visual(song, tint, vm.viz, vm.playing, Modifier.widthIn(max = 420.dp).fillMaxWidth().aspectRatio(1f).clip(soft(14.dp)).swipeStyles(vm).clickable(onClickLabel = "Full screen visuals") { full = true })
             else Cover(song, Modifier.widthIn(max = 420.dp).fillMaxWidth(), 14.dp)
         }
         Row(Modifier.padding(top = 22.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -312,6 +329,7 @@ private fun NowPlaying(vm: Vm) {
     if (askFloat) FloatPermission { askFloat = false }
     if (showQueue) QueueSheet(vm) { showQueue = false }
     if (showVisuals) VisualSheet(vm, song, tint, full = { full = true }) { showVisuals = false }
+    LaunchedEffect(Shared.openFull) { if (Shared.openFull) { Shared.openFull = false; full = true } }
     VisualChanger(vm, song)
     if (full) FullVisual(vm, song, tint) { full = false }
 }
@@ -319,7 +337,7 @@ private fun NowPlaying(vm: Vm) {
 @Composable
 private fun Tool(icon: ImageVector, label: String, modifier: Modifier, on: Boolean = false, onClick: () -> Unit) {
     val c = MaterialTheme.colorScheme
-    Column(modifier.clip(RoundedCornerShape(10.dp)).clickable(onClick = onClick).padding(vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(modifier.clip(soft(10.dp)).clickable(onClick = onClick).padding(vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Icon(icon, null, Modifier.size(22.dp), tint = if (on) c.tertiary else c.primary)
         Text(label, style = MaterialTheme.typography.labelMedium, color = if (on) c.tertiary else c.primary)
     }

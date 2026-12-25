@@ -39,7 +39,7 @@ fun EnhanceSheet(song: Song, close: () -> Unit) {
                 Switch(e.on, { Shared.changeEnh(e.copy(on = it)) })
             }
             Text("Makes compressed songs sound fuller as they play. Your files are never changed.", Modifier.padding(top = 2.dp), style = MaterialTheme.typography.bodyMedium, color = c.onSurfaceVariant)
-            Column(Modifier.padding(top = 14.dp).fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(c.secondaryContainer).padding(14.dp)) {
+            Column(Modifier.padding(top = 14.dp).fillMaxWidth().clip(soft(12.dp)).background(c.secondaryContainer).padding(14.dp)) {
                 Text(if (q == null) (if (e.on) "Checking this song" else "Turn on to check this song") else q.label, style = MaterialTheme.typography.titleMedium, color = c.onSecondaryContainer)
                 Text(
                     when {

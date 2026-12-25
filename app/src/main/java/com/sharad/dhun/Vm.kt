@@ -40,6 +40,7 @@ sealed interface Screen {
     data object Stats : Screen
     data object Settings : Screen
     data object Fix : Screen
+    data object Look : Screen
     data object Sort : Screen
     data object Duplicates : Screen
     data object Bin : Screen

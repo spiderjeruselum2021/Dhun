@@ -170,10 +170,10 @@ private fun FloatPlayer(p: Player, drag: (Int, Int) -> Unit, open: () -> Unit, c
         }
     }
 
-    Surface(Modifier.width(if (small) 316.dp else 320.dp), shape = RoundedCornerShape(12.dp), color = c.surfaceContainer, contentColor = c.onSurface, shadowElevation = 6.dp) {
-        Column(Modifier.border(1.dp, c.outlineVariant, RoundedCornerShape(12.dp)).padding(8.dp)) {
+    Surface(Modifier.width(if (small) 316.dp else 320.dp), shape = soft(12.dp), color = c.surfaceContainer, contentColor = c.onSurface, shadowElevation = 6.dp) {
+        Column(Modifier.border(1.dp, c.outlineVariant, soft(12.dp)).padding(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Visual(song, null, Shared.viz, playing, Modifier.size(if (small) 40.dp else 76.dp, 40.dp).clip(RoundedCornerShape(5.dp)))
+                Visual(song, null, Shared.viz, playing, Modifier.size(if (small) 40.dp else 76.dp, 40.dp).clip(soft(5.dp)))
                 Column(Modifier.weight(1f).then(grip).padding(horizontal = 10.dp, vertical = 2.dp)) {
                     Text(song.title, Modifier.basicMarquee(), style = MaterialTheme.typography.titleSmall, maxLines = 1)
                     Text(song.artist, style = MaterialTheme.typography.bodySmall, color = c.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)

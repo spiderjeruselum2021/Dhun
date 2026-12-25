@@ -47,6 +47,24 @@ object Shared {
     fun compare(on: Boolean) { comparing = on; publish() }
     private fun publish() { liveEnh = enh.copy(on = enh.on && !comparing) to quality }
 
+    var look by mutableStateOf(Look()); private set
+    var lookBefore by mutableStateOf<List<Look>>(emptyList()); private set
+    var savedLooks by mutableStateOf<List<Look>>(emptyList()); private set
+    /** Opens the full-screen visual as soon as the player shows. Used by the automatic tests. */
+    var openFull by mutableStateOf(false)
+
+    fun changeLook(k: Look, keepUndo: Boolean = true) {
+        if (k == look) return
+        if (keepUndo) lookBefore = (lookBefore + look).takeLast(20)
+        look = k
+        prefs.edit().putString("look", k.save()).apply()
+    }
+
+    fun undoLook() { val k = lookBefore.lastOrNull() ?: return; lookBefore = lookBefore.dropLast(1); changeLook(k, keepUndo = false) }
+    fun keepLook() = storeLooks(savedLooks + look)
+    fun dropLook(k: Look) = storeLooks(savedLooks - k)
+    private fun storeLooks(l: List<Look>) { savedLooks = l; prefs.edit().putString("looks", l.joinToString("\n") { it.save() }).apply() }
+
     fun load(ctx: Context) {
         prefs = ctx.getSharedPreferences("settings", Context.MODE_PRIVATE)
         viz = Viz.load(prefs.getString("viz", null))
@@ -54,6 +72,8 @@ object Shared {
         liveEq = eq
         enh = Enh.load(prefs.getString("enhance", null))
         publish()
+        look = Look.load(prefs.getString("look", null))
+        savedLooks = prefs.getString("looks", "").orEmpty().split('\n').filter { it.isNotBlank() }.map { Look.load(it) }
         shuffle = prefs.getBoolean("shuffle", false)
         floating = prefs.getBoolean("floating", false)
         floatSmall = prefs.getBoolean("float_small", false)

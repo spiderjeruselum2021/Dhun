@@ -31,20 +31,19 @@ print('SESSION',re.findall(r'state=PlaybackState \{[^}]*',sh('dumpsys media_sess
 tap('River Morning') if False else None
 b=[n for n in nodes() if n[1]=='Next song']
 a=b[0][2]; sh(f'input tap 300 {(a[1]+a[3])//2}'); time.sleep(3); shot('player')
-def lastchip(t): return tap(t,last=True,wait=5)
-tap('Visuals',last=True)
-for t,col in (('Edge burst','Neon'),('Colour pools','Marigold'),('Neon city','Cyber'),('Glitch','Cyber'),('Liquid chrome','Chrome'),('Data rain','Classic'),('Aurora','Northern lights'),('Lasers','Neon')):
-    if not find(col): sh('input swipe 500 2000 500 1300 400'); time.sleep(1)
-    tap(col,wait=1)
-    if not find(t): sh('input swipe 500 1300 500 2000 400'); time.sleep(1)
-    lastchip(t); shot('viz_'+t.replace(' ','_').lower())
-    tap('Full screen',wait=6)
-    if t=='Edge burst': sh('input tap 925 636'); time.sleep(3)
-    shot('full_'+t.replace(' ','_').lower()); time.sleep(4); sh('input tap 500 1300'); time.sleep(.5); sh('input tap 970 110'); time.sleep(2)
-    if not find('Equaliser'): sh('input tap 500 1300'); time.sleep(.5); sh('input tap 970 110'); time.sleep(2)
-    tap('Visuals',last=True)
-back(); back(); sh('input keyevent 3'); time.sleep(2); sh('input swipe 500 1900 500 500 300'); time.sleep(3); shot('icon_drawer')
-sh('am start -n com.sharad.dhun/.MainActivity'); time.sleep(3); tap('Home')
-tap('Settings',wait=2); shot('settings'); tap('Dark'); back(); shot('home_dark')
+go=lambda x,w=6:(sh('am start -n com.sharad.dhun/.MainActivity '+x),time.sleep(w))
+W=0
+go('--es viz Edges --es colours Neon'); sh('input tap 925 636'); time.sleep(3); shot('full_edges')
+for t,c in (('Pools','Marigold'),('Pools','Neon'),('City','Cyber'),('Glitch','Cyber'),('Chrome','Steel'),('Rain','Classic'),('Aurora','Polar'),('Lasers','Neon')):
+    go(f'--es viz {t} --es colours {c}',7); shot('full_'+t.lower())
+W=''
+sh('am force-stop com.sharad.dhun'); go('--es screen look',8); shot('look_screen')
+for n in ('Night city','Candy','Forest','Newsprint','Vinyl','Synthwave','roll1','roll2'):
+    th='dark' if n in('Night city','Synthwave','roll2') else 'light'
+    go(f"--es look '{n}' --es theme {th} --es screen home",4); shot('look_'+n.replace(' ','_')+'_home')
+    go('--es screen library',3); shot('look_'+n.replace(' ','_')+'_lib')
+go("--es look Dhun --es theme light --es screen look",4); tap('Surprise me'); shot('look_rolled'); tap('Save this look'); tap('Undo'); shot('look_undone'); print('BACK saved look',bool(find('Look 1')),flush=True)
+sh('input swipe 500 1800 500 600 300'); time.sleep(1); shot('look_options'); back(); tap('Home')
+tap('Settings',wait=2); shot('settings'); back()
 b=[n for n in nodes() if n[1]=='Next song']
 if b: a=b[0][2]; sh(f'input tap 300 {(a[1]+a[3])//2}'); time.sleep(3); shot('player_dark')

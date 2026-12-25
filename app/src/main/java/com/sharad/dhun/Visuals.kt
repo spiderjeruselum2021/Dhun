@@ -794,7 +794,7 @@ fun VisualSheet(vm: Vm, song: Song, cover: Color?, full: () -> Unit, close: () -
                 TextButton({ vm.changeViz(rollViz(vm.viz, Random)) }) { Icon(Ic.Dice, null, Modifier.size(20.dp)); Text("  Random") }
                 TextButton({ close(); full() }) { Text("Full screen") }
             }
-            Visual(song, cover, vm.viz, vm.playing, Modifier.padding(vertical = 8.dp).fillMaxWidth().height(190.dp).clip(RoundedCornerShape(14.dp)).swipeStyles(vm))
+            Visual(song, cover, vm.viz, vm.playing, Modifier.padding(vertical = 8.dp).fillMaxWidth().height(190.dp).clip(soft(14.dp)).swipeStyles(vm))
             if (!vm.playing) Text("Play a song to see it move.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         LazyColumn(Modifier.fillMaxWidth().weight(1f), contentPadding = PaddingValues(bottom = 28.dp)) {

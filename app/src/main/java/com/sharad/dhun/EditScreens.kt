@@ -44,7 +44,7 @@ import java.util.Calendar
 @Composable
 private fun NeedAccess() {
     val c = MaterialTheme.colorScheme
-    Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 10.dp).clip(RoundedCornerShape(12.dp)).background(c.secondaryContainer).padding(16.dp)) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 10.dp).clip(soft(12.dp)).background(c.secondaryContainer).padding(16.dp)) {
         Text("Dhun needs permission to change song files", style = MaterialTheme.typography.titleMedium, color = c.onSecondaryContainer)
         Text("Turn on \"Allow access to manage all files\" for Dhun, then come back here.", Modifier.padding(top = 4.dp), style = MaterialTheme.typography.bodyMedium, color = c.onSecondaryContainer)
         EditAccessButton()
@@ -124,7 +124,7 @@ fun EditScreen(vm: Vm, paths: List<String>) {
             error?.let { e -> item { Text(e, Modifier.padding(horizontal = 20.dp, vertical = 8.dp), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium) } }
             item {
                 Row(Modifier.padding(horizontal = 20.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                    Box(Modifier.size(132.dp).clip(RoundedCornerShape(12.dp))) {
+                    Box(Modifier.size(132.dp).clip(soft(12.dp))) {
                         val pic = cover
                         when {
                             pic != null -> coil.compose.AsyncImage(java.nio.ByteBuffer.wrap(pic), "New cover", Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop)

@@ -269,6 +269,20 @@ class BrainTest {
         val s = Enh(true, 0.2f, 0.9f, 0f, false); assertEquals(s, Enh.load(s.save())); assertEquals(Enh(), Enh.load("nope"))
     }
 
+    @Test fun everyLookIsReadable() {
+        val r = kotlin.random.Random(4); var k = Look()
+        val looks = Look.ready.map { it.second }.filter { !it.original } + (1..1500).map { k = rollLook(k, r); k } + (0..35).flatMap { h -> listOf(0f, 1f).map { Look(false, h * 10f, h * 10f + 180, it) } }
+        for (l in looks) for (dark in listOf(true, false)) {
+            val t = tonesOf(l, dark)
+            fun ok(least: Double, vararg p: Pair<Int, Int>) = p.forEachIndexed { i, (a, b) -> assertTrue("$l dark=$dark pair=$i ${contrast(a, b)}", contrast(a, b) >= least) }
+            ok(4.5, t.ink to t.back, t.ink to t.highest, t.soft to t.back, t.soft to t.mid, t.soft to t.highest, t.primary to t.back, t.primary to t.mid, t.accent to t.back, t.accent to t.highest,
+                t.onPrimary to t.primary, t.onHero to t.hero, t.onQuiet to t.quiet, t.onAccent to t.accent, t.onSecondary to t.secondary)
+        }
+        assertEquals(21.0, contrast(-1, 0xFF shl 24), 0.01); assertEquals(0xFFFF0000.toInt(), hsl(0f, 1f, 0.5f))
+        for (l in looks.take(50) + Look()) assertEquals(l, Look.load(l.save()))
+        assertEquals(1.1f, rollLook(Look(size = 1.1f), r).size); assertEquals(Look(), Look.load("junk"))
+    }
+
     @Test fun forgottenFavourites() {
         val s = (1..5).map { song(it) }
         val plays = s.flatMap { x -> (0..3).map { play(x, now - (60 + it) * day) } }

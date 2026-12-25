@@ -59,7 +59,7 @@ fun HomeScreen(vm: Vm) {
     val added = remember(vm.songs) { vm.songs.sortedByDescending { it.addedSec }.take(15) }
     val needs = remember(vm.songs, vm.noArt) { vm.songs.count { vm.needsDetails(it) } }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
-        item { TopLine("Dhun", vm) { IconBtn(Ic.Settings, "Settings") { vm.go(Screen.Settings) } } }
+        item { TopLine("Dhun", vm) { IconBtn(Ic.Palette, "Change the look") { vm.go(Screen.Look) }; IconBtn(Ic.Settings, "Settings") { vm.go(Screen.Settings) } } }
         if (vm.songs.isEmpty()) {
             item { Empty("No songs found", "Copy music to your phone, or check which folders are switched on in Settings.", "Open Settings") { vm.go(Screen.Settings) } }
             return@LazyColumn
@@ -67,7 +67,7 @@ fun HomeScreen(vm: Vm) {
         vm.mixes.firstOrNull()?.let { m ->
             item {
                 Row(
-                    Modifier.padding(horizontal = 20.dp, vertical = 8.dp).fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(c.primaryContainer)
+                    Modifier.padding(horizontal = 20.dp, vertical = 8.dp).fillMaxWidth().clip(soft(20.dp)).background(c.primaryContainer)
                         .clickable { vm.go(Screen.Collection(Kind.Mix, m.key)) }.padding(16.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -96,7 +96,7 @@ fun HomeScreen(vm: Vm) {
         }
         if (needs > 0) item {
             Row(
-                Modifier.padding(start = 20.dp, end = 20.dp, top = 24.dp).fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(c.secondaryContainer).clickable { vm.openFix() }.padding(16.dp),
+                Modifier.padding(start = 20.dp, end = 20.dp, top = 24.dp).fillMaxWidth().clip(soft(12.dp)).background(c.secondaryContainer).clickable { vm.openFix() }.padding(16.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 Icon(Ic.Fix, null, tint = c.onSecondaryContainer)
@@ -109,7 +109,7 @@ fun HomeScreen(vm: Vm) {
         val unsorted = vm.songs.size - vm.categories.size
         if (unsorted > 0) item {
             Row(
-                Modifier.padding(start = 20.dp, end = 20.dp, top = 10.dp).fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(c.secondaryContainer).clickable { vm.go(Screen.Sort) }.padding(16.dp),
+                Modifier.padding(start = 20.dp, end = 20.dp, top = 10.dp).fillMaxWidth().clip(soft(12.dp)).background(c.secondaryContainer).clickable { vm.go(Screen.Sort) }.padding(16.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 Icon(Ic.Category, null, tint = c.onSecondaryContainer)
@@ -334,7 +334,7 @@ private fun Arrange(vm: Vm, p: Playlist, start: List<Song>) {
     LazyColumn(Modifier.fillMaxSize(), state = state) {
         items(order, key = { it.path }) { s ->
             ReorderableItem(drag, key = s.path) { lifted ->
-                Row(Modifier.background(if (lifted) MaterialTheme.colorScheme.surfaceContainerHighest else MaterialTheme.colorScheme.background)) {
+                Row(Modifier.background(if (lifted) MaterialTheme.colorScheme.surfaceContainerHighest else Color.Transparent)) {
                     SongRow(s, false, trailing = {
                         Row {
                             IconBtn(Ic.Close, "Remove ${s.title}", size = 20.dp) { order = order - s; save() }
@@ -503,10 +503,8 @@ fun SettingsScreen(vm: Vm) {
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 28.dp)) {
         item { TopLine("Settings", vm, true) }
         item {
-            Heading("Theme")
-            Row(Modifier.padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf("system" to "Same as phone", "light" to "Light", "dark" to "Dark").forEach { (k, t) -> FilterChip(vm.theme == k, { vm.setThemeMode(k) }, { Text(t) }) }
-            }
+            Heading("Look")
+            SheetItem(Ic.Palette, "Colours, fonts, shapes and backgrounds") { vm.go(Screen.Look) }
         }
         item {
             Heading("Hide short clips")

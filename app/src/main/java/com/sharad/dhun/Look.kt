@@ -14,8 +14,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -25,12 +27,15 @@ import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
@@ -77,32 +82,58 @@ private val Dark = darkColorScheme(
     outline = Color(0xFF7F88B5), outlineVariant = Color(0xFF353D78),
 )
 
-private val Anek = FontFamily(
-    Font(R.font.anek_400, FontWeight.Normal),
-    Font(R.font.anek_600, FontWeight.SemiBold),
-    Font(R.font.anek_800, FontWeight.ExtraBold),
-)
+private val Anek = FontFamily(Font(R.font.anek_400, FontWeight.Normal), Font(R.font.anek_600, FontWeight.SemiBold), Font(R.font.anek_800, FontWeight.ExtraBold))
+private val Cyber = FontFamily(Font(R.font.chakra_400, FontWeight.Normal), Font(R.font.chakra_600, FontWeight.SemiBold), Font(R.font.chakra_800, FontWeight.ExtraBold))
+private val RoundType = FontFamily(Font(R.font.fredoka_400, FontWeight.Normal), Font(R.font.fredoka_600, FontWeight.SemiBold), Font(R.font.fredoka_800, FontWeight.ExtraBold))
+private val Slab = FontFamily(Font(R.font.zilla_400, FontWeight.Normal), Font(R.font.zilla_600, FontWeight.SemiBold), Font(R.font.zilla_800, FontWeight.ExtraBold))
 
-private fun t(size: Int, line: Int, w: FontWeight = FontWeight.Normal, track: Double = 0.0) =
-    TextStyle(fontFamily = Anek, fontSize = size.sp, lineHeight = line.sp, fontWeight = w, letterSpacing = track.sp)
+private fun typeOf(font: LookFont, k: Float): Typography {
+    val f = when (font) { LookFont.Anek -> Anek; LookFont.Cyber -> Cyber; LookFont.Round -> RoundType; LookFont.Slab -> Slab; LookFont.Phone -> FontFamily.Default }
+    // These faces are drawn wider or narrower than Anek, so they are evened out.
+    val z = k * when (font) { LookFont.Cyber, LookFont.Round -> 0.93f; LookFont.Phone -> 0.94f; else -> 1f }
+    fun t(size: Int, line: Int, w: FontWeight = FontWeight.Normal) = TextStyle(fontFamily = f, fontSize = (size * z).sp, lineHeight = (line * z).sp, fontWeight = w)
+    return Typography(
+        displaySmall = t(38, 40, FontWeight.ExtraBold), headlineMedium = t(29, 33, FontWeight.ExtraBold), headlineSmall = t(24, 28, FontWeight.ExtraBold),
+        titleLarge = t(21, 26, FontWeight.SemiBold), titleMedium = t(17, 22, FontWeight.SemiBold), titleSmall = t(15, 20, FontWeight.SemiBold),
+        bodyLarge = t(17, 23), bodyMedium = t(15, 20), bodySmall = t(13, 18),
+        labelLarge = t(15, 20, FontWeight.SemiBold), labelMedium = t(13, 17, FontWeight.SemiBold), labelSmall = t(12, 16),
+    )
+}
 
-private val Type = Typography(
-    displaySmall = t(38, 40, FontWeight.ExtraBold),
-    headlineMedium = t(29, 33, FontWeight.ExtraBold),
-    headlineSmall = t(24, 28, FontWeight.ExtraBold),
-    titleLarge = t(21, 26, FontWeight.SemiBold),
-    titleMedium = t(17, 22, FontWeight.SemiBold),
-    titleSmall = t(15, 20, FontWeight.SemiBold),
-    bodyLarge = t(17, 23), bodyMedium = t(15, 20), bodySmall = t(13, 18),
-    labelLarge = t(15, 20, FontWeight.SemiBold), labelMedium = t(13, 17, FontWeight.SemiBold), labelSmall = t(12, 16),
-)
+private fun schemeOf(k: Look, dark: Boolean): ColorScheme {
+    val base = if (dark) Dark else Light
+    if (k.original) return base
+    val t = tonesOf(k, dark)
+    return base.copy(
+        primary = Color(t.primary), onPrimary = Color(t.onPrimary), primaryContainer = Color(t.hero), onPrimaryContainer = Color(t.onHero),
+        secondary = Color(t.secondary), onSecondary = Color(t.onSecondary), secondaryContainer = Color(t.quiet), onSecondaryContainer = Color(t.onQuiet),
+        tertiary = Color(t.accent), onTertiary = Color(t.onAccent), background = Color(t.back), onBackground = Color(t.ink), surface = Color(t.back), onSurface = Color(t.ink),
+        surfaceVariant = Color(t.high), onSurfaceVariant = Color(t.soft), surfaceTint = Color(t.primary),
+        surfaceContainerLowest = Color(t.lowest), surfaceContainerLow = Color(t.low), surfaceContainer = Color(t.mid), surfaceContainerHigh = Color(t.high), surfaceContainerHighest = Color(t.highest),
+        outline = Color(t.line), outlineVariant = Color(t.faint), inverseSurface = Color(t.ink), inverseOnSurface = Color(t.back), inversePrimary = Color(t.hero),
+    )
+}
+
+/** Corners that follow the chosen look. */
+fun soft(size: Dp): RoundedCornerShape = RoundedCornerShape(size * Shared.look.corner)
 
 @Composable
-fun DhunTheme(dark: Boolean, content: @Composable () -> Unit) = MaterialTheme(
-    colorScheme = if (dark) Dark else Light, typography = Type,
-    shapes = Shapes(extraSmall = RoundedCornerShape(4.dp), small = RoundedCornerShape(6.dp), medium = RoundedCornerShape(10.dp), large = RoundedCornerShape(16.dp), extraLarge = RoundedCornerShape(24.dp)),
-    content = content,
-)
+fun DhunTheme(dark: Boolean, content: @Composable () -> Unit) {
+    val k = Shared.look
+    MaterialTheme(
+        colorScheme = remember(k.original, k.main, k.accent, k.punch, k.black, dark) { schemeOf(k, dark) },
+        typography = remember(k.font, k.size) { typeOf(k.font, k.size) },
+        shapes = Shapes(extraSmall = soft(4.dp), small = soft(6.dp), medium = soft(10.dp), large = soft(16.dp), extraLarge = soft(24.dp)),
+        content = content,
+    )
+}
+
+/** Shape for a cover: 0 means it is part of a larger picture and stays square. */
+private fun coverShape(corner: Dp): Shape = when {
+    corner == 0.dp || Shared.look.cover == LookCover.Square -> RectangleShape
+    Shared.look.cover == LookCover.Circle -> CircleShape
+    else -> soft(corner)
+}
 
 // Sleeves for songs without a cover, in the flat colours of old cassette inlays.
 private val sleeves = listOf(
@@ -140,7 +171,7 @@ fun Sleeve(seed: String, modifier: Modifier = Modifier) {
 
 @Composable
 fun Cover(song: Song?, modifier: Modifier = Modifier, corner: Dp = 6.dp) {
-    Box(modifier.aspectRatio(1f).clip(RoundedCornerShape(corner))) {
+    Box(modifier.aspectRatio(1f).clip(coverShape(corner))) {
         Sleeve(song?.let { if (it.hasAlbum) it.album else it.title } ?: "dhun", Modifier.fillMaxSize())
         if (song != null) AsyncImage(song.art, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
     }
@@ -148,7 +179,7 @@ fun Cover(song: Song?, modifier: Modifier = Modifier, corner: Dp = 6.dp) {
 
 @Composable
 fun UrlCover(url: String, seed: String, modifier: Modifier = Modifier, corner: Dp = 6.dp) {
-    Box(modifier.aspectRatio(1f).clip(RoundedCornerShape(corner))) {
+    Box(modifier.aspectRatio(1f).clip(coverShape(corner))) {
         Sleeve(seed, Modifier.fillMaxSize())
         if (url.isNotBlank()) AsyncImage(url, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
     }
@@ -159,7 +190,7 @@ fun UrlCover(url: String, seed: String, modifier: Modifier = Modifier, corner: D
 fun Collage(songs: List<Song>, modifier: Modifier = Modifier, corner: Dp = 8.dp) {
     val pick = songs.distinctBy { if (it.hasAlbum) it.album else it.path }.take(4)
     if (pick.size < 4) return Cover(songs.firstOrNull(), modifier, corner)
-    Column(modifier.aspectRatio(1f).clip(RoundedCornerShape(corner))) {
+    Column(modifier.aspectRatio(1f).clip(coverShape(corner))) {
         for (r in 0..1) Row(Modifier.weight(1f)) { for (c in 0..1) Cover(pick[r * 2 + c], Modifier.weight(1f), 0.dp) }
     }
 }
@@ -207,11 +238,11 @@ fun SongRow(
         modifier.fillMaxWidth()
             .background(if (selected == true) c.secondaryContainer else Color.Transparent)
             .combinedClickable(onClick = onClick, onLongClick = onLong)
-            .padding(start = 20.dp, end = 6.dp, top = 7.dp, bottom = 7.dp),
+            .padding(start = 20.dp, end = 6.dp, top = 7.dp * Shared.look.space, bottom = 7.dp * Shared.look.space),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         if (selected != null) Icon(if (selected) Ic.Checked else Ic.Unchecked, if (selected) "Selected" else "Not selected", tint = if (selected) c.primary else c.outline)
-        Cover(song, Modifier.size(50.dp))
+        Cover(song, Modifier.size(50.dp * (0.6f + 0.4f * Shared.look.space)))
         Column(Modifier.weight(1f)) {
             Text(song.title, style = MaterialTheme.typography.titleMedium, color = if (current) c.tertiary else c.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(note ?: song.artist, style = MaterialTheme.typography.bodySmall, color = c.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)

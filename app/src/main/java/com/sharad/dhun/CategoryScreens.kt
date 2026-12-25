@@ -69,7 +69,7 @@ private fun tileColour(name: String): Color = tileColours[(MOODS.indexOf(name).t
 
 @Composable
 private fun Tile(name: String, songs: List<Song>, colour: Color, play: () -> Unit, open: () -> Unit) {
-    Box(Modifier.fillMaxWidth().height(112.dp).clip(RoundedCornerShape(14.dp)).background(colour).clickable(onClick = open)) {
+    Box(Modifier.fillMaxWidth().height(112.dp).clip(soft(14.dp)).background(colour).clickable(onClick = open)) {
         Icon(categoryIcon(name), null, Modifier.align(Alignment.BottomEnd).offset(12.dp, 14.dp).size(92.dp), tint = Color.White.copy(alpha = 0.2f))
         Column(Modifier.padding(start = 14.dp, top = 12.dp, end = 10.dp)) {
             Text(name, style = MaterialTheme.typography.titleMedium, color = Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis)
