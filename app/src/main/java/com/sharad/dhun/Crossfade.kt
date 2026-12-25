@@ -177,6 +177,7 @@ class Crossfader(private val ctx: Context, private val qualityOf: (String) -> Qu
 
     private fun finishFade() {
         if (fading == 0L) return
+        Log.i("DhunCross", "end of overlap")
         fading = 0
         deck.level = 1f
         other?.run { level = 0f; player.stop(); player.clearMediaItems() }
@@ -191,12 +192,13 @@ class Crossfader(private val ctx: Context, private val qualityOf: (String) -> Qu
             if (tail.player.playWhenReady != on) tail.player.playWhenReady = on
             val at = p.currentPosition.toFloat() / fading
             if (at >= 1f || tail.player.playbackState == Player.STATE_ENDED || tail.player.playbackState == Player.STATE_IDLE) finishFade()
-            else { val (a, b) = fadeLevels(at); tail.level = a; deck.level = b }
+            else { val (a, b) = fadeLevels(at); tail.level = a; deck.level = b; Log.i("DhunCross", "fade %.2f tail %d ms %.2f playing=%b head %d ms %.2f playing=%b".format(at, tail.player.currentPosition, a, tail.player.isPlaying, p.currentPosition, b, p.isPlaying)) }
             return again(if (on) 30 else 200)
         }
         if (!p.isPlaying) return
         val left = p.duration - p.currentPosition
         val f = wanted(p)
+        Log.i("DhunCross", "wait dur=${p.duration} left=$left f=$f ready=$ready state=${other?.player?.playbackState}")
         when {
             f == 0L || left > f + 20_000 -> forget()
             left <= f + 8_000 && !ready -> prepare(p)

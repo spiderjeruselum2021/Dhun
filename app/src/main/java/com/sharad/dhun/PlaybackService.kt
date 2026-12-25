@@ -161,6 +161,7 @@ private class Tracker(private val ctx: Context, private val player: Player) : Pl
             m.mediaId, meta.title?.toString().orEmpty(), meta.artist?.toString().orEmpty(), meta.genre?.toString().orEmpty(),
             System.currentTimeMillis() - ms, ms, dur, skipped = skipped && ms < dur / 2,
         )
+        android.util.Log.i("DhunPlay", "heard ${p.title} ${p.listenedMs} of ${p.durationMs} skipped=${p.skipped}")
         io.launch { Db.get(ctx).addPlay(p); Events.played.tryEmit(Unit) }
     }
 

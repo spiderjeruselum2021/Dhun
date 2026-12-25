@@ -129,6 +129,7 @@ class MainActivity : ComponentActivity() {
         if (i.getBooleanExtra("quiz", false)) { vm.playerOpen = false; vm.quizOpen = true }
         if (i.hasExtra("cross")) Cross.changeSeconds(i.getIntExtra("cross", 5))
         if (i.hasExtra("lyrics")) Lyrics.show(i.getBooleanExtra("lyrics", false))
+        i.getStringExtra("play")?.let { n -> val l = vm.songs.sortedBy { it.title }; vm.playInOrder(l, l.indexOfFirst { it.title == n }.coerceAtLeast(0)) }
         if (i.hasExtra("seek")) vm.seek(i.getIntExtra("seek", 0) * 1000L)
         if (i.getBooleanExtra("player", false)) vm.playerOpen = true
         if (i.getBooleanExtra("float", false)) window.decorView.postDelayed({ if (Floating.show()) moveTaskToBack(true) }, 1500)
