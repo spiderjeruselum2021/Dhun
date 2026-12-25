@@ -21,7 +21,11 @@ def shot(n):
     global k; k+=1
     open(f'out/{k:02d}_{n}.png','wb').write(sp.run(['adb','exec-out','screencap','-p'],capture_output=True).stdout); print('shot',n,flush=True)
 back=lambda:(sh('input keyevent 4'),time.sleep(1.5))
-sh('am start -W -n com.sharad.dhun/.MainActivity'); time.sleep(8); shot('home')
+sh('am start -W -n com.sharad.dhun/.MainActivity'); time.sleep(8)
+for _ in range(4):
+    if find("isn't responding"): tap('Wait',wait=8)
+    else: break
+shot('home')
 tap('Play',wait=4); shot('home_playing')
 print('SESSION',re.findall(r'state=PlaybackState \{[^}]*',sh('dumpsys media_session'))[:2],flush=True)
 tap('River Morning') if False else None
