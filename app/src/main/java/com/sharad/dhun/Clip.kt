@@ -39,14 +39,18 @@ fun ClipView(playing: Boolean, beat: () -> Float) {
             repeatMode = Player.REPEAT_MODE_ONE
             addListener(object : Player.Listener {
                 override fun onVideoSizeChanged(v: VideoSize) { if (v.height > 0) shape = v.width * v.pixelWidthHeightRatio / v.height }
-                override fun onPlayerError(error: PlaybackException) { broken = true }
+                override fun onPlayerError(error: PlaybackException) { android.util.Log.w("dhun", "clip: ${error.errorCodeName}", error); broken = true }
+                override fun onRenderedFirstFrame() { android.util.Log.i("dhun", "clip: first picture") }
             })
             setMediaItem(MediaItem.fromUri(Uri.parse(uri)))
             prepare()
         }
     }
     DisposableEffect(player) { onDispose { player.release() } }
-    LaunchedEffect(player, playing) { player.playWhenReady = playing }
+    // Rests while Dhun is out of sight, so two copies never play at once.
+    val seen by androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle.currentStateFlow.collectAsState()
+    val awake = seen.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED)
+    LaunchedEffect(player, playing, awake) { player.playWhenReady = playing && awake }
     if (broken) return Note("Dhun can't open this video. It may have been moved or deleted. Choose another one in Visuals.")
     BoxWithConstraints(Modifier.fillMaxSize().clipToBounds(), contentAlignment = Alignment.Center) {
         val room = maxWidth / maxHeight
