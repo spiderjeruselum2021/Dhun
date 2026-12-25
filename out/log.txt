@@ -1,0 +1,300 @@
+12-25 11:37:19.055   559  1215 I AppsFilter: interaction: PackageSetting{fa61d97 com.sharad.dhun/10209} -> PackageSetting{91b992 com.android.systemui.emulation.pixel_7_pro/10063} BLOCKED
+12-25 11:37:19.055   559  1215 I AppsFilter: interaction: PackageSetting{fa61d97 com.sharad.dhun/10209} -> PackageSetting{d82af63 com.android.systemui.emulation.pixel_8_pro/10072} BLOCKED
+12-25 11:37:19.055   559  1215 I AppsFilter: interaction: PackageSetting{fa61d97 com.sharad.dhun/10209} -> PackageSetting{ba70760 com.android.systemui.emulation.pixel_9_pro/10038} BLOCKED
+12-25 11:37:19.055   559  1215 I AppsFilter: interaction: PackageSetting{fa61d97 com.sharad.dhun/10209} -> PackageSetting{e9d9419 com.android.carrierconfig.auto_generated_rro_product__/10016} BLOCKED
+12-25 11:37:19.055   559  1215 I AppsFilter: interaction: PackageSetting{fa61d97 com.sharad.dhun/10209} -> PackageSetting{8ddcde com.android.devicediagnostics.auto_generated_rro_product__/10065} BLOCKED
+12-25 11:37:19.055   559  1215 I AppsFilter: interaction: PackageSetting{fa61d97 com.sharad.dhun/10209} -> PackageSetting{766debf com.android.providers.partnerbookmarks/10114} BLOCKED
+12-25 11:37:19.055   559  1215 I AppsFilter: interaction: PackageSetting{fa61d97 com.sharad.dhun/10209} -> PackageSetting{565398c com.android.wallpaper.livepicker/10097} BLOCKED
+12-25 11:37:19.055   559  1215 I AppsFilter: interaction: PackageSetting{fa61d97 com.sharad.dhun/10209} -> PackageSetting{1ea58d5 com.android.providers.telephony.auto_generated_rro_product__/10033} BLOCKED
+12-25 11:37:19.055   559  1215 I AppsFilter: interaction: PackageSetting{fa61d97 com.sharad.dhun/10209} -> PackageSetting{196e8ea com.android.phone.auto_generated_rro_vendor__/10090} BLOCKED
+12-25 11:37:19.055   559  1215 I AppsFilter: interaction: PackageSetting{fa61d97 com.sharad.dhun/10209} -> PackageSetting{734a7db com.android.imsserviceentitlement/10137} BLOCKED
+12-25 11:37:19.055   559  1215 I AppsFilter: interaction: PackageSetting{fa61d97 com.sharad.dhun/10209} -> PackageSetting{af26278 com.android.internal.emulation.pixel_9_pro_xl/10010} BLOCKED
+12-25 11:37:19.055   559  1215 I AppsFilter: interaction: PackageSetting{fa61d97 com.sharad.dhun/10209} -> PackageSetting{55028c3 com.google.android.healthconnect.controller/10188} BLOCKED
+12-25 11:37:19.055   559  1215 I AppsFilter: interaction: PackageSetting{fa61d97 com.sharad.dhun/10209} -> PackageSetting{404ad51 com.android.internal.emulation.pixel_2_xl/10012} BLOCKED
+12-25 11:37:19.055   559  1215 I AppsFilter: interaction: PackageSetting{fa61d97 com.sharad.dhun/10209} -> PackageSetting{72a9b6 com.android.internal.emulation.pixel_3_xl/10083} BLOCKED
+12-25 11:37:19.055   559  1215 I AppsFilter: interaction: PackageSetting{fa61d97 com.sharad.dhun/10209} -> PackageSetting{94be6b7 com.android.internal.emulation.pixel_4_xl/10037} BLOCKED
+12-25 11:37:19.055   559  1215 I AppsFilter: interaction: PackageSetting{fa61d97 com.sharad.dhun/10209} -> PackageSetting{e272e24 com.android.internal.emulation.pixel_fold/10013} BLOCKED
+12-25 11:37:19.055   559  1215 I AppsFilter: interaction: PackageSetting{fa61d97 com.sharad.dhun/10209} -> PackageSetting{a95cd8d com.android.bookmarkprovider/10113} BLOCKED
+12-25 11:37:19.055   559  1215 I AppsFilter: interaction: PackageSetting{fa61d97 com.sharad.dhun/10209} -> PackageSetting{e77ab42 com.google.android.overlay.pixelconfigcommon/10007} BLOCKED
+12-25 11:37:19.055   559  1215 I AppsFilter: interaction: PackageSetting{fa61d97 com.sharad.dhun/10209} -> PackageSetting{62e3753 com.android.systemui.accessibility.accessibilitymenu.auto_generated_rro_product__/10044} BLOCKED
+12-25 11:37:19.055   559  1215 I AppsFilter: interaction: PackageSetting{fa61d97 com.sharad.dhun/10209} -> PackageSetting{3bb0890 com.android.systemui.emulation.pixel_3a/10079} BLOCKED
+12-25 11:37:19.055   559  1215 I AppsFilter: interaction: PackageSetting{fa61d97 com.sharad.dhun/10209} -> PackageSetting{29eb589 com.android.systemui.emulation.pixel_4a/10046} BLOCKED
+12-25 11:37:19.055   559  1215 I AppsFilter: interaction: PackageSetting{fa61d97 com.sharad.dhun/10209} -> PackageSetting{9d9398e com.android.systemui.emulation.pixel_6a/10077} BLOCKED
+12-25 11:37:19.056   559  1215 I AppsFilter: interaction: PackageSetting{fa61d97 com.sharad.dhun/10209} -> PackageSetting{2daf5af com.android.systemui.emulation.pixel_7a/10084} BLOCKED
+12-25 11:37:19.056   559  1215 I AppsFilter: interaction: PackageSetting{fa61d97 com.sharad.dhun/10209} -> PackageSetting{2701dbc com.android.systemui.emulation.pixel_8a/10073} BLOCKED
+12-25 11:37:19.056   559  1215 I AppsFilter: interaction: PackageSetting{fa61d97 com.sharad.dhun/10209} -> PackageSetting{11c8182 com.google.android.settings.intelligence/10140} BLOCKED
+12-25 11:37:19.056   559  1215 I AppsFilter: interaction: PackageSetting{fa61d97 com.sharad.dhun/10209} -> PackageSetting{a7998c0 com.google.android.projection.gearhead/10134} BLOCKED
+12-25 11:37:19.056   559  1215 I AppsFilter: interaction: PackageSetting{fa61d97 com.sharad.dhun/10209} -> PackageSetting{e342145 com.google.android.uwb.resources/10187} BLOCKED
+12-25 11:37:19.056   559  1215 I AppsFilter: interaction: PackageSetting{fa61d97 com.sharad.dhun/10209} -> PackageSetting{6d0b9f9 com.android.cts.ctsshim/10205} BLOCKED
+12-25 11:37:19.056   559  1215 I AppsFilter: interaction: PackageSetting{fa61d97 com.sharad.dhun/10209} -> PackageSetting{eb3609a com.google.android.wifi.resources/10190} BLOCKED
+12-25 11:37:19.056   559  1215 I AppsFilter: interaction: PackageSetting{fa61d97 com.sharad.dhun/10209} -> PackageSetting{aeb3dcb com.google.android.wifi.dialog/10192} BLOCKED
+12-25 11:37:19.056   559  1215 I AppsFilter: interaction: PackageSetting{fa61d97 com.sharad.dhun/10209} -> PackageSetting{8ff59a8 com.android.wallpaper/10176} BLOCKED
+12-25 11:37:19.056   559  1215 I AppsFilter: interaction: PackageSetting{fa61d97 com.sharad.dhun/10209} -> PackageSetting{1a7958b com.android.microdroid.empty_payload/10207} BLOCKED
+12-25 11:37:19.056   559  1215 I AppsFilter: interaction: PackageSetting{fa61d97 com.sharad.dhun/10209} -> PackageSetting{1fa8cc1 com.google.android.apps.wallpaper/10177} BLOCKED
+12-25 11:37:19.056   559  1215 I AppsFilter: interaction: PackageSetting{fa61d97 com.sharad.dhun/10209} -> PackageSetting{cd6ec66 com.google.android.odad/10132} BLOCKED
+12-25 11:37:19.056   559  1215 I AppsFilter: interaction: PackageSetting{fa61d97 com.sharad.dhun/10209} -> PackageSetting{6deba7 com.android.settings.auto_generated_rro_product__/10059} BLOCKED
+12-25 11:37:19.056   559  1215 I AppsFilter: interaction: PackageSetting{fa61d97 com.sharad.dhun/10209} -> PackageSetting{6c46854 com.android.systemui.emulation.pixel_9_pro_xl/10035} BLOCKED
+12-25 11:37:19.056   559  1215 I AppsFilter: interaction: PackageSetting{fa61d97 com.sharad.dhun/10209} -> PackageSetting{e6233fd com.android.companiondevicemanager.auto_generated_characteristics_rro/10057} BLOCKED
+12-25 11:37:19.056   559  1215 I AppsFilter: interaction: PackageSetting{fa61d97 com.sharad.dhun/10209} -> PackageSetting{e5568f2 com.android.internal.systemui.navbar.gestural/10031} BLOCKED
+12-25 11:37:19.056   559  1215 I AppsFilter: interaction: PackageSetting{fa61d97 com.sharad.dhun/10209} -> PackageSetting{d839b43 com.google.android.apps.youtube.music/10156} BLOCKED
+12-25 11:37:19.056   559  1215 I AppsFilter: interaction: PackageSetting{fa61d97 com.sharad.dhun/10209} -> PackageSetting{329b5c0 com.android.bluetoothmidiservice/10116} BLOCKED
+12-25 11:37:19.056   559  1215 I AppsFilter: interaction: PackageSetting{fa61d97 com.sharad.dhun/10209} -> PackageSetting{a312f9 com.android.storagemanager.auto_generated_rro_product__/10022} BLOCKED
+12-25 11:37:19.056   559  1215 I AppsFilter: interaction: PackageSetting{fa61d97 com.sharad.dhun/10209} -> PackageSetting{2dd8a7 com.google.android.cellbroadcastreceiver/10195} BLOCKED
+12-25 11:37:19.056   559  1215 I AppsFilter: interaction: PackageSetting{fa61d97 com.sharad.dhun/10209} -> PackageSetting{acd223e com.android.phone.auto_generated_rro_product__/10008} BLOCKED
+12-25 11:37:19.056   559  1215 I AppsFilter: interaction: PackageSetting{fa61d97 com.sharad.dhun/10209} -> PackageSetting{3baa89f com.android.systemui.emulation.pixel_9_pro_fold/10026} BLOCKED
+12-25 11:37:19.056   559  1215 I AppsFilter: interaction: PackageSetting{fa61d97 com.sharad.dhun/10209} -> PackageSetting{fd46dec android.auto_generated_rro_product__/10000} BLOCKED
+12-25 11:37:19.056   559  1215 I AppsFilter: interaction: PackageSetting{fa61d97 com.sharad.dhun/10209} -> PackageSetting{778e5b5 com.google.android.inputmethod.latin/10152} BLOCKED
+12-25 11:37:19.056   559  1215 I AppsFilter: interaction: PackageSetting{fa61d97 com.sharad.dhun/10209} -> PackageSetting{375244a android.auto_generated_rro_vendor__/10089} BLOCKED
+12-25 11:37:19.056   559  1215 I AppsFilter: interaction: PackageSetting{fa61d97 com.sharad.dhun/10209} -> PackageSetting{52b2fbb com.google.android.apps.restore/10138} BLOCKED
+12-25 11:37:19.058  3961  3961 I AndroidJUnitRunner: newApplication com.sharad.dhun.App
+12-25 11:37:19.149  3961  3976 I TestRequestBuilder: Scanning classpath to find tests in paths [/data/app/~~bru4i0iLxieQvJcujcLR9A==/com.sharad.dhun.test-M86OfHDDBBjyFLqbwu3WEA==/base.apk]
+12-25 11:37:19.150  3961  3976 W com.sharad.dhun: Opening an oat file without a class loader. Are you using the deprecated DexFile APIs?
+12-25 11:37:19.244  3961  3976 I TestRunner: started: onlineLookupsWork(com.sharad.dhun.DeviceTest)
+12-25 11:37:19.686  2255  2255 I ExoPlayerImpl: Init 8ae1206 [AndroidXMedia3/1.3.0] [emu64xa, sdk_gphone64_x86_64, Google, 35]
+12-25 11:37:19.693  2255  2255 I ExoPlayerImpl: Init 23fb0c7 [AndroidXMedia3/1.3.0] [emu64xa, sdk_gphone64_x86_64, Google, 35]
+12-25 11:37:20.907   559   615 I AppsFilter: interaction: PackageSetting{fa61d97 com.sharad.dhun/10209} -> PackageSetting{a22ff8c com.google.android.as/10136} BLOCKED
+12-25 11:37:20.907   559   615 I AppsFilter: interaction: PackageSetting{9b0b2a8 com.sharad.dhun.test/10210} -> PackageSetting{a22ff8c com.google.android.as/10136} BLOCKED
+12-25 11:37:24.941  3961  4055 D ProfileInstaller: Installing profile for com.sharad.dhun
+12-25 11:37:25.355  3961  3976 I TestRunner: finished: onlineLookupsWork(com.sharad.dhun.DeviceTest)
+12-25 11:37:25.362  3961  3976 I TestRunner: started: recognisesALowQualityFile(com.sharad.dhun.DeviceTest)
+12-25 11:37:28.839  3961  3966 I com.sharad.dhun: Background concurrent mark compact GC freed 6690KB AllocSpace bytes, 48(13MB) LOS objects, 49% free, 8494KB/16MB, paused 45us,6.931ms total 97.653ms
+12-25 11:37:29.454  3961  3976 I TestRunner: finished: recognisesALowQualityFile(com.sharad.dhun.DeviceTest)
+12-25 11:37:29.461  3961  3976 I TestRunner: started: badFileIsLeftAlone(com.sharad.dhun.DeviceTest)
+12-25 11:37:29.492  3961  3981 D nativeloader: Load /data/app/~~-BTMRAPBNkzaVKHYWHvNJg==/com.sharad.dhun-WRpaTEAQ6WjhcU93eiN2Fw==/base.apk!/lib/x86_64/libtaglib.so using ns clns-7 from class loader (caller=/data/app/~~-BTMRAPBNkzaVKHYWHvNJg==/com.sharad.dhun-WRpaTEAQ6WjhcU93eiN2Fw==/base.apk!classes4.dex): ok
+12-25 11:37:29.494  3961  3976 I TestRunner: finished: badFileIsLeftAlone(com.sharad.dhun.DeviceTest)
+12-25 11:37:29.496  3961  3976 I TestRunner: started: seedHistory(com.sharad.dhun.DeviceTest)
+12-25 11:37:29.885  3961  3976 I TestRunner: finished: seedHistory(com.sharad.dhun.DeviceTest)
+12-25 11:37:29.886  3961  3976 I TestRunner: started: savesDetailsAndCoverInEveryFormat(com.sharad.dhun.DeviceTest)
+12-25 11:37:31.240  3961  3976 I TestRunner: finished: savesDetailsAndCoverInEveryFormat(com.sharad.dhun.DeviceTest)
+12-25 11:37:31.241  3961  3976 I TestRunner: started: unfinishedSaveIsCompletedAtNextStart(com.sharad.dhun.DeviceTest)
+12-25 11:37:31.266  3961  3976 I TestRunner: finished: unfinishedSaveIsCompletedAtNextStart(com.sharad.dhun.DeviceTest)
+12-25 11:37:31.278   559   650 I ActivityManager: Force stopping com.sharad.dhun appid=10209 user=0: finished inst
+12-25 11:37:31.280  3949  3949 I AndroidRuntime: VM exiting with result code 0.
+12-25 11:37:31.283   559   650 I ActivityManager: Killing 3961:com.sharad.dhun/u0a209 (adj 0): stop com.sharad.dhun due to finished inst
+12-25 11:37:31.315   559  1981 V ActivityManager: Got obituary of 3961:com.sharad.dhun
+12-25 11:37:31.954   559  1553 V SplashScreenExceptionList: SplashScreen checking exception for package com.sharad.dhun (target sdk:35) -> false
+12-25 11:37:31.957   559  1553 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=com.sharad.dhun/.MainActivity} with LAUNCH_SINGLE_TASK from uid 2000 (BAL_ALLOW_PERMISSION) result code=0
+12-25 11:37:31.959   921   990 V WindowManagerShell: Transition requested (#14): android.os.BinderProxy@ae5da50 TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=8 displayId=0 isRunning=true baseIntent=Intent { flg=0x10000000 cmp=com.sharad.dhun/.MainActivity } baseActivity=ComponentInfo{com.sharad.dhun/com.sharad.dhun.MainActivity} topActivity=ComponentInfo{com.sharad.dhun/com.sharad.dhun.MainActivity} origActivity=null realActivity=ComponentInfo{com.sharad.dhun/com.sharad.dhun.MainActivity} numActivities=1 lastActiveTime=117637 supportsMultiWindow=true resizeMode=2 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{android.window.IWindowContainerToken$Stub$Proxy@6428449} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=Rect(0, 136 - 0, 0) topActivityInfo=ActivityInfo{816c14e com.sharad.dhun.MainActivity} launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=false isVisible=false isVisibleRequested=false isSleeping=false locusId=null displayAreaFeatureId=1 isTopActivityTransparent=false appCompatTaskInfo=AppCompatTaskInfo { topActivityInSizeCompat=false topActivityEligibleForLetterboxEducation= falseisLetterboxEducationEnabled= true isLetterboxDoubleTapEnabled= false topActivityEligibleForUserAspectRatioButton= false topActivityBoundsLetterboxed= false isFromLetterboxDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=1080 topActivityLetterboxHeight=2400 isUserFullscreenOverrideEnabled=false isSystemFullscreenOverrideEnabled=false cameraCompatTaskInfo=CameraCompatTaskInfo { cameraCompatControlState=hidden freeformCameraCompatMode=inactive}}}, pipTask = null, remoteTransition = null, displayChange = null, flags = 0, debugId = 14 }
+12-25 11:37:31.982  1234  1234 I TopTaskTracker: onTaskMovedToFront: (moved taskInfo to front) taskId=8, baseIntent=Intent { flg=0x10000000 cmp=com.sharad.dhun/.MainActivity }
+12-25 11:37:31.983   559   592 I ActivityManager: Start proc 4150:com.sharad.dhun/u0a209 for next-top-activity {com.sharad.dhun/com.sharad.dhun.MainActivity}
+12-25 11:37:31.984  4150  4150 I com.sharad.dhun: Late-enabling -Xcheck:jni
+12-25 11:37:32.006  4150  4150 I com.sharad.dhun: Using CollectorTypeCMC GC.
+12-25 11:37:32.007  4150  4150 W com.sharad.dhun: Unexpected CPU variant for x86: x86_64.
+12-25 11:37:32.007  4150  4150 W com.sharad.dhun: Known variants: atom, sandybridge, silvermont, goldmont, goldmont-plus, goldmont-without-sha-xsaves, tremont, kabylake, default
+12-25 11:37:32.018   559  1642 D CoreBackPreview: Window{c83a80e u0 Splash Screen com.sharad.dhun}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@dd0703c, mPriority=0, mIsAnimationCallback=false}
+12-25 11:37:32.240  4150  4150 W ziparchive: Unable to open '/data/app/~~-BTMRAPBNkzaVKHYWHvNJg==/com.sharad.dhun-WRpaTEAQ6WjhcU93eiN2Fw==/base.dm': No such file or directory
+12-25 11:37:32.245  4150  4150 W ziparchive: Unable to open '/data/app/~~-BTMRAPBNkzaVKHYWHvNJg==/com.sharad.dhun-WRpaTEAQ6WjhcU93eiN2Fw==/base.dm': No such file or directory
+12-25 11:37:32.327   559   581 V WindowManager: Sent Transition (#14) createdAt=12-25 11:37:31.950 via request=TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=8 displayId=0 isRunning=true baseIntent=Intent { flg=0x10000000 cmp=com.sharad.dhun/.MainActivity } baseActivity=ComponentInfo{com.sharad.dhun/com.sharad.dhun.MainActivity} topActivity=ComponentInfo{com.sharad.dhun/com.sharad.dhun.MainActivity} origActivity=null realActivity=ComponentInfo{com.sharad.dhun/com.sharad.dhun.MainActivity} numActivities=1 lastActiveTime=117637 supportsMultiWindow=true resizeMode=2 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{RemoteToken{f2e606c Task{a67c836 #8 type=standard A=10209:com.sharad.dhun}}} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=Rect(0, 136 - 0, 0) topActivityInfo=ActivityInfo{7a82635 com.sharad.dhun.MainActivity} launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=false isVisible=false isVisibleRequested=false isSleeping=false locusId=null displayAreaFeatureId=1 isTopActivityTransparent=false appCompatTaskInfo=AppCompatTaskInfo { topActivityInSizeCompat=false topActivityEligibleForLetterboxEducation= falseisLetterboxEducationEnabled= true isLetterboxDoubleTapEnabled= false topActivityEligibleForUserAspectRatioButton= false topActivityBoundsLetterboxed= false isFromLetterboxDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=1080 topActivityLetterboxHeight=2400 isUserFullscreenOverrideEnabled=false isSystemFullscreenOverrideEnabled=false cameraCompatTaskInfo=CameraCompatTaskInfo { cameraCompatControlState=hidden freeformCameraCompatMode=inactive}}}, pipTask = null, remoteTransition = null, displayChange = null, flags = 0, debugId = 14 }
+12-25 11:37:32.327   559   581 V WindowManager:         {WCT{RemoteToken{f2e606c Task{a67c836 #8 type=standard A=10209:com.sharad.dhun}}} m=OPEN f=NONE leash=Surface(name=Task=8)/@0xf918040 sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) d=0 taskParent=-1},
+12-25 11:37:33.000  4150  4150 D nativeloader: Configuring clns-7 for other apk /data/app/~~-BTMRAPBNkzaVKHYWHvNJg==/com.sharad.dhun-WRpaTEAQ6WjhcU93eiN2Fw==/base.apk. target_sdk_version=35, uses_libraries=, library_path=/data/app/~~-BTMRAPBNkzaVKHYWHvNJg==/com.sharad.dhun-WRpaTEAQ6WjhcU93eiN2Fw==/lib/x86_64:/data/app/~~-BTMRAPBNkzaVKHYWHvNJg==/com.sharad.dhun-WRpaTEAQ6WjhcU93eiN2Fw==/base.apk!/lib/x86_64, permitted_path=/data:/mnt/expand:/data/user/0/com.sharad.dhun
+12-25 11:37:33.446  4150  4150 W com.sharad.dhun: Method boolean androidx.compose.runtime.snapshots.SnapshotStateList.conditionalUpdate(boolean, kotlin.jvm.functions.Function1) failed lock verification and will run slower.
+12-25 11:37:33.446  4150  4150 W com.sharad.dhun: Common causes for lock verification issues are non-optimized dex code
+12-25 11:37:33.446  4150  4150 W com.sharad.dhun: and incorrect proguard optimizations.
+12-25 11:37:33.446  4150  4150 W com.sharad.dhun: Method boolean androidx.compose.runtime.snapshots.SnapshotStateList.conditionalUpdate$default(androidx.compose.runtime.snapshots.SnapshotStateList, boolean, kotlin.jvm.functions.Function1, int, java.lang.Object) failed lock verification and will run slower.
+12-25 11:37:33.446  4150  4150 W com.sharad.dhun: Method java.lang.Object androidx.compose.runtime.snapshots.SnapshotStateList.mutate(kotlin.jvm.functions.Function1) failed lock verification and will run slower.
+12-25 11:37:33.446  4150  4150 W com.sharad.dhun: Method void androidx.compose.runtime.snapshots.SnapshotStateList.update(boolean, kotlin.jvm.functions.Function1) failed lock verification and will run slower.
+12-25 11:37:33.446  4150  4150 W com.sharad.dhun: Method void androidx.compose.runtime.snapshots.SnapshotStateList.update$default(androidx.compose.runtime.snapshots.SnapshotStateList, boolean, kotlin.jvm.functions.Function1, int, java.lang.Object) failed lock verification and will run slower.
+12-25 11:37:33.451  4150  4150 W com.sharad.dhun: Method java.lang.Object androidx.compose.runtime.snapshots.SnapshotStateMap.mutate(kotlin.jvm.functions.Function1) failed lock verification and will run slower.
+12-25 11:37:33.451  4150  4150 W com.sharad.dhun: Method void androidx.compose.runtime.snapshots.SnapshotStateMap.update(kotlin.jvm.functions.Function1) failed lock verification and will run slower.
+12-25 11:37:33.451  4150  4150 W com.sharad.dhun: Method boolean androidx.compose.runtime.snapshots.SnapshotStateMap.removeIf$runtime_release(kotlin.jvm.functions.Function1) failed lock verification and will run slower.
+12-25 11:37:33.569  4150  4150 I ExoPlayerImpl: Init c08181c [AndroidXMedia3/1.5.1] [emu64xa, sdk_gphone64_x86_64, Google, 35]
+12-25 11:37:33.622  4150  4150 W com.sharad.dhun: Accessing hidden method Landroid/media/AudioTrack;->getLatency()I (unsupported, reflection, allowed)
+12-25 11:37:33.699  4150  4150 I MediaSessionImpl: Init 119a652 [AndroidXMedia3/1.5.1] [emu64xa, sdk_gphone64_x86_64, Google, 35]
+12-25 11:37:33.708  4150  4150 W MediaSessionCompat: Couldn't find a unique registered media button receiver in the given context.
+12-25 11:37:33.710   559  1469 I MediaSessionStack: addSession to bottom of stack | record: com.sharad.dhun/androidx.media3.session.id./7 (userId=0)
+12-25 11:37:33.726   559  1469 D MediaSessionService: onSessionPlaybackStateChanged: record=com.sharad.dhun/androidx.media3.session.id./7 (userId=0) playbackState=PlaybackState {state=NONE(0), position=0, buffered position=0, speed=0.0, updated=119406, actions=7339655, custom actions=[], active item id=0, error=null}
+12-25 11:37:33.726   559  1469 D MediaSessionService: onSessionActiveStateChanged: record=com.sharad.dhun/androidx.media3.session.id./7 (userId=0) playbackState=PlaybackState {state=NONE(0), position=0, buffered position=0, speed=0.0, updated=119406, actions=7339655, custom actions=[], active item id=0, error=null}
+12-25 11:37:33.728   559  1469 D MediaSessionService: onSessionPlaybackStateChanged: record=com.sharad.dhun/androidx.media3.session.id./7 (userId=0) playbackState=PlaybackState {state=NONE(0), position=0, buffered position=0, speed=0.0, updated=119408, actions=7339655, custom actions=[], active item id=0, error=null}
+12-25 11:37:33.736  1066  1066 I MediaPlayerList: Adding wrapped media player: com.sharad.dhun at key: 2
+12-25 11:37:33.737  1066  1066 I MediaPlayerList: Adding wrapped media player: com.sharad.dhun at key: 2
+12-25 11:37:34.173   559  1469 D CoreBackPreview: Window{d31f5ef u0 com.sharad.dhun/com.sharad.dhun.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@9cab9b5, mPriority=0, mIsAnimationCallback=false}
+12-25 11:37:34.309  4150  4154 I com.sharad.dhun: Compiler allocated 5174KB to compile void android.view.ViewRootImpl.performTraversals()
+12-25 11:37:35.196   559   581 W ziparchive: Unable to open '/data/app/~~-BTMRAPBNkzaVKHYWHvNJg==/com.sharad.dhun-WRpaTEAQ6WjhcU93eiN2Fw==/base.dm': No such file or directory
+12-25 11:37:35.199   559   581 I ActivityTaskManager: Displayed com.sharad.dhun/.MainActivity for user 0: +3s252ms
+12-25 11:37:35.254   559  1978 D CoreBackPreview: Window{c83a80e u0 Splash Screen com.sharad.dhun EXITING}: Setting back callback null
+12-25 11:37:35.254   559  1995 W InputManager-JNI: Input channel object 'c83a80e Splash Screen com.sharad.dhun (client)' was disposed without first being removed with the input manager!
+12-25 11:37:35.456   559  1553 D MediaSessionService: onSessionPlaybackStateChanged: record=com.sharad.dhun/androidx.media3.session.id./7 (userId=0) playbackState=PlaybackState {state=NONE(0), position=0, buffered position=0, speed=0.0, updated=121114, actions=7339655, custom actions=[], active item id=0, error=null}
+12-25 11:37:35.508   559   691 I ImeTracker: com.sharad.dhun:691f838f: onRequestHide at ORIGIN_SERVER reason HIDE_UNSPECIFIED_WINDOW fromUser false
+12-25 11:37:35.508   559   691 I ImeTracker: com.sharad.dhun:691f838f: onCancelled at PHASE_SERVER_SHOULD_HIDE
+12-25 11:37:35.516  1426  1426 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1986 onStartInput(EditorInfo{EditorInfo{packageName=com.sharad.dhun, inputType=0, inputTypeString=NULL, enableLearning=false, autoCorrection=false, autoComplete=false, imeOptions=0, privateImeOptions=null, actionName=UNSPECIFIED, actionLabel=null, initialSelStart=-1, initialSelEnd=-1, initialCapsMode=0, label=null, fieldId=0, fieldName=null, extras=null, hintText=null, hintLocales=[]}}, false)
+12-25 11:37:35.798   559  1995 W PackageConfigPersister: App-specific configuration not found for packageName: com.sharad.dhun and userId: 0
+12-25 11:37:37.825  4150  4225 D nativeloader: Load /data/app/~~-BTMRAPBNkzaVKHYWHvNJg==/com.sharad.dhun-WRpaTEAQ6WjhcU93eiN2Fw==/base.apk!/lib/x86_64/libtaglib.so using ns clns-7 from class loader (caller=/data/app/~~-BTMRAPBNkzaVKHYWHvNJg==/com.sharad.dhun-WRpaTEAQ6WjhcU93eiN2Fw==/base.apk!classes4.dex): ok
+12-25 11:37:38.733  1343  1358 W gle.android.gms: ApkAssets: Deleting an ApkAssets object '<empty> and /data/app/~~-BTMRAPBNkzaVKHYWHvNJg==/com.sharad.dhun-WRpaTEAQ6WjhcU93eiN2Fw==/base.apk' with 1 weak references
+12-25 11:37:39.028  4150  4236 D ProfileInstaller: Installing profile for com.sharad.dhun
+12-25 11:37:41.385  1343  1358 W gle.android.gms: ApkAssets: Deleting an ApkAssets object '<empty> and /data/app/~~-BTMRAPBNkzaVKHYWHvNJg==/com.sharad.dhun-WRpaTEAQ6WjhcU93eiN2Fw==/base.apk' with 1 weak references
+12-25 11:37:43.320  4300  4300 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-25 11:37:43.324  4300  4300 I AndroidRuntime: Using default boot image
+12-25 11:37:43.324  4300  4300 I AndroidRuntime: Leaving lock profiling enabled
+12-25 11:37:43.536  4300  4300 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-25 11:37:44.752  4300  4300 D AndroidRuntime: Shutting down VM
+12-25 11:37:45.676  4344  4344 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-25 11:37:45.680  4344  4344 I AndroidRuntime: Using default boot image
+12-25 11:37:45.680  4344  4344 I AndroidRuntime: Leaving lock profiling enabled
+12-25 11:37:45.757  4344  4344 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-25 11:37:46.792  4344  4344 D AndroidRuntime: Shutting down VM
+12-25 11:37:47.989  4366  4366 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-25 11:37:47.993  4366  4366 I AndroidRuntime: Using default boot image
+12-25 11:37:47.993  4366  4366 I AndroidRuntime: Leaving lock profiling enabled
+12-25 11:37:48.085  4366  4366 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-25 11:37:49.128  4366  4366 D AndroidRuntime: Shutting down VM
+12-25 11:37:50.094   559  1413 D MediaSessionService: onSessionPlaybackStateChanged: record=com.sharad.dhun/androidx.media3.session.id./7 (userId=0) playbackState=PlaybackState {state=NONE(0), position=0, buffered position=0, speed=0.0, updated=135774, actions=7339703, custom actions=[], active item id=0, error=null}
+12-25 11:37:50.100   559  1413 D MediaSessionService: onSessionPlaybackStateChanged: record=com.sharad.dhun/androidx.media3.session.id./7 (userId=0) playbackState=PlaybackState {state=NONE(0), position=0, buffered position=0, speed=0.0, updated=135780, actions=7339703, custom actions=[], active item id=0, error=null}
+12-25 11:37:50.117   559  1413 D MediaSessionService: onSessionPlaybackStateChanged: record=com.sharad.dhun/androidx.media3.session.id./7 (userId=0) playbackState=PlaybackState {state=PAUSED(2), position=0, buffered position=0, speed=0.0, updated=135797, actions=7339703, custom actions=[], active item id=0, error=null}
+12-25 11:37:50.125   559  1413 I MediaFocusControl: requestAudioFocus() from uid/pid 10209/4150 AA=USAGE_MEDIA/CONTENT_TYPE_MUSIC clientId=android.media.AudioManager@4ccc76fandroidx.media3.exoplayer.AudioFocusManager$AudioFocusListener@e10a905 callingPack=com.sharad.dhun req=1 flags=0x0 sdk=35
+12-25 11:37:50.140   559  1413 I MediaSessionStack: onPlaybackStateChanged - Pushing session to top | record: com.sharad.dhun/androidx.media3.session.id./7 (userId=0)
+12-25 11:37:50.140   559  1413 D MediaSessionService: onSessionPlaybackStateChanged: record=com.sharad.dhun/androidx.media3.session.id./7 (userId=0) playbackState=PlaybackState {state=BUFFERING(6), position=0, buffered position=0, speed=0.0, updated=135821, actions=7339703, custom actions=[], active item id=0, error=null}
+12-25 11:37:50.313   559   559 D MediaSessionService: Media button session is changed to com.sharad.dhun/androidx.media3.session.id./7 (userId=0)
+12-25 11:37:50.322  1066  1066 I MediaPlayerList: onMediaKeyEventSessionChanged: token=com.sharad.dhun
+12-25 11:37:50.379  1066  1066 I MediaPlayerList: onMediaKeyEventSessionChanged: token=com.sharad.dhun
+12-25 11:37:50.390   559   577 I MediaSessionService: tempAllowlistTargetPkgIfPossible callingPackage:com.google.android.bluetooth targetPackage:com.sharad.dhun reason:MediaSessionRecord:android.support.v4.media.session.command.GET_EXTRA_BINDER [WIU] [FGS]
+12-25 11:37:50.506   559   577 I ActivityManager: Background started FGS: Allowed [callingPackage: com.sharad.dhun; callingUid: 10209; uidState: TOP ; uidBFSL: [BFSL]; intent: Intent { cmp=com.sharad.dhun/.PlaybackService }; code:PROC_STATE_TOP; tempAllowListReason:<MediaSessionRecord:android.support.v4.media.session.command.GET_EXTRA_BINDER,reasonCode:MEDIA_SESSION_CALLBACK,duration:10000,callingUid:1000>; targetSdkVersion:35; callerTargetSdkVersion:35; startForegroundCount:0; bindFromPackage:null: isBindService:false]
+12-25 11:37:50.509   559   577 I ActivityManager: Background started FGS: Allowed [callingPackage: com.sharad.dhun; callingUid: 10209; uidState: TOP ; uidBFSL: [BFSL]; intent: Intent { act=androidx.media3.session.MediaSessionService cmp=com.sharad.dhun/.PlaybackService }; code:PROC_STATE_TOP; tempAllowListReason:<MediaSessionRecord:android.support.v4.media.session.command.GET_EXTRA_BINDER,reasonCode:MEDIA_SESSION_CALLBACK,duration:10000,callingUid:1000>; targetSdkVersion:35; callerTargetSdkVersion:35; startForegroundCount:0; bindFromPackage:null: isBindService:false]; startForegroundDelayMs:16994
+12-25 11:37:50.518  1066  1066 W AudioMediaPlayerWrapper: onQueueChanged(): com.sharad.dhun tried to update with no new data
+12-25 11:37:50.521  1066  1066 W AudioMediaPlayerWrapper: onQueueChanged(): com.sharad.dhun tried to update with no new data
+12-25 11:37:50.542   559  1413 D MediaSessionService: onSessionPlaybackStateChanged: record=com.sharad.dhun/androidx.media3.session.id./7 (userId=0) playbackState=PlaybackState {state=BUFFERING(6), position=0, buffered position=0, speed=0.0, updated=136223, actions=7340031, custom actions=[], active item id=0, error=null}
+12-25 11:37:50.545  1066  1066 W AudioMediaPlayerWrapper: onQueueChanged(): com.sharad.dhun tried to update with no new data
+12-25 11:37:50.568  1066  1066 W AudioMediaPlayerWrapper: onQueueChanged(): com.sharad.dhun tried to update with no new data
+12-25 11:37:50.576  1066  1066 W AudioMediaPlayerWrapper: onPlaybackStateChanged(): com.sharad.dhun tried to update with no new data
+12-25 11:37:50.577  1066  1066 W AudioMediaPlayerWrapper: onPlaybackStateChanged(): com.sharad.dhun tried to update with no new data
+12-25 11:37:50.579  1066  1066 W AudioMediaPlayerWrapper: onMetadataChanged(): com.sharad.dhun tried to update with no new data
+12-25 11:37:50.579  1066  1066 W AudioMediaPlayerWrapper: onMetadataChanged(): com.sharad.dhun tried to update with no new data
+12-25 11:37:50.595   559  1413 D MediaSessionService: onSessionPlaybackStateChanged: record=com.sharad.dhun/androidx.media3.session.id./7 (userId=0) playbackState=PlaybackState {state=PLAYING(3), position=84, buffered position=59533, speed=1.0, updated=136276, actions=7340031, custom actions=[], active item id=0, error=null}
+12-25 11:37:50.607   559  1834 D MediaSessionService: onSessionPlaybackStateChanged: record=com.sharad.dhun/androidx.media3.session.id./7 (userId=0) playbackState=PlaybackState {state=PLAYING(3), position=95, buffered position=59742, speed=1.0, updated=136280, actions=7340031, custom actions=[], active item id=0, error=null}
+12-25 11:37:50.622  1066  1066 W AudioMediaPlayerWrapper: onPlaybackStateChanged(): com.sharad.dhun tried to update with no new data
+12-25 11:37:50.622  1066  1066 W AudioMediaPlayerWrapper: onPlaybackStateChanged(): com.sharad.dhun tried to update with no new data
+12-25 11:37:50.727  1066  1066 W AudioMediaPlayerWrapper: onQueueChanged(): com.sharad.dhun tried to update with no new data
+12-25 11:37:50.730  1066  1066 W AudioMediaPlayerWrapper: onQueueChanged(): com.sharad.dhun tried to update with no new data
+12-25 11:37:50.733  1066  1066 W AudioMediaPlayerWrapper: onQueueChanged(): com.sharad.dhun tried to update with no new data
+12-25 11:37:50.735  1066  1066 W AudioMediaPlayerWrapper: onQueueChanged(): com.sharad.dhun tried to update with no new data
+12-25 11:37:50.764  1066  1072 W droid.bluetooth: ApkAssets: Deleting an ApkAssets object '<empty> and /data/app/~~-BTMRAPBNkzaVKHYWHvNJg==/com.sharad.dhun-WRpaTEAQ6WjhcU93eiN2Fw==/base.apk' with 1 weak references
+12-25 11:37:50.898   921   921 D MediaResumeListener: Checking for service component for com.sharad.dhun
+12-25 11:37:50.914   559  1992 I MR2ServiceImpl: registerManager | callerUid: 10181, callerPid: 921, callerPackage: com.android.systemui, targetPackageName: com.sharad.dhun, targetUserId: UserHandle{0}, hasMediaRoutingControl: false
+12-25 11:37:53.730   559   577 D MediaSessionService: onSessionPlaybackStateChanged: record=com.sharad.dhun/androidx.media3.session.id./7 (userId=0) playbackState=PlaybackState {state=PLAYING(3), position=3216, buffered position=74031, speed=1.0, updated=139410, actions=7340031, custom actions=[], active item id=0, error=null}
+12-25 11:37:54.387   559   577 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=com.sharad.dhun/.MainActivity (has extras)} with LAUNCH_SINGLE_TASK from uid 2000 (BAL_ALLOW_PERMISSION) result code=3
+12-25 11:37:54.395   921   990 D WindowManagerShell: onActivityRestartAttempt: ComponentInfo{com.sharad.dhun/com.sharad.dhun.MainActivity}
+12-25 11:37:54.427  4150  4154 I com.sharad.dhun: Compiler allocated 5265KB to compile void com.sharad.dhun.ScreensKt.LibraryScreen(com.sharad.dhun.Vm, androidx.compose.runtime.Composer, int)
+12-25 11:37:56.732   559  1992 D MediaSessionService: onSessionPlaybackStateChanged: record=com.sharad.dhun/androidx.media3.session.id./7 (userId=0) playbackState=PlaybackState {state=PLAYING(3), position=6215, buffered position=74031, speed=1.0, updated=142412, actions=7340031, custom actions=[], active item id=0, error=null}
+12-25 11:37:58.509  4422  4422 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-25 11:37:58.515  4422  4422 I AndroidRuntime: Using default boot image
+12-25 11:37:58.515  4422  4422 I AndroidRuntime: Leaving lock profiling enabled
+12-25 11:37:58.610  4422  4422 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-25 11:37:59.715  4422  4422 D AndroidRuntime: Shutting down VM
+12-25 11:37:59.736   559  1992 D MediaSessionService: onSessionPlaybackStateChanged: record=com.sharad.dhun/androidx.media3.session.id./7 (userId=0) playbackState=PlaybackState {state=PLAYING(3), position=9217, buffered position=74031, speed=1.0, updated=145414, actions=7340031, custom actions=[], active item id=0, error=null}
+12-25 11:38:01.492  4150  4155 I com.sharad.dhun: Background concurrent mark compact GC freed 1536KB AllocSpace bytes, 0(0B) LOS objects, 38% free, 38MB/62MB, paused 138us,6.138ms total 60.172ms
+12-25 11:38:02.748   559  1413 D MediaSessionService: onSessionPlaybackStateChanged: record=com.sharad.dhun/androidx.media3.session.id./7 (userId=0) playbackState=PlaybackState {state=PLAYING(3), position=12237, buffered position=74031, speed=1.0, updated=148428, actions=7340031, custom actions=[], active item id=0, error=null}
+12-25 11:38:02.779  1066  1072 W droid.bluetooth: ApkAssets: Deleting an ApkAssets object '<empty> and /data/app/~~-BTMRAPBNkzaVKHYWHvNJg==/com.sharad.dhun-WRpaTEAQ6WjhcU93eiN2Fw==/base.apk' with 1 weak references
+12-25 11:38:05.750   559  1834 D MediaSessionService: onSessionPlaybackStateChanged: record=com.sharad.dhun/androidx.media3.session.id./7 (userId=0) playbackState=PlaybackState {state=PLAYING(3), position=15240, buffered position=74031, speed=1.0, updated=151430, actions=7340031, custom actions=[], active item id=0, error=null}
+12-25 11:38:07.355  4150  4155 I com.sharad.dhun: Background concurrent mark compact GC freed 2592KB AllocSpace bytes, 1(13MB) LOS objects, 31% free, 52MB/76MB, paused 124us,2.112ms total 144.056ms
+12-25 11:38:08.752   559  1992 D MediaSessionService: onSessionPlaybackStateChanged: record=com.sharad.dhun/androidx.media3.session.id./7 (userId=0) playbackState=PlaybackState {state=PLAYING(3), position=18239, buffered position=74031, speed=1.0, updated=154431, actions=7340031, custom actions=[], active item id=0, error=null}
+12-25 11:38:11.754   559   576 D MediaSessionService: onSessionPlaybackStateChanged: record=com.sharad.dhun/androidx.media3.session.id./7 (userId=0) playbackState=PlaybackState {state=PLAYING(3), position=21247, buffered position=74031, speed=1.0, updated=157435, actions=7340031, custom actions=[], active item id=0, error=null}
+12-25 11:38:14.757   559   576 D MediaSessionService: onSessionPlaybackStateChanged: record=com.sharad.dhun/androidx.media3.session.id./7 (userId=0) playbackState=PlaybackState {state=PLAYING(3), position=24246, buffered position=74031, speed=1.0, updated=160437, actions=7340031, custom actions=[], active item id=0, error=null}
+12-25 11:38:14.782  1066  1072 W droid.bluetooth: ApkAssets: Deleting an ApkAssets object '<empty> and /data/app/~~-BTMRAPBNkzaVKHYWHvNJg==/com.sharad.dhun-WRpaTEAQ6WjhcU93eiN2Fw==/base.apk' with 1 weak references
+12-25 11:38:15.978  1066  1066 W AudioMediaPlayerWrapper: onQueueChanged(): com.sharad.dhun tried to update with no new data
+12-25 11:38:15.979  1066  1066 W AudioMediaPlayerWrapper: onQueueChanged(): com.sharad.dhun tried to update with no new data
+12-25 11:38:15.980  1066  1066 W AudioMediaPlayerWrapper: onQueueChanged(): com.sharad.dhun tried to update with no new data
+12-25 11:38:15.980  1066  1066 W AudioMediaPlayerWrapper: onQueueChanged(): com.sharad.dhun tried to update with no new data
+12-25 11:38:18.982   559  1992 D MediaSessionService: onSessionPlaybackStateChanged: record=com.sharad.dhun/androidx.media3.session.id./7 (userId=0) playbackState=PlaybackState {state=PLAYING(3), position=28473, buffered position=74031, speed=1.0, updated=164663, actions=7340031, custom actions=[], active item id=0, error=null}
+12-25 11:38:21.984   559   576 D MediaSessionService: onSessionPlaybackStateChanged: record=com.sharad.dhun/androidx.media3.session.id./7 (userId=0) playbackState=PlaybackState {state=PLAYING(3), position=31469, buffered position=74031, speed=1.0, updated=167665, actions=7340031, custom actions=[], active item id=0, error=null}
+12-25 11:38:24.985   559   576 D MediaSessionService: onSessionPlaybackStateChanged: record=com.sharad.dhun/androidx.media3.session.id./7 (userId=0) playbackState=PlaybackState {state=PLAYING(3), position=34470, buffered position=74031, speed=1.0, updated=170666, actions=7340031, custom actions=[], active item id=0, error=null}
+12-25 11:38:24.994  1066  1072 W droid.bluetooth: ApkAssets: Deleting an ApkAssets object '<empty> and /data/app/~~-BTMRAPBNkzaVKHYWHvNJg==/com.sharad.dhun-WRpaTEAQ6WjhcU93eiN2Fw==/base.apk' with 1 weak references
+12-25 11:38:27.987   559  1992 D MediaSessionService: onSessionPlaybackStateChanged: record=com.sharad.dhun/androidx.media3.session.id./7 (userId=0) playbackState=PlaybackState {state=PLAYING(3), position=37471, buffered position=74031, speed=1.0, updated=173667, actions=7340031, custom actions=[], active item id=0, error=null}
+12-25 11:38:30.658  4516  4516 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-25 11:38:30.662  4516  4516 I AndroidRuntime: Using default boot image
+12-25 11:38:30.662  4516  4516 I AndroidRuntime: Leaving lock profiling enabled
+12-25 11:38:30.769  4516  4516 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-25 11:38:30.988   559   576 D MediaSessionService: onSessionPlaybackStateChanged: record=com.sharad.dhun/androidx.media3.session.id./7 (userId=0) playbackState=PlaybackState {state=PLAYING(3), position=40478, buffered position=74031, speed=1.0, updated=176668, actions=7340031, custom actions=[], active item id=0, error=null}
+12-25 11:38:31.831  4516  4516 D AndroidRuntime: Shutting down VM
+12-25 11:38:32.941  4150  4155 W com.sharad.dhun: Suspending all threads took: 5.351ms
+12-25 11:38:33.029  4150  4155 I com.sharad.dhun: Background concurrent mark compact GC freed 8992KB AllocSpace bytes, 30(55MB) LOS objects, 38% free, 39MB/63MB, paused 5.657ms,4.610ms total 193.359ms
+12-25 11:38:33.990   559  1413 D MediaSessionService: onSessionPlaybackStateChanged: record=com.sharad.dhun/androidx.media3.session.id./7 (userId=0) playbackState=PlaybackState {state=PLAYING(3), position=43475, buffered position=74031, speed=1.0, updated=179670, actions=7340031, custom actions=[], active item id=0, error=null}
+12-25 11:38:35.189  4563  4563 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-25 11:38:35.192  4563  4563 I AndroidRuntime: Using default boot image
+12-25 11:38:35.192  4563  4563 I AndroidRuntime: Leaving lock profiling enabled
+12-25 11:38:35.294  4563  4563 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-25 11:38:36.429  4563  4563 D AndroidRuntime: Shutting down VM
+12-25 11:38:36.636  4150  4155 I com.sharad.dhun: Background concurrent mark compact GC freed 1092KB AllocSpace bytes, 20(52MB) LOS objects, 38% free, 38MB/62MB, paused 495us,6.659ms total 97.803ms
+12-25 11:38:36.992   559  1834 D MediaSessionService: onSessionPlaybackStateChanged: record=com.sharad.dhun/androidx.media3.session.id./7 (userId=0) playbackState=PlaybackState {state=PLAYING(3), position=46483, buffered position=74031, speed=1.0, updated=182672, actions=7340031, custom actions=[], active item id=0, error=null}
+12-25 11:38:37.389  4587  4587 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-25 11:38:37.393  4587  4587 I AndroidRuntime: Using default boot image
+12-25 11:38:37.393  4587  4587 I AndroidRuntime: Leaving lock profiling enabled
+12-25 11:38:37.489  4587  4587 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-25 11:38:38.588  4587  4587 D AndroidRuntime: Shutting down VM
+12-25 11:38:39.996   559   576 D MediaSessionService: onSessionPlaybackStateChanged: record=com.sharad.dhun/androidx.media3.session.id./7 (userId=0) playbackState=PlaybackState {state=PLAYING(3), position=49474, buffered position=74031, speed=1.0, updated=185674, actions=7340031, custom actions=[], active item id=0, error=null}
+12-25 11:38:42.571  4644  4644 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-25 11:38:42.574  4644  4644 I AndroidRuntime: Using default boot image
+12-25 11:38:42.574  4644  4644 I AndroidRuntime: Leaving lock profiling enabled
+12-25 11:38:42.697  4644  4644 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-25 11:38:42.997   559  1980 D MediaSessionService: onSessionPlaybackStateChanged: record=com.sharad.dhun/androidx.media3.session.id./7 (userId=0) playbackState=PlaybackState {state=PLAYING(3), position=52485, buffered position=74031, speed=1.0, updated=188677, actions=7340031, custom actions=[], active item id=0, error=null}
+12-25 11:38:43.776  4644  4644 D AndroidRuntime: Shutting down VM
+12-25 11:38:43.940  4150  4155 I com.sharad.dhun: Background concurrent mark compact GC freed 1464KB AllocSpace bytes, 10(27MB) LOS objects, 25% free, 68MB/92MB, paused 165us,3.708ms total 108.896ms
+12-25 11:38:44.771  4666  4666 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-25 11:38:44.775  4666  4666 I AndroidRuntime: Using default boot image
+12-25 11:38:44.775  4666  4666 I AndroidRuntime: Leaving lock profiling enabled
+12-25 11:38:44.857  4666  4666 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-25 11:38:45.998   559   713 D MediaSessionService: onSessionPlaybackStateChanged: record=com.sharad.dhun/androidx.media3.session.id./7 (userId=0) playbackState=PlaybackState {state=PLAYING(3), position=55490, buffered position=74031, speed=1.0, updated=191679, actions=7340031, custom actions=[], active item id=0, error=null}
+12-25 11:38:46.037  4666  4666 D AndroidRuntime: Shutting down VM
+12-25 11:38:46.355  4150  4155 W com.sharad.dhun: Suspending all threads took: 5.084ms
+12-25 11:38:46.386  4150  4155 I com.sharad.dhun: Background concurrent mark compact GC freed 1248KB AllocSpace bytes, 21(58MB) LOS objects, 38% free, 38MB/62MB, paused 5.354ms,3.645ms total 57.417ms
+12-25 11:38:49.000   559  1413 D MediaSessionService: onSessionPlaybackStateChanged: record=com.sharad.dhun/androidx.media3.session.id./7 (userId=0) playbackState=PlaybackState {state=PLAYING(3), position=58484, buffered position=74031, speed=1.0, updated=194680, actions=7340031, custom actions=[], active item id=0, error=null}
+12-25 11:38:50.027  4696  4696 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-25 11:38:50.032  4696  4696 I AndroidRuntime: Using default boot image
+12-25 11:38:50.032  4696  4696 I AndroidRuntime: Leaving lock profiling enabled
+12-25 11:38:50.137  4696  4696 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-25 11:38:51.312  4696  4696 D AndroidRuntime: Shutting down VM
+12-25 11:38:52.007   559  1995 D MediaSessionService: onSessionPlaybackStateChanged: record=com.sharad.dhun/androidx.media3.session.id./7 (userId=0) playbackState=PlaybackState {state=PLAYING(3), position=61498, buffered position=74031, speed=1.0, updated=197687, actions=7340031, custom actions=[], active item id=0, error=null}
+12-25 11:38:52.027  1066  1072 W droid.bluetooth: ApkAssets: Deleting an ApkAssets object '<empty> and /data/app/~~-BTMRAPBNkzaVKHYWHvNJg==/com.sharad.dhun-WRpaTEAQ6WjhcU93eiN2Fw==/base.apk' with 1 weak references
+12-25 11:38:52.283  4714  4714 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-25 11:38:52.287  4714  4714 I AndroidRuntime: Using default boot image
+12-25 11:38:52.287  4714  4714 I AndroidRuntime: Leaving lock profiling enabled
+12-25 11:38:52.399  4714  4714 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-25 11:38:53.607  4714  4714 D AndroidRuntime: Shutting down VM
+12-25 11:38:55.008   559  1995 D MediaSessionService: onSessionPlaybackStateChanged: record=com.sharad.dhun/androidx.media3.session.id./7 (userId=0) playbackState=PlaybackState {state=PLAYING(3), position=64498, buffered position=74031, speed=1.0, updated=200688, actions=7340031, custom actions=[], active item id=0, error=null}
+12-25 11:38:57.557  4748  4748 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-25 11:38:57.562  4748  4748 I AndroidRuntime: Using default boot image
+12-25 11:38:57.563  4748  4748 I AndroidRuntime: Leaving lock profiling enabled
+12-25 11:38:57.644  4748  4748 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-25 11:38:58.010   559  1995 D MediaSessionService: onSessionPlaybackStateChanged: record=com.sharad.dhun/androidx.media3.session.id./7 (userId=0) playbackState=PlaybackState {state=PLAYING(3), position=67494, buffered position=74031, speed=1.0, updated=203690, actions=7340031, custom actions=[], active item id=0, error=null}
+12-25 11:38:58.730  4748  4748 D AndroidRuntime: Shutting down VM
+12-25 11:38:59.684  4767  4767 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-25 11:38:59.688  4767  4767 I AndroidRuntime: Using default boot image
+12-25 11:38:59.688  4767  4767 I AndroidRuntime: Leaving lock profiling enabled
+12-25 11:38:59.778  4767  4767 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-25 11:39:00.944  4767  4767 D AndroidRuntime: Shutting down VM
+12-25 11:39:01.012   559  1413 D MediaSessionService: onSessionPlaybackStateChanged: record=com.sharad.dhun/androidx.media3.session.id./7 (userId=0) playbackState=PlaybackState {state=PLAYING(3), position=70501, buffered position=74031, speed=1.0, updated=206691, actions=7340031, custom actions=[], active item id=0, error=null}
+12-25 11:39:03.180  4150  4155 I com.sharad.dhun: Background concurrent mark compact GC freed 2104KB AllocSpace bytes, 3(43MB) LOS objects, 31% free, 51MB/75MB, paused 209us,2.752ms total 109.559ms
+12-25 11:39:03.913  4150  4155 I com.sharad.dhun: Background concurrent mark compact GC freed 648KB AllocSpace bytes, 20(40MB) LOS objects, 37% free, 39MB/63MB, paused 150us,2.768ms total 106.539ms
+12-25 11:39:04.013   559   576 D MediaSessionService: onSessionPlaybackStateChanged: record=com.sharad.dhun/androidx.media3.session.id./7 (userId=0) playbackState=PlaybackState {state=PLAYING(3), position=73503, buffered position=74031, speed=1.0, updated=209693, actions=7340031, custom actions=[], active item id=0, error=null}
+12-25 11:39:04.062  1066  1072 W droid.bluetooth: ApkAssets: Deleting an ApkAssets object '<empty> and /data/app/~~-BTMRAPBNkzaVKHYWHvNJg==/com.sharad.dhun-WRpaTEAQ6WjhcU93eiN2Fw==/base.apk' with 1 weak references
+12-25 11:39:04.525   559   576 D MediaSessionService: onSessionPlaybackStateChanged: record=com.sharad.dhun/androidx.media3.session.id./7 (userId=0) playbackState=PlaybackState {state=PLAYING(3), position=17, buffered position=95033, speed=1.0, updated=210205, actions=7340031, custom actions=[], active item id=1, error=null}
+12-25 11:39:04.529   559  1413 D MediaSessionService: onSessionPlaybackStateChanged: record=com.sharad.dhun/androidx.media3.session.id./7 (userId=0) playbackState=PlaybackState {state=PLAYING(3), position=17, buffered position=95033, speed=1.0, updated=210209, actions=7340031, custom actions=[], active item id=1, error=null}
+12-25 11:39:04.532   559  1413 D MediaSessionService: onSessionPlaybackStateChanged: record=com.sharad.dhun/androidx.media3.session.id./7 (userId=0) playbackState=PlaybackState {state=PLAYING(3), position=17, buffered position=95033, speed=1.0, updated=210211, actions=7340031, custom actions=[], active item id=1, error=null}
+12-25 11:39:04.569  1066  1066 W AudioMediaPlayerWrapper: onMetadataChanged(): com.sharad.dhun tried to update with no new data
+12-25 11:39:04.571  1066  1066 W AudioMediaPlayerWrapper: onPlaybackStateChanged(): com.sharad.dhun tried to update with no new data
+12-25 11:39:04.571  1066  1066 W AudioMediaPlayerWrapper: onMetadataChanged(): com.sharad.dhun tried to update with no new data
+12-25 11:39:04.572  1066  1066 W AudioMediaPlayerWrapper: onPlaybackStateChanged(): com.sharad.dhun tried to update with no new data
+12-25 11:39:04.572  1066  1066 W AudioMediaPlayerWrapper: onPlaybackStateChanged(): com.sharad.dhun tried to update with no new data
+12-25 11:39:04.572  1066  1066 W AudioMediaPlayerWrapper: onPlaybackStateChanged(): com.sharad.dhun tried to update with no new data
+12-25 11:39:04.912  4804  4804 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-25 11:39:04.917  4804  4804 I AndroidRuntime: Using default boot image
+12-25 11:39:04.917  4804  4804 I AndroidRuntime: Leaving lock profiling enabled
+12-25 11:39:05.048  4804  4804 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-25 11:39:06.184  4804  4804 D AndroidRuntime: Shutting down VM
+12-25 11:39:07.015   559  1552 D MediaSessionService: onSessionPlaybackStateChanged: record=com.sharad.dhun/androidx.media3.session.id./7 (userId=0) playbackState=PlaybackState {state=PLAYING(3), position=2504, buffered position=95033, speed=1.0, updated=212696, actions=7340031, custom actions=[], active item id=1, error=null}
+12-25 11:39:07.058  1066  1072 W droid.bluetooth: ApkAssets: Deleting an ApkAssets object '<empty> and /data/app/~~-BTMRAPBNkzaVKHYWHvNJg==/com.sharad.dhun-WRpaTEAQ6WjhcU93eiN2Fw==/base.apk' with 1 weak references
+12-25 11:39:07.174  4823  4823 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-25 11:39:07.186  4823  4823 I AndroidRuntime: Using default boot image
+12-25 11:39:07.186  4823  4823 I AndroidRuntime: Leaving lock profiling enabled
+12-25 11:39:07.296  4823  4823 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-25 11:39:07.319  4150  4155 I com.sharad.dhun: Background concurrent mark compact GC freed 4388KB AllocSpace bytes, 7(13MB) LOS objects, 30% free, 53MB/77MB, paused 1.358ms,3.381ms total 152.972ms
+12-25 11:39:08.360  4823  4823 D AndroidRuntime: Shutting down VM
+12-25 11:39:10.017   559  1552 D MediaSessionService: onSessionPlaybackStateChanged: record=com.sharad.dhun/androidx.media3.session.id./7 (userId=0) playbackState=PlaybackState {state=PLAYING(3), position=5508, buffered position=95033, speed=1.0, updated=215697, actions=7340031, custom actions=[], active item id=1, error=null}
+12-25 11:39:13.020   559  1413 D MediaSessionService: onSessionPlaybackStateChanged: record=com.sharad.dhun/androidx.media3.session.id./7 (userId=0) playbackState=PlaybackState {state=PLAYING(3), position=8506, buffered position=95033, speed=1.0, updated=218699, actions=7340031, custom actions=[], active item id=1, error=null}
+12-25 11:39:16.022   559  1413 D MediaSessionService: onSessionPlaybackStateChanged: record=com.sharad.dhun/androidx.media3.session.id./7 (userId=0) playbackState=PlaybackState {state=PLAYING(3), position=11504, buffered position=95033, speed=1.0, updated=221702, actions=7340031, custom actions=[], active item id=1, error=null}
+12-25 11:39:16.822   559  1552 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=com.sharad.dhun/.MainActivity (has extras)} with LAUNCH_SINGLE_TASK from uid 2000 (BAL_ALLOW_PERMISSION) result code=3
+12-25 11:39:16.825   921   990 D WindowManagerShell: onActivityRestartAttempt: ComponentInfo{com.sharad.dhun/com.sharad.dhun.MainActivity}
+12-25 11:39:16.877  1412  1420 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /data/app/~~-BTMRAPBNkzaVKHYWHvNJg==/com.sharad.dhun-WRpaTEAQ6WjhcU93eiN2Fw==/base.apk' with 1 weak references
+12-25 11:39:17.059  4150  4889 W com.sharad.dhun: Long monitor contention with owner DefaultDispatcher-worker-4 (4231) at java.lang.Object libcore.content.type.MimeMap$MemoizingSupplier.get()(MimeMap.java:475) waiters=7 in java.lang.Object libcore.content.type.MimeMap$MemoizingSupplier.get() for 112ms
+12-25 11:39:19.024   559   576 D MediaSessionService: onSessionPlaybackStateChanged: record=com.sharad.dhun/androidx.media3.session.id./7 (userId=0) playbackState=PlaybackState {state=PLAYING(3), position=14512, buffered position=95033, speed=1.0, updated=224704, actions=7340031, custom actions=[], active item id=1, error=null}
+12-25 11:39:19.039  1066  1072 W droid.bluetooth: ApkAssets: Deleting an ApkAssets object '<empty> and /data/app/~~-BTMRAPBNkzaVKHYWHvNJg==/com.sharad.dhun-WRpaTEAQ6WjhcU93eiN2Fw==/base.apk' with 1 weak references
+12-25 11:39:22.037   559   576 D MediaSessionService: onSessionPlaybackStateChanged: record=com.sharad.dhun/androidx.media3.session.id./7 (userId=0) playbackState=PlaybackState {state=PLAYING(3), position=17525, buffered position=95033, speed=1.0, updated=227717, actions=7340031, custom actions=[], active item id=1, error=null}
+12-25 11:39:25.038   559  1552 D MediaSessionService: onSessionPlaybackStateChanged: record=com.sharad.dhun/androidx.media3.session.id./7 (userId=0) playbackState=PlaybackState {state=PLAYING(3), position=20529, buffered position=95033, speed=1.0, updated=230718, actions=7340031, custom actions=[], active item id=1, error=null}
