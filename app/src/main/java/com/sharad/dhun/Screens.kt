@@ -57,6 +57,7 @@ fun HomeScreen(vm: Vm) {
     val c = MaterialTheme.colorScheme
     if (vm.loading) return Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
     val added = remember(vm.songs) { vm.songs.sortedByDescending { it.addedSec }.take(15) }
+    val canQuiz = remember(vm.songs) { quizSongs(vm.songs).size >= 4 }
     val needs = remember(vm.songs, vm.noArt) { vm.songs.count { vm.needsDetails(it) } }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
         item { TopLine("Dhun", vm) { IconBtn(Ic.Palette, "Change the look") { vm.go(Screen.Look) }; IconBtn(Ic.Settings, "Settings") { vm.go(Screen.Settings) } } }
@@ -94,7 +95,7 @@ fun HomeScreen(vm: Vm) {
                 }
             }
         }
-        if (remember(vm.songs) { quizSongs(vm.songs).size } >= 4) item {
+        if (canQuiz) item {
             Row(
                 Modifier.padding(start = 20.dp, end = 20.dp, top = 24.dp).fillMaxWidth().clip(soft(12.dp)).background(c.tertiaryContainer).clickable { vm.quizOpen = true }.padding(16.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp),
