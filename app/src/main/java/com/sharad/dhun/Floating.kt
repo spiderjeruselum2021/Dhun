@@ -103,7 +103,13 @@ private class FloatWindow(private val service: Context, private val player: Play
         }
     }
 
+    private val turned = object : android.content.ComponentCallbacks {
+        override fun onConfigurationChanged(c: android.content.res.Configuration) { view.postDelayed({ place(params.x, params.y) }, 300) }
+        @Deprecated("Deprecated in Java") override fun onLowMemory() {}
+    }
+
     fun open() {
+        ctx.registerComponentCallbacks(turned)
         saved.performRestore(Bundle())
         registry.currentState = Lifecycle.State.CREATED
         view.setViewTreeLifecycleOwner(this)
@@ -119,6 +125,7 @@ private class FloatWindow(private val service: Context, private val player: Play
         Shared.floatX = params.x
         Shared.floatY = params.y
         runCatching { service.unregisterReceiver(screen) }
+        runCatching { ctx.unregisterComponentCallbacks(turned) }
         registry.currentState = Lifecycle.State.DESTROYED
         runCatching { wm.removeView(view) }
     }

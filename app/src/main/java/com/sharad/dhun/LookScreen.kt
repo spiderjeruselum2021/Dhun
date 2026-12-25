@@ -125,7 +125,7 @@ fun LookScreen(vm: Vm, dark: Boolean) {
                     Shared.savedLooks.forEachIndexed { i, l -> Swatch("Look ${i + 1}", l, dark) { Shared.dropLook(l) } }
                 } else Text("Save a look you like so you can come back to it.", Modifier.padding(horizontal = 20.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            item { Choice("Light or dark", listOf("system", "light", "dark"), vm.theme, { mapOf("system" to "Same as phone", "light" to "Light", "dark" to "Dark").getValue(it) }) { vm.setThemeMode(it) } }
+            item { Choice("Light or dark", listOf("system", "light", "dark"), vm.theme, { mapOf("system" to "Same as device", "light" to "Light", "dark" to "Dark").getValue(it) }) { vm.setThemeMode(it) } }
             item {
                 Row(Modifier.fillMaxWidth().clickable { own { copy(original = false, black = !black) } }.padding(horizontal = 20.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {

@@ -19,10 +19,11 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
@@ -201,11 +202,9 @@ fun QuizScreen(vm: Vm) {
     DisposableEffect(Unit) {
         goOn = vm.hush()
         view.keepScreenOn = true
-        val act = ctx as? android.app.Activity
-        act?.requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT // turning the phone would end the game
         val watch = LifecycleEventObserver { _, e -> if (e == Lifecycle.Event.ON_STOP) { if (g.stage == Stage.Ask) g.pause(true) else if (g.stage != Stage.Over) g.menu() } }
         life.lifecycle.addObserver(watch)
-        onDispose { life.lifecycle.removeObserver(watch); view.keepScreenOn = false; if (act?.isChangingConfigurations != true) act?.requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED; g.player.release(); if (goOn && !handedOver) vm.resume() }
+        onDispose { life.lifecycle.removeObserver(watch); view.keepScreenOn = false; g.player.release(); if (goOn && !handedOver) vm.resume() }
     }
     LaunchedEffect(Unit) {
         var last = 0L
@@ -236,20 +235,26 @@ fun QuizScreen(vm: Vm) {
 
     // The case takes its colour from the app's look. Touches must not reach the screen underneath.
     Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(lerp(c.primaryContainer, Color.White, 0.14f), c.primaryContainer, lerp(c.primaryContainer, Color.Black, 0.16f)))).pointerInput(Unit) { detectDragGestures { _, _ -> } }) {
-        BoxWithConstraints(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(20.dp)) {
-            val wheel = min(maxWidth * 0.78f, maxHeight * 0.40f)
-            Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
-                Column(
-                    Modifier.weight(1f).fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(c.surface).border(3.dp, lerp(c.primaryContainer, Color.Black, 0.45f), RoundedCornerShape(14.dp)).padding(3.dp),
-                ) {
-                    when (g.stage) {
-                        Stage.Menu -> MenuPage(g, rows)
-                        Stage.Over -> OverPage(g, rows)
-                        else -> AskPage(g)
-                    }
+        val screen: @Composable (Modifier) -> Unit = { m ->
+            Column(m.clip(RoundedCornerShape(14.dp)).background(c.surface).border(3.dp, lerp(c.primaryContainer, Color.Black, 0.45f), RoundedCornerShape(14.dp)).padding(3.dp)) {
+                when (g.stage) {
+                    Stage.Menu -> MenuPage(g, rows)
+                    Stage.Over -> OverPage(g, rows)
+                    else -> AskPage(g)
                 }
+            }
+        }
+        val wheel: @Composable (Dp) -> Unit = { d -> Wheel(d, g.paused, { g.move(it) }, ::press, ::up, { g.replay() }, { g.skip() }) { if (g.stage == Stage.Menu) g.begin() else g.pause() } }
+        BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding().padding(if (isShort()) 12.dp else 20.dp), contentAlignment = Alignment.Center) {
+            val high = maxHeight
+            // Held sideways, the wheel goes to the right of the screen, under the thumb.
+            if (maxWidth > high) Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(28.dp)) {
+                screen(Modifier.weight(1f).fillMaxHeight())
+                wheel(min(min(maxWidth * 0.38f, high * 0.92f), 460.dp))
+            } else Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
+                screen(Modifier.weight(1f).widthIn(max = 720.dp).fillMaxWidth())
                 Spacer(Modifier.height(24.dp))
-                Wheel(wheel, g.paused, { g.move(it) }, ::press, ::up, { g.replay() }, { g.skip() }) { if (g.stage == Stage.Menu) g.begin() else g.pause() }
+                wheel(min(min(maxWidth * 0.78f, high * 0.40f), 460.dp))
                 Spacer(Modifier.height(10.dp))
             }
         }
@@ -271,7 +276,7 @@ private fun Line(text: String, on: Boolean, modifier: Modifier = Modifier, mark:
     val back = fill ?: if (on) c.primary else Color.Transparent
     val front = ink ?: if (on) c.onPrimary else c.onSurface
     Row(modifier.fillMaxWidth().background(back).clickable(onClick = click).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(text, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, color = front, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        Text(text, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, color = front, maxLines = if (isShort()) 1 else 2, overflow = TextOverflow.Ellipsis)
         if (mark != null) Icon(mark, null, Modifier.size(22.dp), tint = front)
     }
 }
@@ -280,12 +285,12 @@ private fun Line(text: String, on: Boolean, modifier: Modifier = Modifier, mark:
 private fun ColumnScope.MenuPage(g: Game, rows: List<Pair<String, () -> Unit>>) {
     val c = MaterialTheme.colorScheme
     Bar("Guess the song", if (Shared.quizBest > 0) "Best ${Shared.quizBest}" else "")
-    Column(Modifier.weight(1f).fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.Center) {
+    Column(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 16.dp, vertical = if (isShort()) 4.dp else 16.dp), verticalArrangement = Arrangement.Center) {
         Text("$QUIZ_LENGTH clips. Name each one.", style = MaterialTheme.typography.headlineSmall, color = c.onSurface)
         Text(g.problem ?: "Quicker answers score more. Wrong titles drop away as time runs out. Turn the wheel to move, press the middle to choose, or just tap a title.",
             Modifier.padding(top = 8.dp), style = MaterialTheme.typography.bodyMedium, color = c.onSurfaceVariant)
     }
-    rows.forEachIndexed { i, (t, f) -> Line(t, g.sel == i, Modifier.height(50.dp)) { g.sel = i; f() } }
+    rows.forEachIndexed { i, (t, f) -> Line(t, g.sel == i, Modifier.height(if (isShort()) 42.dp else 50.dp)) { g.sel = i; f() } }
 }
 
 @Composable
@@ -296,15 +301,15 @@ private fun ColumnScope.AskPage(g: Game) {
     Bar("${g.at + 1} of ${g.list.size}", "${g.score}")
     // Time left
     Box(Modifier.fillMaxWidth().height(6.dp).background(c.surfaceContainerHigh)) { Box(Modifier.fillMaxWidth(g.left).fillMaxHeight().background(if (g.left < 0.3f) c.error else c.tertiary)) }
-    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp).height(64.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = if (isShort()) 4.dp else 12.dp).height(if (isShort()) 52.dp else 64.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
         if (open) {
-            Cover(q.song, Modifier.size(64.dp))
+            Cover(q.song, Modifier.fillMaxHeight().aspectRatio(1f))
             Column(Modifier.weight(1f)) {
                 Text(when { g.answer == q.song -> "Right! +${g.gained}"; g.answer == null -> "It was this one"; else -> "Not that one" }, style = MaterialTheme.typography.titleLarge, color = c.onSurface)
                 if (q.song.hasArtist) Text(q.song.artist, style = MaterialTheme.typography.bodyMedium, color = c.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         } else {
-            Pulse(g.stage == Stage.Ask && !g.paused, Modifier.size(64.dp))
+            Pulse(g.stage == Stage.Ask && !g.paused, Modifier.fillMaxHeight().aspectRatio(1f))
             Text(if (g.stage == Stage.Loading) "Finding a clip" else if (g.paused) "Paused" else "Which song is this?", style = MaterialTheme.typography.titleLarge, color = c.onSurface)
         }
     }
@@ -329,11 +334,11 @@ private fun ColumnScope.AskPage(g: Game) {
 private fun ColumnScope.OverPage(g: Game, rows: List<Pair<String, () -> Unit>>) {
     val c = MaterialTheme.colorScheme
     Bar("Game over", "Best ${Shared.quizBest}")
-    Column(Modifier.weight(1f).fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.Center) {
+    Column(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 16.dp, vertical = if (isShort()) 4.dp else 16.dp), verticalArrangement = Arrangement.Center) {
         Text("${g.score} points", style = MaterialTheme.typography.displaySmall, color = c.onSurface)
         Text("${g.right.size} of ${g.list.size} right" + if (g.record) ". That's your best score yet." else ".", Modifier.padding(top = 4.dp), style = MaterialTheme.typography.bodyLarge, color = c.onSurfaceVariant)
     }
-    rows.forEachIndexed { i, (t, f) -> Line(t, g.sel == i, Modifier.height(50.dp)) { g.sel = i; f() } }
+    rows.forEachIndexed { i, (t, f) -> Line(t, g.sel == i, Modifier.height(if (isShort()) 42.dp else 50.dp)) { g.sel = i; f() } }
 }
 
 /** Rings spreading from a dot while the clip plays. It doesn't follow the sound, so it gives nothing away. */

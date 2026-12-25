@@ -67,6 +67,17 @@ private val tileColours = listOf(0xFF2A3A94, 0xFFB3204F, 0xFF0B6665, 0xFF6A3FA0,
 
 private fun tileColour(name: String): Color = tileColours[(MOODS.indexOf(name).takeIf { it >= 0 }?.let { listOf(2, 6, 7, 1)[it] } ?: offered.indexOf(name).takeIf { it >= 0 } ?: (name.hashCode() and 0xffff)) % tileColours.size]
 
+/** Each category has its usual colour, moved on when a tile beside or above it already has the same one. */
+private fun tileRow(names: List<String>, across: Int): List<Color> {
+    val out = ArrayList<Color>()
+    names.forEach { name ->
+        var c = tileColour(name)
+        while (c in out.takeLast(across)) c = tileColours[(tileColours.indexOf(c) + 3) % tileColours.size]
+        out += c
+    }
+    return out
+}
+
 @Composable
 private fun Tile(name: String, songs: List<Song>, colour: Color, play: () -> Unit, open: () -> Unit) {
     Box(Modifier.fillMaxWidth().height(112.dp).clip(soft(14.dp)).background(colour).clickable(onClick = open)) {
@@ -108,29 +119,26 @@ fun CategoryTab(vm: Vm) {
                     }
                     LinearProgressIndicator(Modifier.fillMaxWidth())
                 } else if (unheard > 0) {
-                    Text("Dhun can listen to part of each song on your phone, silently, and sort it from calm to high energy. It works without internet.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("Dhun can listen to part of each song on your device, silently, and sort it from calm to high energy. It works without internet.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Button({ vm.listenToSongs() }, Modifier.padding(top = 10.dp)) { Text("Sort ${count(unheard, "song")} by mood") }
                 } else Text("Compared with the rest of your library, judged by tempo, loudness and rhythm.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }
-    // Each category has its usual colour, moved on when a tile beside or above it already has the same one.
-    val colours = remember(groups) {
-        val out = ArrayList<Color>()
-        groups.forEach { (name, _) ->
-            var c = tileColour(name)
-            while (c in out.takeLast(2)) c = tileColours[(tileColours.indexOf(c) + 3) % tileColours.size]
-            out += c
-        }
-        out
-    }
     if (by > 1) return GroupList(groups, header = head) { vm.go(Screen.Collection(kind, it)) }
-    LazyVerticalGrid(GridCells.Fixed(2), Modifier.fillMaxSize(), contentPadding = PaddingValues(top = 8.dp, bottom = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }) { head() }
-        items(groups.size, key = { groups[it].first }) { i ->
-            val (name, songs) = groups[i]
-            Box(Modifier.padding(start = if (i % 2 == 0) 20.dp else 6.dp, end = if (i % 2 == 0) 6.dp else 20.dp)) {
-                Tile(name, songs, colours[i], { vm.play(songs, shuffled = true) }) { vm.go(Screen.Collection(kind, name)) }
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val across = (maxWidth / 185.dp).toInt().coerceIn(2, 6)
+        // 20 dp at the edges of the screen and 12 dp between tiles, with every tile the same width.
+        val spare = (40.dp + 12.dp * (across - 1)) / across
+        val colours = remember(groups, across) { tileRow(groups.map { it.first }, across) }
+        LazyVerticalGrid(GridCells.Fixed(across), Modifier.fillMaxSize(), contentPadding = PaddingValues(top = 8.dp, bottom = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }) { head() }
+            items(groups.size, key = { groups[it].first }) { i ->
+                val (name, songs) = groups[i]
+                val before = 20.dp - (spare - 12.dp) * (i % across)
+                Box(Modifier.padding(start = before, end = spare - before)) {
+                    Tile(name, songs, colours[i], { vm.play(songs, shuffled = true) }) { vm.go(Screen.Collection(kind, name)) }
+                }
             }
         }
     }

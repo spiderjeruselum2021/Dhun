@@ -277,7 +277,7 @@ fun FixScreen(vm: Vm) {
                 IconBtn(Ic.Check, "Save selected", s, enabled = ready.isNotEmpty() && vm.canEdit && !vm.fixBusy) { vm.acceptFixes(ready); picked = emptySet() }
                 IconBtn(Ic.PlaylistAdd, "Add selected to playlist", s) { vm.addTo = songs; picked = emptySet() }
                 IconBtn(Ic.Edit, "Edit selected", s) { vm.go(Screen.Edit(songs.map { it.path })) }
-                IconBtn(Ic.Delete, "Delete selected from phone", s) { vm.delete(songs) }
+                IconBtn(Ic.Delete, "Delete selected from device", s) { vm.delete(songs) }
                 IconBtn(Ic.Close, "Skip selected", s) { vm.skipFix(chosen); picked = emptySet() }
             }
         }

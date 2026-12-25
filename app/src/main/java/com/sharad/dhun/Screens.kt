@@ -9,7 +9,8 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -59,14 +60,14 @@ fun HomeScreen(vm: Vm) {
     val added = remember(vm.songs) { vm.songs.sortedByDescending { it.addedSec }.take(15) }
     val canQuiz = remember(vm.songs) { quizSongs(vm.songs).size >= 4 }
     val needs = remember(vm.songs, vm.noArt) { vm.songs.count { vm.needsDetails(it) } }
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
-        item { TopLine("Dhun", vm) { IconBtn(Ic.Palette, "Change the look") { vm.go(Screen.Look) }; IconBtn(Ic.Settings, "Settings") { vm.go(Screen.Settings) } } }
+    Wide(PaddingValues(bottom = 24.dp)) {
+        full { TopLine("Dhun", vm) { IconBtn(Ic.Palette, "Change the look") { vm.go(Screen.Look) }; IconBtn(Ic.Settings, "Settings") { vm.go(Screen.Settings) } } }
         if (vm.songs.isEmpty()) {
-            item { Empty("No songs found", "Copy music to your phone, or check which folders are switched on in Settings.", "Open Settings") { vm.go(Screen.Settings) } }
-            return@LazyColumn
+            full { Empty("No songs found", "Copy music to your device, or check which folders are switched on in Settings.", "Open Settings") { vm.go(Screen.Settings) } }
+            return@Wide
         }
         vm.mixes.firstOrNull()?.let { m ->
-            item {
+            full {
                 Row(
                     Modifier.padding(horizontal = 20.dp, vertical = 8.dp).fillMaxWidth().clip(soft(20.dp)).background(c.primaryContainer)
                         .clickable { vm.go(Screen.Collection(Kind.Mix, m.key)) }.padding(16.dp),
@@ -82,8 +83,8 @@ fun HomeScreen(vm: Vm) {
             }
         }
         if (vm.mixes.size > 1) {
-            item { Heading("Picked for you") }
-            item {
+            full { Heading("Picked for you") }
+            full {
                 LazyRow(contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                     items(vm.mixes.drop(1), key = { it.key }) { m ->
                         Column(Modifier.width(156.dp).clickable { vm.go(Screen.Collection(Kind.Mix, m.key)) }) {
@@ -97,7 +98,7 @@ fun HomeScreen(vm: Vm) {
         }
         if (canQuiz) item {
             Row(
-                Modifier.padding(start = 20.dp, end = 20.dp, top = 24.dp).fillMaxWidth().clip(soft(12.dp)).background(c.tertiaryContainer).clickable { vm.quizOpen = true }.padding(16.dp),
+                Modifier.padding(start = 20.dp, end = 20.dp, top = 12.dp).fillMaxWidth().clip(soft(12.dp)).background(c.tertiaryContainer).clickable { vm.quizOpen = true }.padding(16.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 Icon(Ic.Game, null, tint = c.onTertiaryContainer)
@@ -109,7 +110,7 @@ fun HomeScreen(vm: Vm) {
         }
         if (needs > 0) item {
             Row(
-                Modifier.padding(start = 20.dp, end = 20.dp, top = 10.dp).fillMaxWidth().clip(soft(12.dp)).background(c.secondaryContainer).clickable { vm.openFix() }.padding(16.dp),
+                Modifier.padding(start = 20.dp, end = 20.dp, top = 12.dp).fillMaxWidth().clip(soft(12.dp)).background(c.secondaryContainer).clickable { vm.openFix() }.padding(16.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 Icon(Ic.Fix, null, tint = c.onSecondaryContainer)
@@ -122,7 +123,7 @@ fun HomeScreen(vm: Vm) {
         val unsorted = vm.songs.size - vm.categories.size
         if (unsorted > 0) item {
             Row(
-                Modifier.padding(start = 20.dp, end = 20.dp, top = 10.dp).fillMaxWidth().clip(soft(12.dp)).background(c.secondaryContainer).clickable { vm.go(Screen.Sort) }.padding(16.dp),
+                Modifier.padding(start = 20.dp, end = 20.dp, top = 12.dp).fillMaxWidth().clip(soft(12.dp)).background(c.secondaryContainer).clickable { vm.go(Screen.Sort) }.padding(16.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 Icon(Ic.Category, null, tint = c.onSecondaryContainer)
@@ -132,7 +133,7 @@ fun HomeScreen(vm: Vm) {
                 }
             }
         }
-        item { Heading("Recently added") }
+        full { Heading("Recently added") }
         itemsIndexed(added, key = { _, s -> s.path }) { i, s ->
             SongRow(s, vm.now?.path == s.path, trailing = { IconBtn(Ic.More, "Options for ${s.title}") { vm.menuFor = s } }, onLong = { vm.menuFor = s }) { vm.play(added, i) }
         }
@@ -221,8 +222,8 @@ private fun SortMenu(vm: Vm) {
 
 @Composable
 fun GroupList(groups: List<Pair<String, List<Song>>>, label: (String) -> String = { it }, sub: (String) -> String? = { null }, header: @Composable () -> Unit = {}, open: (String) -> Unit) {
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(vertical = 8.dp)) {
-        item { header() }
+    Wide(PaddingValues(vertical = 8.dp)) {
+        full { header() }
         items(groups, key = { it.first }) { (name, songs) ->
             Row(Modifier.fillMaxWidth().clickable { open(name) }.padding(horizontal = 20.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                 Collage(songs, Modifier.size(54.dp), 8.dp)
@@ -252,10 +253,10 @@ fun SongList(vm: Vm, songs: List<Song>, note: (Song) -> String? = { null }, head
             IconBtn(Ic.Category, "Set category", Modifier.size(42.dp)) { vm.categorise = chosen(); picked = emptySet() }
             IconBtn(Ic.Edit, "Edit details", Modifier.size(42.dp)) { vm.go(Screen.Edit(chosen().map { it.path })) }
             IconBtn(Ic.FindOnline, "Find details online", Modifier.size(42.dp)) { vm.openFix(chosen()) }
-            IconBtn(Ic.Delete, "Delete from phone", Modifier.size(42.dp)) { vm.delete(chosen()); picked = emptySet() }
+            IconBtn(Ic.Delete, "Delete from device", Modifier.size(42.dp)) { vm.delete(chosen()); picked = emptySet() }
         } }
-        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 16.dp)) {
-            item { header() }
+        Wide(PaddingValues(bottom = 16.dp)) {
+            full { header() }
             itemsIndexed(songs, key = { _, s -> s.path }) { i, s ->
                 val toggle = { picked = if (s.path in picked) picked - s.path else picked + s.path }
                 SongRow(
@@ -271,9 +272,9 @@ fun SongList(vm: Vm, songs: List<Song>, note: (Song) -> String? = { null }, head
 private fun PlaylistTab(vm: Vm) {
     var naming by remember { mutableStateOf(false) }
     if (naming) NameDialog("New playlist", action = "Create playlist", onDone = { vm.createPlaylist(it) }) { naming = false }
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(vertical = 8.dp)) {
-        item { SheetItem(Ic.Add, "New playlist") { naming = true } }
-        item { SheetItem(Ic.Heart, "Favourites (${vm.favs.count { it in vm.byPath }})") { vm.go(Screen.Collection(Kind.Favourites, "")) } }
+    Wide(PaddingValues(vertical = 8.dp)) {
+        full { SheetItem(Ic.Add, "New playlist") { naming = true } }
+        full { SheetItem(Ic.Heart, "Favourites (${vm.favs.count { it in vm.byPath }})") { vm.go(Screen.Collection(Kind.Favourites, "")) } }
         items(vm.playlists, key = { it.id }) { p ->
             val songs = p.paths.mapNotNull { vm.byPath[it] }
             Row(Modifier.fillMaxWidth().clickable { vm.go(Screen.Collection(Kind.Playlist, "${p.id}")) }.padding(horizontal = 20.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -296,7 +297,7 @@ fun CollectionScreen(vm: Vm, s: Screen.Collection) {
     BackHandler(arranging) { arranging = false }
     if (renaming && playlist != null) NameDialog("Rename playlist", playlist.name, "Rename", { vm.renamePlaylist(playlist, it) }) { renaming = false }
     if (renaming && s.kind == Kind.Category) NameDialog("Rename category", s.key, "Rename", { vm.renameCategory(s.key, it.trim()) }) { renaming = false }
-    if (deleting && playlist != null) AlertDialog({ deleting = false }, title = { Text("Delete ${playlist.name}?") }, text = { Text("Only the playlist is deleted. Your songs stay on the phone.") },
+    if (deleting && playlist != null) AlertDialog({ deleting = false }, title = { Text("Delete ${playlist.name}?") }, text = { Text("Only the playlist is deleted. Your songs stay on the device.") },
         confirmButton = { TextButton({ deleting = false; vm.back(); vm.deletePlaylist(playlist) }) { Text("Delete playlist") } }, dismissButton = { TextButton({ deleting = false }) { Text("Cancel") } })
 
     Column(Modifier.fillMaxSize()) {
@@ -368,15 +369,15 @@ fun DiscoverScreen(vm: Vm) {
     val c = MaterialTheme.colorScheme
     LaunchedEffect(vm.songs.isEmpty()) { vm.loadFinds() }
     DisposableEffect(Unit) { onDispose { vm.stopPreview() } }
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
-        item { TopLine("Discover", vm) { IconBtn(Ic.Refresh, "Find different songs", enabled = !vm.findsLoading) { vm.loadFinds(true) } } }
-        item {
+    Wide(PaddingValues(bottom = 24.dp)) {
+        full { TopLine("Discover", vm) { IconBtn(Ic.Refresh, "Find different songs", enabled = !vm.findsLoading) { vm.loadFinds(true) } } }
+        full {
             Text("Songs you don't have yet, chosen from the artists you play most. Tap a song for a 30-second preview.",
                 Modifier.padding(horizontal = 20.dp).padding(bottom = 12.dp), style = MaterialTheme.typography.bodyMedium, color = c.onSurfaceVariant)
         }
-        if (vm.findsLoading) item { LinearProgressIndicator(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp)) }
-        vm.findsError?.let { e -> item { Empty("No connection", e, "Try again") { vm.loadFinds(true) } } }
-        if (!vm.findsLoading && vm.findsError == null && vm.finds.isEmpty()) item {
+        if (vm.findsLoading) full { LinearProgressIndicator(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp)) }
+        vm.findsError?.let { e -> full { Empty("No connection", e, "Try again") { vm.loadFinds(true) } } }
+        if (!vm.findsLoading && vm.findsError == null && vm.finds.isEmpty()) full {
             Empty("Nothing to suggest yet", "Suggestions need artist names. Fix missing details, then try again.", "Fix missing details") { vm.openFix() }
         }
         items(vm.finds, key = { it.key }) { f ->
@@ -417,14 +418,14 @@ fun StatsScreen(vm: Vm) {
         else -> 0L to now + 1
     }
     val r = remember(vm.plays, vm.byPath, vm.categories, from, to) { report(vm.plays, vm.byPath.mapValues { (p, s) -> s.copy(genre = vm.categories[p].orEmpty()) }, from, to) }
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 28.dp)) {
-        item { TopLine("Stats", vm) }
-        item {
+    Wide(PaddingValues(bottom = 28.dp)) {
+        full { TopLine("Stats", vm) }
+        full {
             SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(horizontal = 20.dp)) {
                 listOf("7 days", "Month", "All time").forEachIndexed { i, t -> SegmentedButton(range == i, { range = i }, SegmentedButtonDefaults.itemShape(i, 3)) { Text(t) } }
             }
         }
-        if (range == 1) item {
+        if (range == 1) full {
             Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 TextButton({ back++ }) { Text("Earlier") }
                 Text("%tB %<tY".format(month), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
@@ -432,10 +433,10 @@ fun StatsScreen(vm: Vm) {
             }
         }
         if (r.plays == 0 && r.minutes == 0) {
-            item { Empty("Nothing played in this period", "Play some songs and your listening will show up here.") }
-            return@LazyColumn
+            full { Empty("Nothing played in this period", "Play some songs and your listening will show up here.") }
+            return@Wide
         }
-        item {
+        full {
             Column(Modifier.padding(horizontal = 20.dp, vertical = 16.dp)) {
                 val star = r.artists.firstOrNull()
                 Text(if (star != null) "${span(r.minutes)} of music, most of all ${star.name}" else "${span(r.minutes)} of music", style = MaterialTheme.typography.headlineMedium)
@@ -447,10 +448,10 @@ fun StatsScreen(vm: Vm) {
                 )
             }
         }
-        item { Heading("When you listen"); HourChart(r.minutesByHour) }
+        full { Column { Heading("When you listen"); HourChart(r.minutesByHour) } }
         if (r.songs.isNotEmpty()) {
             val list = r.songs.take(10)
-            item {
+            full {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Heading("Top songs", Modifier.weight(1f))
                     val s = r.songs.mapNotNull { vm.byPath[it.path] }.take(50)
@@ -460,11 +461,11 @@ fun StatsScreen(vm: Vm) {
             items(list) { x ->
                 val s = vm.byPath[x.path]
                 if (s != null) SongRow(s, vm.now?.path == s.path, note = "${s.artist}, ${count(x.plays, "play")}", trailing = { IconBtn(Ic.More, "Options for ${s.title}") { vm.menuFor = s } }) { vm.play(listOf(s)) }
-                else Text("${x.name}, ${count(x.plays, "play")} (no longer on this phone)", Modifier.padding(horizontal = 20.dp, vertical = 10.dp), style = MaterialTheme.typography.bodyMedium, color = c.onSurfaceVariant)
+                else Text("${x.name}, ${count(x.plays, "play")} (no longer on this device)", Modifier.padding(horizontal = 20.dp, vertical = 10.dp), style = MaterialTheme.typography.bodyMedium, color = c.onSurfaceVariant)
             }
         }
-        if (r.artists.isNotEmpty()) { item { Heading("Top artists") }; item { Bars(r.artists.take(8)) } }
-        if (r.genres.isNotEmpty()) { item { Heading("Top categories") }; item { Bars(r.genres.take(6)) } }
+        if (r.artists.isNotEmpty()) item { Column { Heading("Top artists"); Bars(r.artists.take(8)) } }
+        if (r.genres.isNotEmpty()) item { Column { Heading("Top categories"); Bars(r.genres.take(6)) } }
     }
 }
 
@@ -570,7 +571,7 @@ fun SettingsScreen(vm: Vm) {
         }
         item {
             Heading("Privacy")
-            Text("Your listening history stays on this phone. When Dhun looks up details or new music, it sends only song and artist names to Apple Music and Deezer.", Modifier.padding(horizontal = 20.dp), style = MaterialTheme.typography.bodyMedium, color = c.onSurfaceVariant)
+            Text("Your listening history stays on this device. When Dhun looks up details or new music, it sends only song and artist names to Apple Music and Deezer.", Modifier.padding(horizontal = 20.dp), style = MaterialTheme.typography.bodyMedium, color = c.onSurfaceVariant)
             TextButton({ clearing = true }, Modifier.padding(horizontal = 8.dp, vertical = 6.dp)) { Text("Clear listening history") }
         }
     }
