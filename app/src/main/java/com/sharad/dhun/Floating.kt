@@ -184,7 +184,7 @@ private fun FloatPlayer(p: Player, drag: (Int, Int) -> Unit, open: () -> Unit, c
         }
     }
 
-    if (Shared.shape != FloatShape.Classic) return Column(horizontalAlignment = Alignment.CenterHorizontally) {
+    if (Shared.shape != FloatShape.Classic) return Column(horizontalAlignment = Alignment.Start) {
         ShapedPlayer(p, song, playing, repeat, pos, eqOpen, grip, ::playPause, { eqOpen = !eqOpen }, close)
         if (eqOpen && !small) Surface(Modifier.padding(top = 6.dp).width(320.dp), shape = soft(12.dp), color = c.surfaceContainer, contentColor = c.onSurface) {
             Column(Modifier.border(1.dp, c.outlineVariant, soft(12.dp)).padding(8.dp)) {

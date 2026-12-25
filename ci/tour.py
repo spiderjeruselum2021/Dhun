@@ -39,7 +39,7 @@ go('--es viz Edges --es colours Neon'); sh('input tap 925 636'); time.sleep(3); 
 W=''
 sh('am force-stop com.sharad.dhun'); go('--es screen settings',8); sh('input swipe 500 1600 500 900 300'); time.sleep(1); shot('shape_settings')
 back(); tap('Home'); tap('Play',wait=3)
-for q,z in (('Planet','Stars'),('Imp','Lasers'),('Ghost','Rain'),('Gear','Chrome'),('Disc','Swirl')):
+for q,z in (('Blob','Edges'),('Flower','Kaleido'),('Drop','Ripples'),('Disc','Swirl')):
     go(f'--es shape {q} --es viz {z} --es colours Neon --ez full false --ez float true',6); shot('shape_'+q.lower())
 D=2.625
 def press(dx,dy,w=1.5,r=104,x0=40,y0=388):   # the Disc's middle is known, so its buttons are too
@@ -47,7 +47,6 @@ def press(dx,dy,w=1.5,r=104,x0=40,y0=388):   # the Disc's middle is known, so it
 press(-17,47); press(51,47,3); shot('shape_repeat_and_panel'); press(51,47,3); shot('shape_panel_closed'); press(0,1); shot('shape_paused'); press(0,1)
 press(16,82); shot('shape_small'); press(0,34,r=48); shot('shape_large_again')
 c=(104*1.06+4)*D; sh(f'input swipe {int(40+c)} {int(388+c-46*D)} {int(40+c)+200} {int(388+c-46*D)+900} 700'); time.sleep(1); shot('shape_dragged')
-press(-16,82,x0=240,y0=1288); shot('shape_rolled')
 go('',3); go('--es shape Disc --ez float true',6); shot('shape_reopened'); press(0,-83,x0=240,y0=1288); shot('shape_closed')
 for i in range(1): go('--es shape Cloud --es viz Aurora --es colours Neon --ez full false --ez float true',12); shot('shape_cloud')
 print('GPU',sh('dumpsys gfxinfo com.sharad.dhun | grep -iE "Total GPU|GPU Cache|percentile" | head -8'),flush=True)
