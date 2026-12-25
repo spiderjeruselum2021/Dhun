@@ -200,44 +200,112 @@ private fun MatchRow(m: Match, song: Song, picked: Boolean = false, onClick: () 
     }
 }
 
-// ---------- review found details one by one, or approve the strong ones together ----------
+// ---------- review found details one by one, or save them together ----------
+
+@Composable
+private fun SaveAllDialog(vm: Vm, waiting: Int, close: () -> Unit) {
+    var level by remember { mutableIntStateOf(0) }
+    var going by remember { mutableStateOf(waiting > 0) }
+    val least = listOf(0.80, 0.55, 0.0)
+    fun ready(i: Int) = vm.fixes.count { it.state == FixState.Ready && (it.match?.score ?: 0.0) >= least[i] }
+    AlertDialog(close, title = { Text("Save all") }, text = {
+        Column {
+            listOf("Strong matches" to "Safest choice", "Strong and possible" to "A few may be wrong", "Everything found" to "Includes unsure matches, so more may be wrong").forEachIndexed { i, (name, note) ->
+                Row(Modifier.fillMaxWidth().clickable { level = i }.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    RadioButton(level == i, { level = i })
+                    Column {
+                        Text("$name (${ready(i)} ready)", style = MaterialTheme.typography.titleSmall)
+                        Text(note, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+            }
+            if (waiting > 0) Row(Modifier.fillMaxWidth().clickable { going = !going }.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                Checkbox(going, { going = it })
+                Text("Also look up the other ${count(waiting, "song")} and save them the same way", style = MaterialTheme.typography.bodyMedium)
+            }
+            Text("This changes your song files and can't be undone.", Modifier.padding(top = 8.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }, confirmButton = {
+        TextButton({ vm.saveAllFixes(least[level], going && waiting > 0); close() }, enabled = ready(level) > 0 || (going && waiting > 0)) { Text("Save all") }
+    }, dismissButton = { TextButton(close) { Text("Cancel") } })
+}
 
 @Composable
 fun FixScreen(vm: Vm) {
     val c = MaterialTheme.colorScheme
-    DisposableEffect(Unit) { onDispose { vm.stopFix() } }
-    LaunchedEffect(Unit) { if (vm.fixes.any { it.state == FixState.Waiting }) vm.startFix() }
-    val shown = vm.fixes.filter { it.state != FixState.Waiting }
-    val waiting = vm.fixes.size - shown.size
-    val strong = shown.filter { it.state == FixState.Ready && it.match?.strong == true && it.message.isEmpty() }
+    DisposableEffect(Unit) { onDispose { vm.leaveFix() } }
+    LaunchedEffect(Unit) { vm.resumeFix() }
+    var query by rememberSaveable { mutableStateOf("") }
+    var picked by remember { mutableStateOf<Set<String>>(emptySet()) }
+    var asking by remember { mutableStateOf(false) }
+    BackHandler(vm.fixes.any { it.song.path in picked }) { picked = emptySet() }
+
+    val words = norm(query).split(' ').filter { it.isNotEmpty() }
+    val list = vm.fixes.filter { e -> words.isEmpty() || norm("${e.song.title} ${e.song.artist} ${e.song.album} ${e.song.fileName}").let { t -> words.all { it in t } } }
+        .sortedBy { it.state == FixState.Waiting }
+    val waiting = vm.fixes.count { it.state == FixState.Waiting }
+    val chosen = vm.fixes.filter { it.song.path in picked }
+    val auto = vm.fixAuto != null
+    if (asking) SaveAllDialog(vm, waiting) { asking = false }
+
     Column(Modifier.fillMaxSize()) {
         TopLine("Fix missing details", vm, true)
         if (!vm.canEdit) NeedAccess()
-        Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(if (waiting > 0) "${count(waiting, "song")} still to look up" else "All songs looked up", Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = c.onSurfaceVariant)
-            if (strong.size > 1) FilledTonalButton({ vm.acceptFixes(strong) }, enabled = vm.canEdit && !vm.fixBusy) { Text("Save ${strong.size} strong matches") }
-        }
         if (vm.fixes.isEmpty()) return@Column Empty("All done", "There are no more songs to check here.", "Back to music") { vm.back() }
-        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(vertical = 10.dp)) {
-            if (shown.any { it.state == FixState.Error }) item { Empty("No connection", "Check your internet connection, then try again.", "Try again") { vm.retryFix() } }
-            items(shown, key = { it.song.path }) { e -> FixRow(vm, e) }
+        OutlinedTextField(
+            query, { query = it }, Modifier.fillMaxWidth().padding(horizontal = 20.dp), placeholder = { Text("Search these songs") }, singleLine = true,
+            leadingIcon = { Icon(Ic.Search, null) }, trailingIcon = { if (query.isNotEmpty()) IconBtn(Ic.Close, "Clear search") { query = "" } },
+        )
+        if (auto) Column(Modifier.padding(horizontal = 20.dp, vertical = 10.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Saving as matches are found. ${vm.fixSaved} saved, $waiting to look up.", Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                TextButton({ vm.stopFixAuto() }) { Text("Stop") }
+            }
+            LinearProgressIndicator(Modifier.fillMaxWidth())
+        } else Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(if (waiting > 0) "${count(vm.fixes.size, "song")}, $waiting still to look up" else "${count(vm.fixes.size, "song")}, all looked up", Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = c.onSurfaceVariant)
+            Button({ asking = true }, enabled = vm.canEdit && !vm.fixBusy) { Text("Save all") }
+        }
+        val every = list.isNotEmpty() && list.all { it.song.path in picked }
+        Row(Modifier.fillMaxWidth().padding(top = 4.dp).background(if (picked.isEmpty()) Color.Transparent else c.secondaryContainer).padding(start = 8.dp, end = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            Checkbox(every, { on -> picked = if (on) picked + list.map { it.song.path } else picked - list.map { it.song.path }.toSet() }, Modifier.semantics { contentDescription = "Select all" })
+            Text(if (chosen.isEmpty()) "Select all" else "${chosen.size} selected", Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
+            if (chosen.isNotEmpty()) CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides 42.dp) {
+                val s = Modifier.size(42.dp)
+                val songs = chosen.map { it.song }
+                val ready = chosen.filter { it.state == FixState.Ready }
+                IconBtn(Ic.Check, "Save selected", s, enabled = ready.isNotEmpty() && vm.canEdit && !vm.fixBusy) { vm.acceptFixes(ready); picked = emptySet() }
+                IconBtn(Ic.PlaylistAdd, "Add selected to playlist", s) { vm.addTo = songs; picked = emptySet() }
+                IconBtn(Ic.Edit, "Edit selected", s) { vm.go(Screen.Edit(songs.map { it.path })) }
+                IconBtn(Ic.Delete, "Delete selected from phone", s) { vm.delete(songs) }
+                IconBtn(Ic.Close, "Skip selected", s) { vm.skipFix(chosen); picked = emptySet() }
+            }
+        }
+        if (list.isEmpty()) return@Column Empty("No matches", "None of the songs with missing details match \"$query\".")
+        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 20.dp)) {
+            if (vm.fixes.any { it.state == FixState.Error }) item { Empty("No connection", "Check your internet connection, then try again.", "Try again") { vm.retryFix() } }
+            items(list, key = { it.song.path }) { e -> FixRow(vm, e, e.song.path in picked) { on -> picked = if (on) picked + e.song.path else picked - e.song.path } }
         }
     }
 }
 
 @Composable
-private fun FixRow(vm: Vm, e: FixEntry) {
+private fun FixRow(vm: Vm, e: FixEntry, ticked: Boolean, tick: (Boolean) -> Unit) {
     val c = MaterialTheme.colorScheme
     var others by remember { mutableStateOf(false) }
-    Column(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
-        Row(Modifier.padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(e.song.fileName, Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, color = c.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
+    val current = vm.now?.path == e.song.path
+    Column(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+        Row(Modifier.padding(start = 8.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Checkbox(ticked, tick, Modifier.semantics { contentDescription = "Select ${e.song.fileName}" })
+            Text(e.song.fileName, Modifier.weight(1f).clickable { tick(!ticked) }.padding(vertical = 8.dp), style = MaterialTheme.typography.bodyMedium, color = if (current) c.tertiary else c.onSurface, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            IconBtn(if (current && vm.playing) Ic.Pause else Ic.Play, if (current && vm.playing) "Pause" else "Listen to ${e.song.fileName}") { if (current) vm.toggle() else vm.play(listOf(vm.byPath[e.song.path] ?: e.song)) }
         }
         when (e.state) {
             FixState.Looking, FixState.Saving -> LinearProgressIndicator(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 14.dp))
-            FixState.NotFound -> Row(Modifier.padding(horizontal = 12.dp)) {
+            FixState.Waiting -> TextButton({ vm.lookNow(e) }, Modifier.padding(start = 44.dp)) { Text(if (e.urgent) "Looking up next" else "Look up now") }
+            FixState.NotFound -> Row(Modifier.padding(start = 44.dp)) {
                 TextButton({ vm.go(Screen.Edit(listOf(e.song.path))) }) { Text("No match. Edit it yourself") }
-                TextButton({ vm.skipFix(e) }) { Text("Skip") }
+                TextButton({ vm.skipFix(listOf(e)) }) { Text("Skip") }
             }
             FixState.Ready -> {
                 val m = e.match ?: return@Column
@@ -251,7 +319,7 @@ private fun FixRow(vm: Vm, e: FixEntry) {
                 if (e.message.isNotEmpty()) Text(e.message, Modifier.padding(horizontal = 20.dp, vertical = 2.dp), style = MaterialTheme.typography.bodySmall, color = c.error)
                 Row(Modifier.padding(horizontal = 12.dp).horizontalScroll(rememberScrollState())) {
                     Button({ vm.acceptFixes(listOf(e)) }, Modifier.padding(horizontal = 8.dp), enabled = vm.canEdit && !vm.fixBusy && will.isNotEmpty()) { Text("Save") }
-                    TextButton({ vm.skipFix(e) }) { Text("Skip") }
+                    TextButton({ vm.skipFix(listOf(e)) }) { Text("Skip") }
                     if (e.options.size > 1) TextButton({ others = !others }) { Text(if (others) "Hide others" else "Other matches (${e.options.size - 1})") }
                     TextButton({ vm.go(Screen.Edit(listOf(e.song.path))) }) { Text("Edit") }
                 }
@@ -259,6 +327,6 @@ private fun FixRow(vm: Vm, e: FixEntry) {
             }
             else -> {}
         }
-        HorizontalDivider(Modifier.padding(start = 20.dp, end = 20.dp, top = 10.dp), color = c.outlineVariant)
+        HorizontalDivider(Modifier.padding(start = 20.dp, end = 20.dp, top = 6.dp), color = c.outlineVariant)
     }
 }

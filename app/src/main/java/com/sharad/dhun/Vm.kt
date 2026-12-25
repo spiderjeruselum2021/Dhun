@@ -28,6 +28,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.guava.await
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.yield
 import java.io.File
@@ -58,6 +59,7 @@ class FixEntry(val song: Song, val needsArt: Boolean) {
     var options by mutableStateOf<List<Match>>(emptyList())
     var pick by mutableIntStateOf(0)
     var message by mutableStateOf("")
+    var urgent = false
     val match: Match? get() = options.getOrNull(pick)
 }
 
@@ -307,6 +309,7 @@ class Vm(app: Application) : AndroidViewModel(app) {
             loadPlays()
             dups = dups?.map { g -> g.copy(songs = g.songs.filter { it.path !in paths }) }?.filter { it.songs.size > 1 }
             paths.forEach { dupTicks.remove(it) }
+            fixes.removeAll { it.song.path in paths }
             message = "Moved ${count(paths.size, "song")} to the bin. You can restore ${if (paths.size == 1) "it" else "them"} for 30 days."
         }
         confirm = sender
@@ -629,31 +632,45 @@ class Vm(app: Application) : AndroidViewModel(app) {
 
     // ---------- editing details ----------
 
-    /** Returns the paths that failed, with the reason. The song being edited is paused safely while its file changes. */
+    /** Returns the paths that failed, with the reason. */
     suspend fun saveTags(paths: List<String>, edit: TagEdit): Map<String, String> {
-        val app = getApplication<Application>()
-        val c = controller
-        val busy = c?.currentMediaItem?.mediaId?.takeIf { it in paths }
-        val pos = c?.currentPosition ?: 0
-        val wasPlaying = playing
-        if (busy != null) c?.stop()
         val failed = LinkedHashMap<String, String>()
-        for (p in paths) Tags.save(app, p, edit)?.let { failed[p] = it }
+        for (p in paths) write(p, edit)?.let { failed[p] = it }
+        afterSaves(paths)
+        fixes.removeAll { it.song.path in paths && it.song.path !in failed && it.state != FixState.Saving }
+        return failed
+    }
+
+    /** Changes one file. If it is the song being played, playback pauses only while that file is written. */
+    private suspend fun write(path: String, edit: TagEdit): String? {
+        if (edit == TagEdit()) return null
+        val c = controller
+        val busy = c != null && c.currentMediaItem?.mediaId == path && c.playbackState != Player.STATE_IDLE
+        if (!busy) return Tags.save(getApplication(), path, edit)
+        val pos = c!!.currentPosition
+        val wasPlaying = c.playWhenReady
+        c.stop()
+        val problem = Tags.save(getApplication(), path, edit)
+        if (c.currentMediaItem?.mediaId == path) {
+            c.seekTo(pos)
+            c.prepare()
+            if (wasPlaying) c.play()
+        }
+        return problem
+    }
+
+    /** Shows the new details everywhere. Done once for a group of songs, since it re-reads the library. */
+    private suspend fun afterSaves(paths: Collection<String>) {
+        if (paths.isEmpty()) return
         refreshSongs()
-        if (c != null) {
+        controller?.let { c ->
             for (i in 0 until c.mediaItemCount) {
                 val m = c.getMediaItemAt(i)
                 if (m.mediaId in paths) byPath[m.mediaId]?.let { c.replaceMediaItem(i, it.toMediaItem(uid(m))) }
             }
-            if (busy != null && c.currentMediaItem?.mediaId == busy) {
-                c.seekTo(pos)
-                c.prepare()
-                if (wasPlaying) c.play()
-            }
         }
         rebuildMixes()
         indexArt()
-        return failed
     }
 
     fun needsDetails(s: Song): Boolean = !s.hasArtist || s.path in noArt
@@ -664,7 +681,14 @@ class Vm(app: Application) : AndroidViewModel(app) {
     var fixBusy by mutableStateOf(false)
     private var fixJob: Job? = null
 
+    /** While set, matches at least this good are saved as soon as they are found. */
+    var fixAuto by mutableStateOf<Double?>(null)
+    var fixSaved by mutableIntStateOf(0)
+    private val fixLock = kotlinx.coroutines.sync.Mutex()
+
     fun openFix(only: List<Song>? = null) {
+        if (fixAuto != null && fixJob?.isActive == true) { go(Screen.Fix); return }
+        fixAuto = null
         val list = only ?: songs.filter { needsDetails(it) }.sortedByDescending { playCount[it.path] ?: 0 }
         fixes.clear()
         fixes += list.map { FixEntry(it, it.path in noArt) }
@@ -676,62 +700,86 @@ class Vm(app: Application) : AndroidViewModel(app) {
         fixJob?.cancel()
         fixJob = viewModelScope.launch {
             var failures = 0
-            while (true) {
-                // Look a little ahead of the person rather than searching for the whole library at once.
-                val ready = fixes.count { it.state == FixState.Ready }
-                val e = fixes.firstOrNull { it.state == FixState.Waiting } ?: break
-                if (ready >= 15) { delay(500); continue }
-                e.state = FixState.Looking
-                try {
-                    val r = Online.find(e.song).filter { it.score >= 0.5 }
-                    e.options = r
-                    e.state = if (r.isEmpty()) FixState.NotFound else FixState.Ready
-                    failures = 0
-                } catch (x: CancellationException) {
-                    if (e.state == FixState.Looking) e.state = FixState.Waiting
-                    throw x
-                } catch (x: Exception) {
-                    e.state = FixState.Error
-                    e.message = "Couldn't reach the music catalogue. Check your internet connection."
-                    if (++failures >= 3) break
+            val unseen = ArrayList<String>()
+            try {
+                while (true) {
+                    val e = fixes.firstOrNull { it.state == FixState.Waiting && it.urgent } ?: fixes.firstOrNull { it.state == FixState.Waiting } ?: break
+                    // Look a little ahead of the person rather than searching for the whole library at once.
+                    if (!e.urgent && fixAuto == null && fixes.count { it.state == FixState.Ready } >= 30) { delay(500); continue }
+                    e.state = FixState.Looking
+                    try {
+                        val r = Online.find(e.song).filter { it.score >= 0.5 }
+                        e.options = r
+                        e.state = if (r.isEmpty()) FixState.NotFound else FixState.Ready
+                        failures = 0
+                    } catch (x: CancellationException) {
+                        if (e.state == FixState.Looking) e.state = FixState.Waiting
+                        throw x
+                    } catch (x: Exception) {
+                        e.state = FixState.Error
+                        e.message = "Couldn't reach the music catalogue. Check your internet connection."
+                        if (++failures >= 3) break
+                    }
+                    val auto = fixAuto
+                    val m = e.match
+                    if (auto != null && e.state == FixState.Ready && m != null && m.score >= auto && saveEntry(e)) {
+                        fixSaved++
+                        unseen += e.song.path
+                        if (unseen.size >= 10) { afterSaves(unseen.toList()); unseen.clear() }
+                    }
                 }
+                if (fixAuto != null) message = if (failures >= 3) "Stopped: no internet connection. Saved ${count(fixSaved, "song")} so far." else "Finished. Saved ${count(fixSaved, "song")}."
+            } finally {
+                fixAuto = null
+                if (unseen.isNotEmpty()) viewModelScope.launch { afterSaves(unseen) }
             }
         }
     }
 
+    fun resumeFix() { if (fixJob?.isActive != true && fixes.any { it.state == FixState.Waiting }) startFix() }
+    fun lookNow(e: FixEntry) { e.urgent = true; e.message = ""; e.state = FixState.Waiting; resumeFix() }
     fun retryFix() { fixes.filter { it.state == FixState.Error }.forEach { it.state = FixState.Waiting }; startFix() }
-    fun skipFix(e: FixEntry) { fixes.remove(e) }
-    fun stopFix() { fixJob?.cancel() }
+    fun skipFix(list: Collection<FixEntry>) { fixes.removeAll(list.toSet()) }
+    /** Leaving the screen stops the search, unless it was asked to save everything. */
+    fun leaveFix() { if (fixAuto == null) fixJob?.cancel() }
+    fun stopFixAuto() { fixAuto = null }
 
-    fun acceptFixes(list: List<FixEntry>) {
-        if (fixBusy) return
+    /** Saves every match found so far that is good enough, and optionally keeps going through the rest. */
+    fun saveAllFixes(least: Double, keepGoing: Boolean) {
+        val now = fixes.filter { it.state == FixState.Ready && (it.match?.score ?: 0.0) >= least }
+        if (keepGoing) { fixSaved = 0; fixAuto = least; resumeFix() }
+        if (now.isNotEmpty()) acceptFixes(now, quiet = keepGoing)
+    }
+
+    fun acceptFixes(list: List<FixEntry>, quiet: Boolean = false) {
+        if (fixBusy || list.isEmpty()) return
         fixBusy = true
         viewModelScope.launch {
-            var ok = 0
+            val done = ArrayList<String>()
             try {
-                for (e in list) {
-                    val m = e.match ?: continue
-                    e.state = FixState.Saving
-                    val failed = applyMatch(e.song, m, e.needsArt)
-                    if (failed == null) { ok++; fixes.remove(e) } else { e.state = FixState.Ready; e.message = failed }
-                }
+                for (e in list) if (e.state == FixState.Ready && saveEntry(e)) { done += e.song.path; if (quiet) fixSaved++ }
             } finally {
                 fixBusy = false
             }
-            message = if (ok == list.size) (if (ok == 1) "Saved" else "Saved details for $ok songs") else "Saved $ok of ${list.size}. The rest show what went wrong."
+            afterSaves(done)
+            if (!quiet) message = if (done.size == list.size) (if (done.size == 1) "Saved" else "Saved details for ${done.size} songs") else "Saved ${done.size} of ${list.size}. The rest show what went wrong."
         }
     }
 
-    private suspend fun applyMatch(song: Song, m: Match, needsArt: Boolean): String? {
-        var cover: ByteArray? = null
-        var coverNote: String? = null
-        if (needsArt && m.coverUrl.isNotBlank()) {
-            cover = downloadCover(m.coverUrl)
-            if (cover == null) coverNote = "The cover couldn't be downloaded. Try again."
+    private suspend fun saveEntry(e: FixEntry): Boolean = fixLock.withLock {
+        val m = e.match ?: return@withLock false
+        if (e.state != FixState.Ready) return@withLock false
+        e.state = FixState.Saving
+        e.message = ""
+        try {
+            val cover = if (e.needsArt && m.coverUrl.isNotBlank()) downloadCover(m.coverUrl) else null
+            val problem = if (cover == null && e.needsArt && m.coverUrl.isNotBlank()) "The cover couldn't be downloaded. Try again."
+            else write(e.song.path, mergeMatch(e.song, m).copy(cover = cover))
+            if (problem == null) fixes.remove(e) else e.message = problem
+            problem == null
+        } finally {
+            e.state = FixState.Ready
         }
-        val edit = mergeMatch(song, m).copy(cover = cover)
-        if (coverNote != null) return coverNote
-        return saveTags(listOf(song.path), edit)[song.path]
     }
 
     suspend fun downloadCover(url: String): ByteArray? = try {

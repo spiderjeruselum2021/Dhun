@@ -35,3 +35,9 @@ Test Title Theme|Test Composer|Harbour: Season 2 (Original Soundtrack)|
 L
 ffmpeg -loglevel error -y -f lavfi -i "anoisesrc=color=pink:amplitude=0.5:duration=40" -b:a 64k -ac 2 -metadata title="Old Rip" -metadata artist="Test Ripper" music/TagTest/low64.mp3 </dev/null
 ffmpeg -loglevel error -y -f lavfi -i "anoisesrc=color=pink:amplitude=0.5:duration=40" -c:a aac -b:a 128k -cutoff 16000 -ac 2 -metadata title="Tube Rip" -metadata artist="Test Ripper" music/TagTest/yt128.m4a </dev/null
+while IFS='|' read -r n d; do ffmpeg -loglevel error -y -f lavfi -i "sine=frequency=330:duration=$d" -b:a 64k "music/Demo/$n.mp3" </dev/null; done <<'L'
+Coldplay - Yellow (Official Video)|266
+02 - Coldplay - Fix You [320kbps]|295
+Arijit Singh - Channa Mereya|289
+Zzqx Nonsense Recording Vvk|70
+L

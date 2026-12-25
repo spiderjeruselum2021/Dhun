@@ -27,51 +27,18 @@ print('SESSION',re.findall(r'state=PlaybackState \{[^}]*',sh('dumpsys media_sess
 tap('River Morning') if False else None
 b=[n for n in nodes() if n[1]=='Next song']
 a=b[0][2]; sh(f'input tap 300 {(a[1]+a[3])//2}'); time.sleep(3); shot('player')
-tap('Enhance',last=True); shot('enh_off'); n=[q for q in nodes() if q[0]=='Enhance']
-if n: sh('input tap 950 %d'%((n[-1][2][1]+n[-1][2][3])//2)); time.sleep(6); shot('enh_on')
-n=find('Hold to hear')
-if n: x,y=(n[2][0]+n[2][2])//2,(n[2][1]+n[2][3])//2; p=sp.Popen(['adb','shell',f'input swipe {x} {y} {x} {y} 4000']); time.sleep(1.5); shot('enh_hold'); p.wait()
-back(); time.sleep(3); shot('enh_player')
-tap('Equaliser',last=True); shot('eq_sheet'); tap('Rock'); shot('eq_rock'); back()
-print('LEVEL before float',flush=True); tap('Float over other apps',wait=4); shot('float_home'); W='--windows'
-print('FLOATNODES',[n[1] for n in nodes() if n[1]][:40],flush=True)
-tap('Repeat is off'); tap('Show equaliser'); shot('float_eq'); tap('Bass boost'); tap('Change visual style'); shot('float_eq2'); tap('Hide equaliser'); 
-n=[q for q in nodes() if q[1]=='Previous song']
-t=[q for q in nodes() if 'Artist' in q[0] or 'Zubeen' in q[0]]
-if t: x=(t[0][2][0]+t[0][2][2])//2; y=(t[0][2][1]+t[0][2][3])//2; sh(f'input swipe {x} {y} {x} {y+900} 700'); time.sleep(1); shot('float_moved')
-tap('Pause'); tap('Play'); tap('Smaller'); shot('float_small'); tap('Next song',wait=3); shot('float_small_next')
-t=[q for q in nodes() if 'Artist' in q[0] or 'Zubeen' in q[0]]
-if t: sh('input tap %d %d'%((t[0][2][0]+t[0][2][2])//2,(t[0][2][1]+t[0][2][3])//2)); time.sleep(4)
-W=''; shot('float_back_in_app'); print('BACK',bool(find('Equaliser')),bool(find('Repeating the queue')),flush=True)
-back(); tap('Home'); tap('Settings'); tap('Show a small player'); shot('float_setting'); sh('input keyevent 3'); time.sleep(3); shot('float_auto'); W='--windows'
-print('BACK auto',bool(find('Close floating player')),flush=True); tap('Close floating player'); print('BACK closed',not find('Close floating player'),flush=True)
-W=''; sh('am start -n com.sharad.dhun/.MainActivity'); time.sleep(2); tap('Pause'); sh('input keyevent 3'); time.sleep(3); W='--windows'; print('BACK hidden when paused',not find('Close floating player'),flush=True)
-W=''; sh('am start -n com.sharad.dhun/.MainActivity'); time.sleep(2); tap('Play',last=True)
-b=[n for n in nodes() if n[1]=='Next song']
-a=b[0][2]; sh(f'input tap 300 {(a[1]+a[3])//2}'); time.sleep(3)
-tap('Next song',last=True); tap('Queue',last=True); shot('queue')
-m=[n for n in nodes() if n[1]=='Move']
-if len(m)>3:
-    x=(m[0][2][0]+m[0][2][2])//2; y0=(m[0][2][1]+m[0][2][3])//2; y1=(m[3][2][1]+m[3][2][3])//2
-    sh(f'input draganddrop {x} {y0} {x} {y1} 1500'); time.sleep(2); shot('queue_moved')
-back(); tap('Turn shuffle on'); shot('shuffled'); back()
-tap('Library'); shot('songs')
-for t in ('Playlists','Albums','Artists','Folders'): tap(t); shot(t.lower())
-tap('Playlists'); tap('Evening drive'); shot('playlist'); tap('Arrange'); shot('arrange'); back(); back()
-tap('Library'); tap('Songs'); tap('Glass Lake',hold=True); shot('selecting'); tap('Clear selection')
-tap('Options for Glass Lake'); shot('menu'); tap('Edit details and cover',wait=3); shot('edit')
-n=find('Glass Lake')
-if n: sh('input tap %d %d'%((n[2][0]+n[2][2])//2,(n[2][1]+n[2][3])//2)); time.sleep(1); sh('input keyevent 123'); sh('input text X'); time.sleep(1)
-back(); tap('Save',wait=5); shot('saved')
-tap('Categories'); shot('categories'); tap('Mood'); shot('mood_before'); tap('by mood',wait=45); shot('mood_after'); tap('High energy'); shot('mood_open'); back(); tap('Style'); tap('Game soundtracks'); tap('Rename category'); tap('Name'); sh('input text X'); time.sleep(1); tap('Rename',last=True); shot('category_renamed'); back(); tap('Decade'); shot('decades'); tap('Style'); tap('Metal'); shot('category_one')
-back(); tap('more song'); shot('sort'); tap('Look up online',wait=40); shot('sort_online')
-tap('Accept 1'); shot('accepted'); tap('Choose'); shot('picker'); sh('input swipe 500 1900 500 900 400'); time.sleep(1); shot('picker2'); sh('input swipe 500 900 500 1900 300'); time.sleep(1); tap('New category'); tap('Name') ; sh('input text Party'); time.sleep(1); tap('Create category'); shot('sorted_own'); tap('Library'); tap('Categories'); shot('categories_after')
+back()
 tap('Home'); sh('input swipe 900 1150 100 1150 300'); sh('input swipe 900 1150 100 1150 300'); time.sleep(1); shot('mood_mixes'); tap('Stats',wait=3); shot('stats'); sh('input swipe 500 1700 500 500 400'); time.sleep(1); shot('stats2')
 tap('Discover',wait=15); shot('discover')
 f=[n for n in nodes() if n[1] in('Preview',)]
 if f: tap('Preview',wait=7); shot('preview'); print('PREVIEW',bool(find('Stop preview')),flush=True); tap('Stop preview')
 tap('Home'); tap('Fix missing details',wait=12)
 if not find('still to look up') and not find('looked up'): sh('input swipe 500 1500 500 900 300'); time.sleep(1); tap('Fix missing details',wait=12)
-shot('fix'); back(); tap('Settings',wait=2); shot('settings'); tap('Dark'); back(); shot('home_dark')
+time.sleep(12); shot('fix'); tap('Search these songs'); sh('input text coldplay'); time.sleep(1); sh('input keyevent 4'); time.sleep(1); shot('fix_search')
+tap('Select all'); shot('fix_selected'); tap('Add selected to playlist'); tap('New playlist'); tap('Name'); sh('input text Fixlist'); time.sleep(1); tap('Create playlist'); 
+tap('Clear search'); tap('Search these songs'); sh('input text nonsense'); time.sleep(1); sh('input keyevent 4'); time.sleep(1)
+tap('Select all'); tap('Delete selected',wait=4); shot('fix_delete'); tap('Allow',wait=5); tap('Clear search'); print('BACK deleted',not find('Nonsense'),flush=True); shot('fix_after_delete')
+tap('Save all'); shot('fix_saveall'); tap('Save all',last=True,wait=25); shot('fix_saving'); time.sleep(15); shot('fix_saved'); back()
+tap('Library'); tap('Playlists'); tap('Fixlist'); shot('fix_playlist'); print('BACK tagged',bool(find('Yellow')),bool(find('Coldplay')),flush=True); back(); tap('Home'); tap('Settings',wait=2); shot('settings'); tap('Dark'); back(); shot('home_dark')
 b=[n for n in nodes() if n[1]=='Next song']
 if b: a=b[0][2]; sh(f'input tap 300 {(a[1]+a[3])//2}'); time.sleep(3); shot('player_dark')
