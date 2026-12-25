@@ -40,13 +40,15 @@ W=''
 sh('input keyevent 4'); time.sleep(1); back()
 go('--es screen settings',3); sh('input swipe 500 1900 500 900 400'); time.sleep(2); shot('skin_choose'); sh('input swipe 500 1900 500 700 400'); time.sleep(2); shot('skin_choose2')
 go('--es screen home',2); tap('Play',wait=3)
+W='--windows'
 for q in ('Metal','Cassette','Terminal','HiFi','Glass','Ticker','Vinyl','Accent','Hud','Handheld','Paper','Invisible'):
     go(f'--es shape {q} --ez float true',5); shot('skin_'+q.lower())
-    if q in ('Metal','Ticker','Paper'):
+    if q in ('Metal','Ticker','Paper','HiFi'):
         if tap('More controls',wait=2): shot('skin_'+q.lower()+'_more'); tap('Show equaliser',wait=2); shot('skin_'+q.lower()+'_eq'); tap('Fewer controls',wait=1)
     if q=='Ticker': sh('input swipe 300 180 300 1900 600'); time.sleep(2); shot('skin_ticker_bottom'); tap('More controls',wait=2); shot('skin_ticker_bottom_more'); tap('Fewer controls',wait=1); sh('input swipe 300 2260 300 400 600'); time.sleep(1)
     if q=='Invisible': time.sleep(4); shot('skin_invisible_hidden'); n=find('Orchid'); tap('Orchid',wait=1) if n else None; shot('skin_invisible_shown')
 go('--es shape Vinyl --ez float true',5); tap('Pause',wait=3); shot('skin_vinyl_paused'); tap('More controls',wait=2); tap('Smaller',wait=2); shot('skin_vinyl_small'); tap('Larger',wait=1); tap('Random skin',wait=2); shot('skin_random'); 
+W=''
 turn=lambda r:(sh(f'wm user-rotation lock {r}'),time.sleep(4))
 def round_(tag,full=True):
     go('--es screen home',3); shot(tag+'_home')
@@ -59,14 +61,7 @@ def round_(tag,full=True):
     go('--es viz Pools --es colours Neon --ez full false',4); shot(tag+'_player')
     if tap('Equaliser',wait=2): shot(tag+'_eq'); back()
     go('--es viz Swirl --es colours Neon',4); shot(tag+'_full'); back(); time.sleep(1); back()
-turn(1); round_('side')
-go('--es screen home --ez quiz true',3); tap('Start',wait=3); shot('side_quiz')
-turn(0); shot('up_quiz_turned')        # the game must carry on
-turn(1); shot('side_quiz_back'); go('--es shape Star --ez full false --ez float true',5); shot('side_float')
-turn(0); shot('up_float'); round_('up')
+go('--es screen home',3); round_('up'); go('--es screen home',3); turn(1); go('--es shape Ticker --ez float true',5); shot('side_ticker')
 sh('wm size 924x1480; wm density 140'); time.sleep(8); turn(1); turn(0)
-round_('tabup'); go('--es screen home --ez quiz true',3); tap('Start',wait=3); shot('tabup_quiz'); back(); back()
-turn(1); round_('tabside'); go('--es screen home --ez quiz true',3); shot('tabside_quiz_menu'); tap('Start',wait=3); shot('tabside_quiz'); back(); back()
-go('--es screen fix',3); shot('tabside_fix')
-sh('wm size 800x1280; wm density 213'); time.sleep(6); go('--es screen home',3); shot('small_side_home'); go('--es viz Bars --es colours Neon --ez full false',4); shot('small_side_player')
-turn(0); sh('wm size reset; wm density reset')
+go('--es screen settings',3); sh('input swipe 400 1200 400 700 300'); time.sleep(2); shot('tabup_skins'); go('--es shape Ticker --ez float true',5); shot('tabup_ticker'); go('--es shape HiFi --ez float true',5); shot('tabup_hifi')
+sh('wm size reset; wm density reset')

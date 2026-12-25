@@ -114,7 +114,7 @@ private class FloatWindow(private val service: Context, private val player: Play
         registry.currentState = Lifecycle.State.CREATED
         view.setViewTreeLifecycleOwner(this)
         view.setViewTreeSavedStateRegistryOwner(this)
-        view.setContent { DhunTheme(true) { FloatPlayer(player, ::drag, ::drop, ::openApp) { Floating.hide() } } }
+        view.setContent { DhunTheme(true) { LaunchedEffect(Shared.shape) { place(params.x, params.y) }; FloatPlayer(player, ::drag, ::drop, ::openApp) { Floating.hide() } } }
         wm.addView(view, params)
         view.addOnLayoutChangeListener { _, l, t, r, b, ol, ot, or, ob -> if (r - l != or - ol || b - t != ob - ot) view.post { place(params.x, params.y) } }
         registry.currentState = Lifecycle.State.RESUMED
@@ -153,6 +153,7 @@ private class FloatWindow(private val service: Context, private val player: Play
         val area = room()
         val low = (area.height() - view.height).coerceAtLeast(0)
         val docked = Shared.shape == FloatShape.Ticker && !held
+        params.width = if (Shared.shape == FloatShape.Ticker) WindowManager.LayoutParams.MATCH_PARENT else WindowManager.LayoutParams.WRAP_CONTENT
         params.x = if (docked) 0 else x.coerceIn(0, (area.width() - view.width).coerceAtLeast(0))
         params.y = if (docked) (if (Shared.dockBottom) low else 0) else y.coerceIn(0, low)
         wm.updateViewLayout(view, params)

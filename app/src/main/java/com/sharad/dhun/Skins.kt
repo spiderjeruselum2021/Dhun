@@ -80,7 +80,8 @@ import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.math.sqrt
 
-/* The twelve skins of the floating player. Each draws itself; the buttons that don't fit are in a tray under it. */
+/* The twelve skins of the floating player. Each draws itself; the buttons that don't fit are in a tray under it.
+   Android measures floating windows at 320 dp wide, so nothing here may be wider. The ticker asks for the whole width. */
 
 /** The sound as the skins need it: bars, a wave, and how loud each side is. */
 class Beat {
@@ -284,7 +285,7 @@ private fun Metal(s: Skin) {
     val dots = remember(s.song.title, s.song.artist) { DotText(s.song.title + "   " + s.song.artist, 17) }
     val green = Color(0xFF5CFF6A)
     val edge = RoundedCornerShape(7.dp)
-    Column(Modifier.width(320.dp).clip(edge).drawWithCache { onDrawBehind { brushed(Color(0xFF4A4F57), Color(0xFF2A2D33), 0.10f) } }
+    Column(Modifier.width(318.dp).clip(edge).drawWithCache { onDrawBehind { brushed(Color(0xFF4A4F57), Color(0xFF2A2D33), 0.10f) } }
         .drawWithContent {
             drawContent()
             val w = 2.dp.toPx()
@@ -402,7 +403,7 @@ private fun HiFi(s: Skin) {
         drawRect(Brush.horizontalGradient(listOf(Color(0xFF6E3F1E), Color(0xFF8E5429), Color(0xFF5A3216))))
         for (i in 0 until 9) { val p = Path(); val x = size.width * (i + grain(i)) / 9; p.moveTo(x, 0f); for (k in 1..8) p.lineTo(x + sin(k * 1.1f + i) * 1.6.dp.toPx(), size.height * k / 8); drawPath(p, Color(0xFF3B1F0C).copy(alpha = 0.25f + 0.4f * grain(i, 4)), style = Stroke(0.8.dp.toPx())) }
     }
-    Row(Modifier.width(332.dp).height(IntrinsicSize.Min).clip(RoundedCornerShape(5.dp))) {
+    Row(Modifier.width(318.dp).height(IntrinsicSize.Min).clip(RoundedCornerShape(5.dp))) {
         wood()
         Column(Modifier.weight(1f).drawWithCache { onDrawBehind { brushed(Color(0xFFE2DED6), Color(0xFFBDB8AE), 0.16f) } }.padding(horizontal = 12.dp, vertical = 9.dp)) {
             Row(Modifier.fillMaxWidth().then(s.grip), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
@@ -441,7 +442,7 @@ private fun HiFi(s: Skin) {
 private fun Glass(s: Skin) {
     val pill = RoundedCornerShape(30.dp)
     val rest = Color(0xA6FFFFFF)
-    Box(Modifier.width(336.dp).height(60.dp).clip(pill)) {
+    Box(Modifier.width(318.dp).height(60.dp).clip(pill)) {
         // Android doesn't let floating windows blur the app behind them, so the frost is made from the cover.
         Box(Modifier.matchParentSize().graphicsLayer { alpha = 0.5f; scaleX = 1.3f; scaleY = 1.3f }.blur(28.dp)) { Cover(s.song, Modifier.requiredSize(336.dp).align(Alignment.Center), 0.dp) }
         Box(Modifier.matchParentSize().background(Brush.verticalGradient(listOf(Color(0x8C5A6270), Color(0xA6262A33)))).border(0.8.dp, Brush.verticalGradient(listOf(Color(0xB3FFFFFF), Color(0x26FFFFFF))), pill))
@@ -482,7 +483,7 @@ private fun Vinyl(s: Skin) {
                 }
                 // The shine turns a little with the record, because no record is perfectly flat.
                 Canvas(Modifier.fillMaxSize().graphicsLayer { s.beat.frame; rotationZ = 6 * sin(s.beat.spin * 3.49f) }) {
-                    drawCircle(Brush.sweepGradient(0f to Color.Transparent, 0.08f to Color(0x30FFFFFF), 0.16f to Color.Transparent, 0.5f to Color.Transparent, 0.58f to Color(0x30FFFFFF), 0.66f to Color.Transparent, 1f to Color.Transparent))
+                    for (k in 0 until 9) for (from in listOf(-52f, 128f)) drawArc(Color.White, from + k * 1.9f, 34f - k * 3.8f, true, alpha = 0.022f)
                 }
                 Hit(if (s.playing) "Pause" else "Play", Modifier.align(Alignment.Center).size(78.dp).graphicsLayer { s.beat.frame; rotationZ = (s.beat.spin * 200f) % 360f }.clip(CircleShape), s.play) { Cover(s.song, Modifier.fillMaxSize(), 0.dp) }
                 Box(Modifier.align(Alignment.Center).size(8.dp).clip(CircleShape).background(Color(0xFFD8D8D8)))
@@ -537,7 +538,7 @@ private fun Accent(s: Skin) {
     val a by androidx.compose.animation.animateColorAsState(deep, label = "deep")
     val b by androidx.compose.animation.animateColorAsState(glow, label = "glow")
     Column(Modifier.width(212.dp).clip(RoundedCornerShape(18.dp)).background(Brush.linearGradient(listOf(lerp(a, b, 0.22f), a, lerp(a, Color.Black, 0.45f)))).padding(14.dp)) {
-        Box(Modifier.fillMaxWidth().then(s.grip)) { Cover(s.song, Modifier.fillMaxWidth().aspectRatio(1.25f).clip(RoundedCornerShape(10.dp)), 0.dp) }
+        Box(Modifier.fillMaxWidth().then(s.grip)) { Box(Modifier.fillMaxWidth().aspectRatio(1.25f).clip(RoundedCornerShape(10.dp))) { Cover(s.song, Modifier.fillMaxWidth().wrapContentHeight(Alignment.CenterVertically, unbounded = true), 0.dp) } }
         Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f).then(s.grip)) { Title(s, words(AnekType, 17, Color.White, FontWeight.SemiBold)); Artist(s, words(AnekType, 13, Color(0xD9FFFFFF))) }
             More(s, Color.White, 32.dp)
@@ -558,7 +559,7 @@ private fun Accent(s: Skin) {
 private fun Hud(s: Skin) {
     val cyan = Color(0xFF00F0FF); val pink = Color(0xFFFF2BA6)
     val cut: Shape = CutCornerShape(topStart = 18.dp, bottomEnd = 18.dp, topEnd = 4.dp, bottomStart = 4.dp)
-    Column(Modifier.width(326.dp).clip(cut).background(Color(0xE6060A14)).border(1.2.dp, Brush.linearGradient(listOf(cyan, pink)), cut).drawBehind {
+    Column(Modifier.width(318.dp).clip(cut).background(Color(0xE6060A14)).border(1.2.dp, Brush.linearGradient(listOf(cyan, pink)), cut).drawBehind {
         val g = 16.dp.toPx(); var x = g; while (x < size.width) { drawLine(cyan.copy(alpha = 0.05f), Offset(x, 0f), Offset(x, size.height), 1f); x += g }
         var y = g; while (y < size.height) { drawLine(cyan.copy(alpha = 0.05f), Offset(0f, y), Offset(size.width, y), 1f); y += g }
         val u = 1.dp.toPx(); drawLine(pink, Offset(size.width - 70 * u, 3 * u), Offset(size.width - 14 * u, 3 * u), 3 * u); drawLine(cyan, Offset(14 * u, size.height - 3 * u), Offset(48 * u, size.height - 3 * u), 3 * u)
@@ -666,7 +667,7 @@ private fun Invisible(s: Skin) {
     var shown by remember { mutableIntStateOf(if (s.still) 0 else 1) }
     LaunchedEffect(shown, s.more, s.playing) { if (shown > 0 && !s.more) { delay(4000); shown = 0 } }
     val on = shown > 0 || s.more
-    val shade = Shadow(Color(0xCC000000), Offset(0f, 2f), 8f)
+    val shade = Shadow(Color.Black, Offset(0f, 2f), 14f)
     Box(Modifier.width(290.dp)) {
         androidx.compose.animation.AnimatedVisibility(on, Modifier.matchParentSize(), fadeIn(), fadeOut()) { Box(Modifier.fillMaxSize().clip(RoundedCornerShape(16.dp)).background(Color(0xB3141720)).border(0.8.dp, Color(0x40FFFFFF), RoundedCornerShape(16.dp))) }
         Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
@@ -692,11 +693,11 @@ fun SkinChooser(modifier: Modifier = Modifier) {
         FloatShape.entries.filter { it.skin }.forEach { k ->
             val on = Shared.shape == k && !Shared.shapeSurprise
             val pick = { Shared.changeSurprise(false); Shared.changeShape(k) }
-            Column(Modifier.width(158.dp).clip(soft(12.dp)).background(if (on) c.secondaryContainer else Color.Transparent).padding(4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Column(Modifier.width(175.dp).clip(soft(12.dp)).background(if (on) c.secondaryContainer else Color.Transparent).padding(4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Box(Modifier.fillMaxWidth().height(96.dp).clip(soft(9.dp)).background(Brush.linearGradient(listOf(Color(0xFF4C6A92), Color(0xFF8A5A83)))), contentAlignment = Alignment.Center) {
                     val none = {}
                     val s = Skin(song, true, 0.4f, 96_000, 240_000, beat, facts, Modifier, false, none, none, none, none, none, still = true)
-                    Box(Modifier.shrink(146.dp, 86.dp)) { SkinBody(k, s) }
+                    Box(Modifier.shrink(155.dp, 86.dp)) { SkinBody(k, s) }
                     // Covers the picture, so its buttons can't be pressed by mistake.
                     Box(Modifier.matchParentSize().clickable(onClickLabel = "Use ${k.label}", onClick = pick))
                 }
