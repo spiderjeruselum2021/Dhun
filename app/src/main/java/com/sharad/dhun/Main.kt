@@ -127,6 +127,9 @@ class MainActivity : ComponentActivity() {
             vm.playerOpen = true
         }
         if (i.getBooleanExtra("quiz", false)) { vm.playerOpen = false; vm.quizOpen = true }
+        if (i.hasExtra("cross")) Cross.changeSeconds(i.getIntExtra("cross", 5))
+        if (i.hasExtra("lyrics")) Lyrics.show(i.getBooleanExtra("lyrics", false))
+        if (i.hasExtra("seek")) vm.seek(i.getIntExtra("seek", 0) * 1000L)
         if (i.getBooleanExtra("player", false)) vm.playerOpen = true
         if (i.getBooleanExtra("float", false)) window.decorView.postDelayed({ if (Floating.show()) moveTaskToBack(true) }, 1500)
     }
@@ -291,7 +294,8 @@ private fun NowPlaying(vm: Vm) {
             }
         }
         Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-            if (vm.viz.on) Visual(song, tint, vm.viz, vm.playing, Modifier.widthIn(max = 420.dp).fillMaxWidth().aspectRatio(1f).clip(soft(14.dp)).swipeStyles(vm).clickable(onClickLabel = "Full screen visuals") { full = true })
+            if (Lyrics.showing) LyricsPanel(vm, song, Modifier.fillMaxSize())
+            else if (vm.viz.on) Visual(song, tint, vm.viz, vm.playing, Modifier.widthIn(max = 420.dp).fillMaxWidth().aspectRatio(1f).clip(soft(14.dp)).swipeStyles(vm).clickable(onClickLabel = "Full screen visuals") { full = true })
             else Cover(song, Modifier.widthIn(max = 420.dp).fillMaxWidth(), 14.dp)
         }
         Row(Modifier.padding(top = 22.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -302,6 +306,7 @@ private fun NowPlaying(vm: Vm) {
                     style = MaterialTheme.typography.bodyLarge, color = c.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
             }
+            IconBtn(Ic.Lyrics, if (Lyrics.showing) "Hide lyrics" else "Show lyrics", tint = if (Lyrics.showing) c.tertiary else c.onSurface, size = 28.dp) { Lyrics.show(!Lyrics.showing) }
             val fav = song.path in vm.favs
             IconBtn(if (fav) Ic.Heart else Ic.HeartOff, if (fav) "Remove from favourites" else "Add to favourites", tint = if (fav) c.tertiary else c.onSurface, size = 28.dp) { vm.toggleFav(song.path) }
         }

@@ -519,6 +519,7 @@ fun SettingsScreen(vm: Vm) {
             Heading("Look")
             SheetItem(Ic.Palette, "Colours, fonts, shapes and backgrounds") { vm.go(Screen.Look) }
         }
+        item { CrossfadeSettings() }
         item {
             Heading("Hide short clips")
             Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -570,7 +571,7 @@ fun SettingsScreen(vm: Vm) {
         }
         item {
             Heading("Privacy")
-            Text("Your listening history stays on this phone. When Dhun looks up details or new music, it sends only song and artist names to Apple Music and Deezer.", Modifier.padding(horizontal = 20.dp), style = MaterialTheme.typography.bodyMedium, color = c.onSurfaceVariant)
+            Text("Your listening history stays on this phone. When Dhun looks up details or new music, it sends only song and artist names to Apple Music and Deezer. Opening the lyrics sends them to LRCLIB, a free lyrics service.", Modifier.padding(horizontal = 20.dp), style = MaterialTheme.typography.bodyMedium, color = c.onSurfaceVariant)
             TextButton({ clearing = true }, Modifier.padding(horizontal = 8.dp, vertical = 6.dp)) { Text("Clear listening history") }
         }
     }

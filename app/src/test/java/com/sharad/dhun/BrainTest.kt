@@ -360,4 +360,32 @@ class BrainTest {
         assertTrue("mono ${clipStart(b, null, rate)}", clipStart(b, null, rate) in 24.5f..28.5f)
         assertEquals(0f, clipStart(FloatArray(rate * 50), null, rate)); assertEquals(0f, clipStart(FloatArray(100), null, rate))
     }
+
+    @Test fun readsLyrics() {
+        val w = parseLyrics("\uFEFF[ti:Test]\r\n[offset:+500]\r\n[00:10.50]One <00:11.00>two\r\n[00:05][01:05.250]Again\r\n[00:20.1]\r\n")
+        assertTrue(w.times)
+        assertEquals(listOf(4500L to "Again", 10000L to "One two", 19600L to "", 64750L to "Again"), w.lines.map { it.ms to it.text })
+        assertEquals(-1, lineAt(w.lines, 0)); assertEquals(0, lineAt(w.lines, 4500)); assertEquals(1, lineAt(w.lines, 19599)); assertEquals(3, lineAt(w.lines, 999999))
+        val p = parseLyrics("\n[ar:X]\nFirst\n\n[Chorus]\nSecond\n\n")
+        assertFalse(p.times)
+        assertEquals(listOf("First", "", "[Chorus]", "Second"), p.lines.map { it.text })
+        assertTrue(parseLyrics("").lines.isEmpty())
+    }
+
+    @Test fun choosesLyricsOfTheRightLength() {
+        val s = named("Slow Train").copy(artist = "Test Artist", durationMs = 200_000)
+        fun f(ms: Long, synced: String) = Match("Slow Train", "Test Artist", "", "", "", "", ms, "", "").let { LyricFind(it.copy(score = scoreMatch(s, it)), synced, "words", false) }
+        val live = f(206_000, "[00:01.00]a\n[00:02.00]b"); val right = f(201_000, "[00:01.00]a\n[00:02.00]b"); val plain = f(200_000, "")
+        assertEquals(right, LyricPick.order(s, listOf(live, plain, right)).first())
+        assertTrue(parseLyrics(LyricPick.use(s, right, false).text).times)
+        assertFalse(parseLyrics(LyricPick.use(s, live, false).text).times)
+        assertTrue(parseLyrics(LyricPick.use(s, live, true).text).times)
+    }
+
+    @Test fun crossfadeMaths() {
+        assertEquals(5000L, fadeLength(5, 200_000, 200_000)); assertEquals(4000L, fadeLength(12, 200_000, 12_000))
+        assertEquals(0L, fadeLength(0, 200_000, 200_000)); assertEquals(0L, fadeLength(5, 2000, 200_000)); assertEquals(5000L, fadeLength(5, 200_000, 0))
+        for (i in 0..10) { val (a, b) = fadeLevels(i / 10f); assertEquals(1f, a * a + b * b, 0.001f) }
+        assertEquals(1f, fadeLevels(0f).first); assertEquals(1f, fadeLevels(2f).second)
+    }
 }

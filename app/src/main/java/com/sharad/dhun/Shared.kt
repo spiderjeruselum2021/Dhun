@@ -71,6 +71,8 @@ object Shared {
 
     fun load(ctx: Context) {
         prefs = ctx.getSharedPreferences("settings", Context.MODE_PRIVATE)
+        Cross.load(prefs)
+        Lyrics.load(prefs)
         viz = Viz.load(prefs.getString("viz", null))
         eq = Eq.load(prefs.getString("eq", null))
         liveEq = eq
@@ -168,7 +170,7 @@ class EqProcessor : BaseAudioProcessor() {
 }
 
 /** Applies Enhance. When it is off, the sound passes through untouched. */
-class EnhanceProcessor : BaseAudioProcessor() {
+class EnhanceProcessor(private val wanted: () -> Pair<Enh, Quality?> = { Shared.liveEnh }) : BaseAudioProcessor() {
     private val enhancer = Enhancer()
     private val v = DoubleArray(2)
     private var used: Pair<Enh, Quality?>? = null
@@ -182,7 +184,7 @@ class EnhanceProcessor : BaseAudioProcessor() {
         val size = inputBuffer.remaining()
         if (size == 0) return
         val out = replaceOutputBuffer(size)
-        val live = Shared.liveEnh
+        val live = wanted()
         if (!live.first.on) {
             used = null
             out.put(inputBuffer)

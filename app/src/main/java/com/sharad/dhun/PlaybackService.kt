@@ -6,18 +6,11 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import android.os.SystemClock
-import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
 import androidx.media3.common.Timeline
-import androidx.media3.exoplayer.DefaultRenderersFactory
-import androidx.media3.exoplayer.ExoPlayer
-import androidx.media3.exoplayer.audio.AudioSink
-import androidx.media3.exoplayer.audio.DefaultAudioSink
-import androidx.media3.exoplayer.audio.DefaultAudioTrackBufferSizeProvider
-import androidx.media3.exoplayer.audio.TeeAudioProcessor
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
 import com.google.common.util.concurrent.Futures
@@ -40,7 +33,7 @@ fun Song.toMediaItem(uid: Long = uidSource.incrementAndGet()): MediaItem {
         .setMediaMetadata(
             MediaMetadata.Builder()
                 .setTitle(title).setArtist(artist).setAlbumTitle(album).setGenre(genre)
-                .setExtras(Bundle().apply { putLong("uid", uid); putLong("dur", durationMs) })
+                .setExtras(Bundle().apply { putLong("uid", uid); putLong("dur", durationMs); putString("album", if (hasAlbum) album.lowercase() + "|" + albumArtist.lowercase() else "") })
                 .build()
         )
         .build()
@@ -49,29 +42,19 @@ fun Song.toMediaItem(uid: Long = uidSource.incrementAndGet()): MediaItem {
 class PlaybackService : MediaSessionService() {
     private var session: MediaSession? = null
     private lateinit var tracker: Tracker
+    private var checker: QualityChecker? = null
+    private var crossfader: Crossfader? = null
 
     override fun onCreate() {
         super.onCreate()
-        val renderers = object : DefaultRenderersFactory(this) {
-            // The equaliser comes first, so the visuals show what is heard. A copy of the sound goes to the visuals.
-            override fun buildAudioSink(context: Context, enableFloatOutput: Boolean, enableAudioTrackPlaybackParams: Boolean): AudioSink {
-                val us = (SoundTap.BUFFER_SEC * 1_000_000).toInt()
-                return DefaultAudioSink.Builder(context)
-                    .setAudioProcessors(arrayOf(EqProcessor(), EnhanceProcessor(), TeeAudioProcessor(SoundTap)))
-                    .setAudioTrackBufferSizeProvider(DefaultAudioTrackBufferSizeProvider.Builder().setMinPcmBufferDurationUs(us).setMaxPcmBufferDurationUs(us).build())
-                    .build()
-            }
-        }
-        val player = ExoPlayer.Builder(this, renderers)
-            .setAudioAttributes(
-                AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MUSIC).build(), true
-            )
-            .setHandleAudioBecomingNoisy(true)
-            .setWakeMode(C.WAKE_MODE_LOCAL)
-            .build()
+        val cross = Crossfader(this) { checker?.known(it) }
+        crossfader = cross
+        // Stands for whichever song is in charge, also while two songs overlap.
+        val player = cross.player
         tracker = Tracker(this, player)
         player.addListener(tracker)
         val checker = QualityChecker(this, player)
+        this.checker = checker
         player.addListener(checker)
         Shared.onEnhanceOn = { checker.check() }
         Floating.service = this
@@ -79,13 +62,14 @@ class PlaybackService : MediaSessionService() {
         val open = PendingIntent.getActivity(
             this, 0, Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP), PendingIntent.FLAG_IMMUTABLE
         )
-        session = MediaSession.Builder(this, player).setSessionActivity(open).setCallback(object : MediaSession.Callback {
+        session = MediaSession.Builder(this, cross.current).setSessionActivity(open).setCallback(object : MediaSession.Callback {
             override fun onAddMediaItems(
                 mediaSession: MediaSession, controller: MediaSession.ControllerInfo, mediaItems: MutableList<MediaItem>,
             ): ListenableFuture<MutableList<MediaItem>> = Futures.immediateFuture(
                 mediaItems.map { m -> m.buildUpon().setUri(m.requestMetadata.mediaUri ?: Uri.fromFile(File(m.mediaId))).build() }.toMutableList()
             )
         }).build()
+        cross.onSwap = { session?.player = it }
     }
 
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? = session
@@ -101,7 +85,8 @@ class PlaybackService : MediaSessionService() {
         Floating.player = null
         Floating.service = null
         tracker.finish()
-        session?.run { player.release(); release() }
+        session?.release()
+        crossfader?.release()
         session = null
         super.onDestroy()
     }
@@ -195,6 +180,8 @@ private class QualityChecker(private val ctx: Context, private val player: Playe
 
     override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) = check()
     override fun onIsPlayingChanged(isPlaying: Boolean) { if (isPlaying) check() }
+
+    fun known(path: String): Quality? = known[path]
 
     fun check() {
         val path = player.currentMediaItem?.mediaId ?: return
