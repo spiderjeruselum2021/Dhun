@@ -378,7 +378,7 @@ private class Engine {
         val shades = Array(14) { i -> val q = i / 13f; val k = stops.indexOfLast { it.first <= q }.coerceAtMost(stops.size - 2); lerp(stops[k].second, stops[k + 1].second, (q - stops[k].first) / (stops[k + 1].first - stops[k].first)) }
         val ink = IntArray(14) { shades[it].toArgb() }
 
-        val spin = t * 0.25f + go * 0.9f
+        val spin = t * 0.45f + go * 0.9f
         val z = 1 + 0.10f * bass
         for (y in 0 until h) for (x in 0 until w) {
             val i = y * w + x
