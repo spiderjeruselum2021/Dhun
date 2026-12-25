@@ -31,6 +31,10 @@ data class Eq(val on: Boolean = false, val name: String = "Flat", val preamp: Fl
             preset("Classical", 3, 2, 1, 0, 0, 0, -1, 0, 2, 3),
             preset("Acoustic", 3, 3, 2, 1, 1, 1, 2, 2, 2, 1),
             preset("Treble boost", 0, 0, 0, 0, 0, 1, 3, 5, 6, 6),
+            preset("Cyber", 7, 6, 3, -1, -3, -2, 1, 4, 5, 4),
+            preset("Synthwave", 5, 5, 3, 1, -1, 0, 2, 3, 4, 3),
+            preset("Cinema", 5, 4, 2, 0, 1, 2, 3, 2, 2, 1),
+            preset("Lo-fi", 3, 4, 3, 2, 1, 0, -2, -4, -7, -9),
             preset("Night", -5, -4, -2, 0, 2, 2, 1, 0, -2, -4),
         )
 

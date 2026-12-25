@@ -267,7 +267,7 @@ fun FixScreen(vm: Vm) {
             Button({ asking = true }, enabled = vm.canEdit && !vm.fixBusy) { Text("Save all") }
         }
         val every = list.isNotEmpty() && list.all { it.song.path in picked }
-        Row(Modifier.fillMaxWidth().padding(top = 4.dp).background(if (picked.isEmpty()) Color.Transparent else c.secondaryContainer).padding(start = 8.dp, end = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().padding(top = 4.dp).background(if (chosen.isEmpty()) Color.Transparent else c.secondaryContainer).padding(start = 8.dp, end = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             Checkbox(every, { on -> picked = if (on) picked + list.map { it.song.path } else picked - list.map { it.song.path }.toSet() }, Modifier.semantics { contentDescription = "Select all" })
             Text(if (chosen.isEmpty()) "Select all" else "${chosen.size} selected", Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
             if (chosen.isNotEmpty()) CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides 42.dp) {

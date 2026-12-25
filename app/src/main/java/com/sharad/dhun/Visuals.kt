@@ -90,6 +90,11 @@ fun paletteOf(v: Viz, cover: Color?): List<Color> = when (v.colours) {
 
 private fun mix(p: List<Color>, t: Float): Color = if (t < 0.5f) lerp(p[0], p[1], t.coerceAtLeast(0f) * 2) else lerp(p[1], p[2], min(1f, t * 2 - 1))
 
+/** The same "random" number every time for the same input, so patterns hold still. */
+private fun dot(i: Int, j: Int = 0): Float { val x = sin(i * 127.1f + j * 311.7f) * 43758.547f; return x - kotlin.math.floor(x) }
+
+private val NIGHT = Color(0xFF080A1C)
+
 /** Holds everything that changes from frame to frame. */
 private class Engine {
     private val spectrum = Spectrum()
@@ -115,6 +120,12 @@ private class Engine {
     private val rings = ArrayList<FloatArray>() // x, y, age, strength
     private var plasma: Bitmap? = null
     private var plasmaPx = IntArray(0)
+    private var soft: Bitmap? = null
+    private var softPx = IntArray(0)
+    private var field = FloatArray(0)
+    private val shifts = FloatArray(24)
+    private var sinceGlitch = 0f
+    private val blobs = Array(7) { FloatArray(3) }
 
     fun step(dt: Float, playing: Boolean, v: Viz, colours: List<Color>, shape: Float) {
         time += dt
@@ -163,6 +174,16 @@ private class Engine {
                 rings.removeAll { it[2] > 1f }
             }
             VizStyle.Plasma -> flow(v, colours)
+            VizStyle.Pools -> pool(v, colours, shape)
+            VizStyle.Chrome -> chrome(v, colours, shape)
+            VizStyle.Glitch -> {
+                sinceGlitch += dt
+                for (i in shifts.indices) shifts[i] *= max(0f, 1 - dt * 7)
+                if (beat || (playing && sinceGlitch > 1.4f)) {
+                    sinceGlitch = 0f
+                    repeat(if (beat) 7 else 2) { shifts[Random.nextInt(shifts.size)] = (Random.nextFloat() - 0.5f) * 0.45f * (0.5f + bass) }
+                }
+            }
             else -> {}
         }
     }
@@ -243,6 +264,80 @@ private class Engine {
         plasma!!.setPixels(plasmaPx, 0, w, 0, 0, w, h)
     }
 
+    private fun canvas(w: Int, shape: Float): Int {
+        val h = (w * shape).roundToInt().coerceIn(w / 3, w * 3)
+        if (soft?.width != w || soft?.height != h) { soft = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888); softPx = IntArray(w * h); field = FloatArray(w * h) }
+        return h
+    }
+
+    /** Places the wandering blobs. Each one listens to its own part of the music. */
+    private fun wander(w: Int, h: Int, v: Viz) {
+        val t = time * 0.16f * (0.6f + v.fall / 3) + travel * 0.55f
+        for (i in blobs.indices) {
+            val l = levels.bar[i * (levels.size - 1) / (blobs.size - 1)]
+            blobs[i][0] = w * (0.5f + 0.44f * sin(t * (0.7f + 0.13f * i) + i * 2.1f))
+            blobs[i][1] = h * (0.5f + 0.46f * cos(t * (0.55f + 0.11f * i) + i * 1.3f))
+            blobs[i][2] = 0.55f + 1.5f * l * v.gain
+        }
+    }
+
+    /** Pools of colour that swell with the music and melt into each other where they meet. */
+    private fun pool(v: Viz, colours: List<Color>, shape: Float) {
+        val w = 66
+        val h = canvas(w, shape)
+        wander(w, h, v)
+        val tones = blobs.indices.map { i -> mix(colours, i / (blobs.size - 1f)).let { if (i % 3 == 1) lerp(it, NIGHT, 0.45f) else it } }
+        val reach = w * h * 0.03f
+        for (y in 0 until h) for (x in 0 until w) {
+            var sum = 0f; var r = 0f; var g = 0f; var b = 0f; var first = 0f; var second = 0f
+            for (i in blobs.indices) {
+                val p = blobs[i]
+                val dx = x - p[0] + 2.2f * sin(y * 0.16f + time * 0.9f + i)
+                val dy = y - p[1] + 2.2f * sin(x * 0.19f - time * 0.7f + i * 2)
+                var f = p[2] * reach / (dx * dx + dy * dy + reach * 0.35f)
+                f *= f
+                f *= f
+                sum += f; r += f * tones[i].red; g += f * tones[i].green; b += f * tones[i].blue
+                if (f > first) { second = first; first = f } else if (f > second) second = f
+            }
+            // A soft light runs along the line where two pools touch.
+            val seam = (second / (first + 1e-9f)).let { it * it * it } * (0.10f + 0.28f * levels.bass)
+            val shade = 0.72f + 0.28f * min(1f, first * 1.5f)
+            val k = shade / (sum + 1e-9f)
+            softPx[y * w + x] = Color((r * k + seam).coerceIn(0f, 1f), (g * k + seam).coerceIn(0f, 1f), (b * k + seam).coerceIn(0f, 1f)).toArgb()
+        }
+        soft!!.setPixels(softPx, 0, w, 0, 0, w, h)
+    }
+
+    /** Molten metal: the blobs form a surface, and its slope decides which part of an imaginary studio it reflects. */
+    private fun chrome(v: Viz, colours: List<Color>, shape: Float) {
+        val w = 104
+        val h = canvas(w, shape)
+        wander(w, h, v)
+        val reach = w * w * 0.05f
+        for (y in 0 until h) for (x in 0 until w) {
+            var f = 0f
+            for (p in blobs) { val dx = x - p[0]; val dy = y - p[1]; f += p[2] * reach / (dx * dx + dy * dy + reach * 0.5f) }
+            field[y * w + x] = kotlin.math.sqrt(f) + 0.05f * sin(x * 0.13f + time) * sin(y * 0.11f - time * 0.8f)
+        }
+        val table = IntArray(256) { i ->
+            val t = i / 255f
+            // Dark floor, bright horizon, dim sky, and a second glint: what makes metal look like metal.
+            val shine = (0.10f + 0.55f * kotlin.math.abs(sin(t * 7.5f)) + 0.9f * kotlin.math.exp(-((t - 0.56f) * 13).let { it * it }) + 0.5f * kotlin.math.exp(-((t - 0.86f) * 20).let { it * it })).coerceIn(0f, 1f)
+            val tint = mix(colours, t)
+            (if (shine < 0.6f) lerp(Color(0xFF05060F), lerp(tint, Color(0xFF8E99B3), 0.35f), shine / 0.6f) else lerp(lerp(tint, Color(0xFF8E99B3), 0.35f), Color.White, (shine - 0.6f) / 0.4f)).toArgb()
+        }
+        val depth = 3.4f + 2.2f * levels.bass
+        for (y in 0 until h) for (x in 0 until w) {
+            val i = y * w + x
+            val nx = field[y * w + min(w - 1, x + 1)] - field[y * w + max(0, x - 1)]
+            val ny = field[min(h - 1, y + 1) * w + x] - field[max(0, y - 1) * w + x]
+            val u = 0.5f + (ny * 0.8f + nx * 0.45f) * depth + field[i] * 0.16f + 0.05f * sin(time * 0.5f)
+            softPx[i] = table[((u - kotlin.math.floor(u)) * 255).toInt().coerceIn(0, 255)]
+        }
+        soft!!.setPixels(softPx, 0, w, 0, 0, w, h)
+    }
+
     fun DrawScope.paintOn(v: Viz, colours: List<Color>) {
         val w = size.width
         val h = size.height
@@ -306,6 +401,173 @@ private class Engine {
             VizStyle.Swirl -> front?.let { drawImage(it.asImageBitmap(), dstSize = IntSize(w.toInt(), h.toInt()), filterQuality = FilterQuality.Low) }
             VizStyle.Fire -> fireBmp?.let { drawImage(it.asImageBitmap(), dstSize = IntSize(w.toInt(), h.toInt()), filterQuality = FilterQuality.Low) }
             VizStyle.Plasma -> plasma?.let { drawImage(it.asImageBitmap(), dstSize = IntSize(w.toInt(), h.toInt()), filterQuality = FilterQuality.Low) }
+            VizStyle.Pools, VizStyle.Chrome -> soft?.let { drawImage(it.asImageBitmap(), dstSize = IntSize(w.toInt(), h.toInt()), filterQuality = FilterQuality.Medium) }
+            VizStyle.Edges -> {
+                val deep = min(w, h) * 0.34f
+                // A glow on all four sides that breathes with the bass.
+                val glow = min(w, h) * (0.10f + 0.20f * levels.bass)
+                val a = 0.25f + 0.5f * levels.bass
+                val hot = mix(colours, 0.25f + 0.5f * levels.bass)
+                drawRect(Brush.verticalGradient(listOf(hot.copy(alpha = a), Color.Transparent), 0f, glow), Offset.Zero, Size(w, glow))
+                drawRect(Brush.verticalGradient(listOf(Color.Transparent, hot.copy(alpha = a)), h - glow, h), Offset(0f, h - glow), Size(w, glow))
+                drawRect(Brush.horizontalGradient(listOf(hot.copy(alpha = a), Color.Transparent), 0f, glow), Offset.Zero, Size(glow, h))
+                drawRect(Brush.horizontalGradient(listOf(Color.Transparent, hot.copy(alpha = a)), w - glow, w), Offset(w - glow, 0f), Size(glow, h))
+                val round = 2 * (w + h)
+                val m = (n * 4).coerceIn(64, 168)
+                val gap = round / m
+                for (i in 0 until m) {
+                    val s = (i + 0.5f) * gap
+                    // Low notes sit in the middle of the top and bottom, high notes in the middle of the sides.
+                    val turn = (s - w / 2 + round) % round / round * 4
+                    val f = turn % 2
+                    val k = ((if (f < 1) f else 2 - f) * (n - 1)).roundToInt().coerceIn(0, n - 1)
+                    val l = levels.bar[k]
+                    val shake = sin(time * 46 + i * 1.9f) * (0.02f + 0.10f * kick) * l
+                    val len = deep * (0.05f + l * (0.75f + 0.35f * dot(i)) + shake).coerceAtLeast(0.02f)
+                    val p: Offset; val d: Offset
+                    when {
+                        s < w -> { p = Offset(s, 0f); d = Offset(0f, 1f) }
+                        s < w + h -> { p = Offset(w, s - w); d = Offset(-1f, 0f) }
+                        s < 2 * w + h -> { p = Offset(2 * w + h - s, h); d = Offset(0f, -1f) }
+                        else -> { p = Offset(0f, round - s); d = Offset(1f, 0f) }
+                    }
+                    val c = mix(colours, (l * 0.8f + 0.2f * dot(i, 3)).coerceIn(0f, 1f))
+                    drawLine(Brush.linearGradient(listOf(c, c.copy(alpha = 0.05f)), p, p + d * len), p, p + d * len, gap * 0.72f, StrokeCap.Round)
+                    if (v.caps) drawCircle(colours[2], gap * 0.16f, p + d * (max(len, deep * levels.cap[k]) + gap * 0.9f), alpha = 0.3f + 0.7f * levels.cap[k])
+                }
+            }
+            VizStyle.City -> {
+                val ground = h * 0.70f
+                drawRect(Brush.verticalGradient(0f to NIGHT, 0.75f to lerp(NIGHT, colours[1], 0.28f), 1f to lerp(NIGHT, colours[1], 0.5f), startY = 0f, endY = ground), Offset.Zero, Size(w, ground))
+                // The big sign glowing behind the towers.
+                val r = min(w, h) * 0.27f * (1 + 0.07f * kick)
+                val sun = Offset(w * 0.5f, ground - h * 0.30f)
+                drawCircle(Brush.radialGradient(listOf(colours[1].copy(alpha = 0.45f), Color.Transparent), sun, r * 1.8f), r * 1.8f, sun)
+                drawCircle(Brush.verticalGradient(listOf(colours[2], colours[1]), sun.y - r, sun.y + r), r, sun)
+                for (k in 0 until 7) drawRect(lerp(NIGHT, colours[1], 0.3f), Offset(sun.x - r, sun.y + r * (0.05f + k * 0.14f)), Size(2 * r, r * (0.02f + 0.012f * k)))
+                val far = 15
+                for (i in 0 until far) {
+                    val bw = w / far
+                    val bh = h * (0.12f + 0.24f * dot(i, 9))
+                    drawRect(lerp(NIGHT, colours[0], 0.16f), Offset(i * bw, ground - bh), Size(bw * 1.04f, bh))
+                }
+                val count = min(n, 22)
+                val bw = w / count
+                for (i in 0 until count) {
+                    val k = (kotlin.math.abs(i - (count - 1) / 2f) * 2).toInt() * (n - 1) / max(1, count - 1)
+                    val l = levels.bar[k.coerceIn(0, n - 1)]
+                    val bh = h * (0.05f + 0.10f * dot(i, 1) + 0.40f * l)
+                    val x = i * bw
+                    val neon = mix(colours, dot(i, 2))
+                    drawRect(Color(0xFF0A0C22), Offset(x + bw * 0.05f, ground - bh), Size(bw * 0.9f, bh))
+                    drawRect(neon, Offset(x + bw * 0.05f, ground - bh), Size(bw * 0.9f, max(2f, h * 0.004f)))
+                    drawRect(neon.copy(alpha = 0.55f), Offset(x + bw * 0.05f, ground - bh), Size(max(1.5f, bw * 0.05f), bh))
+                    val across = if (bw > w / 14) 3 else 2
+                    val rowH = h * 0.019f
+                    for (q in 1 until min(24, (bh / rowH).toInt())) for (c in 0 until across) {
+                        val on = dot(i * 31 + q, c)
+                        if (on > 0.42f) drawRect(mix(colours, on).copy(alpha = 0.25f + 0.7f * l), Offset(x + bw * (0.18f + c * 0.68f / across), ground - bh + q * rowH), Size(bw * 0.4f / across, rowH * 0.42f))
+                    }
+                    // Wet street below: the neon runs down it.
+                    val sway = sin(time * 2 + i) * bw * 0.12f
+                    drawRect(Brush.verticalGradient(listOf(neon.copy(alpha = 0.15f + 0.5f * l), Color.Transparent), ground, ground + bh * 0.75f + 1), Offset(x + bw * 0.2f + sway, ground), Size(bw * 0.6f, bh * 0.75f))
+                }
+                drawLine(colours[2], Offset(0f, ground), Offset(w, ground), max(2f, h * 0.003f), alpha = 0.8f)
+                for (i in 0 until 60) {
+                    val t = (dot(i, 5) + time * (0.9f + 0.6f * dot(i, 6)) * (0.5f + v.fall / 3)) % 1f
+                    val x = dot(i, 7) * w * 1.1f - t * w * 0.06f
+                    drawLine(Color.White, Offset(x, t * h), Offset(x - w * 0.006f, t * h + h * 0.035f), 1.5f, alpha = 0.10f + 0.16f * dot(i, 8))
+                }
+            }
+            VizStyle.Glitch -> {
+                val rows = n
+                val rh = h / rows
+                val split = w * (0.008f + 0.035f * kick)
+                for (i in 0 until rows) {
+                    val k = (kotlin.math.abs(i - (rows - 1) / 2f) * 2).toInt().coerceIn(0, n - 1)
+                    val l = levels.bar[k]
+                    val shove = shifts[i * shifts.size / rows] * w
+                    val half = w * (0.02f + 0.44f * l)
+                    val y = i * rh + rh * 0.14f
+                    val bh = rh * 0.72f
+                    val left = w / 2 - half + shove
+                    drawRect(colours[0], Offset(left - split, y), Size(half * 2, bh), 0.75f, blendMode = androidx.compose.ui.graphics.BlendMode.Screen)
+                    drawRect(colours[1], Offset(left + split, y), Size(half * 2, bh), 0.75f, blendMode = androidx.compose.ui.graphics.BlendMode.Screen)
+                    drawRect(lerp(NIGHT, colours[2], 0.25f + 0.75f * l), Offset(left + split, y), Size(max(0f, half * 2 - split * 2), bh), 0.9f)
+                    // Bits of signal that broke off.
+                    val bit = (time * 7).toInt()
+                    if (dot(i, bit) > 0.72f && l > 0.1f) drawRect(mix(colours, dot(i, bit + 1)), Offset(dot(i, bit + 2) * w, y), Size(w * 0.09f * dot(i, bit + 3), bh * 0.5f), 0.8f)
+                }
+                val gap = max(4f, h / 150)
+                var y = (time * h * 0.02f) % gap
+                while (y < h) { drawRect(Color.Black, Offset(0f, y), Size(w, gap * 0.38f), 0.30f); y += gap }
+                val band = (time * 0.13f % 1.2f - 0.1f) * h
+                drawRect(Brush.verticalGradient(listOf(Color.Transparent, colours[2].copy(alpha = 0.10f), Color.Transparent), band, band + h * 0.12f), Offset(0f, band), Size(w, h * 0.12f))
+            }
+            VizStyle.Rain -> {
+                val cols = 26
+                val cell = w / cols
+                val rows = (h / cell).toInt() + 1
+                val tail = 15
+                for (c in 0 until cols) {
+                    val l = levels.bar[c * (n - 1) / (cols - 1)]
+                    val fall = (time * (3.5f + 6 * dot(c, 1)) + travel * 7) * (0.5f + v.fall / 3)
+                    for (stream in 0..1) {
+                        val head = ((fall + dot(c, 4 + stream) * 97) % (rows + tail + 6f)).toInt()
+                        if (stream == 1 && dot(c, 8) < 0.45f) continue
+                        for (k in 0 until tail) {
+                            val row = head - k
+                            if (row !in 0 until rows) continue
+                            val fade = (1 - k / tail.toFloat())
+                            val ink = if (k == 0) Color.White else mix(colours, 0.15f + 0.85f * fade * (0.35f + l))
+                            val alpha = fade * (0.30f + 0.75f * l).coerceAtMost(1f)
+                            // Little made-up characters, built from strokes.
+                            val seed = c * 57 + row * 13 + if (k < 3) (time * 9).toInt() else 0
+                            val x = c * cell + cell * 0.18f; val y = row * cell + cell * 0.14f; val u = cell * 0.16f
+                            for (q in 0 until 4) {
+                                val a = dot(seed, q)
+                                if (q % 2 == 0) drawRect(ink, Offset(x, y + u * (a * 4).toInt()), Size(u * (2 + (a * 17 % 2)), u * 0.62f), alpha)
+                                else drawRect(ink, Offset(x + u * (a * 3.4f).toInt(), y + u * (a * 7 % 2)), Size(u * 0.62f, u * (1.6f + a * 13 % 2)), alpha)
+                            }
+                        }
+                    }
+                }
+            }
+            VizStyle.Aurora -> {
+                for (i in 0 until 70) drawCircle(Color.White, w * (0.0015f + 0.002f * dot(i, 2)), Offset(dot(i, 3) * w, dot(i, 4) * h * 0.9f), alpha = 0.25f + 0.35f * dot(i, 5) * (0.6f + 0.4f * sin(time * 2 + i)))
+                val strips = 44
+                val sw = w / strips
+                for (veil in 0 until 3) for (i in 0..strips) {
+                    val t = i / strips.toFloat()
+                    val l = levels.bar[((kotlin.math.abs(((t + veil * 0.31f) % 1f) * 2 - 1)) * (n - 1)).toInt().coerceIn(0, n - 1)]
+                    val wave = sin(t * (5 + veil * 1.7f) + time * (0.5f + 0.17f * veil) * (0.6f + v.fall / 4) + veil * 2) * 0.09f + sin(t * 13 - time * 0.8f + veil) * 0.03f
+                    val foot = h * (0.50f + veil * 0.15f + wave)
+                    val tall = h * (0.16f + 0.42f * l * v.gain)
+                    val low = mix(colours, (veil * 0.28f + 0.12f * t).coerceIn(0f, 1f))
+                    val high = mix(colours, (0.55f + veil * 0.2f).coerceAtMost(1f))
+                    drawRect(Brush.verticalGradient(0f to Color.Transparent, 0.45f to high.copy(alpha = 0.10f + 0.28f * l), 0.93f to low.copy(alpha = 0.28f + 0.6f * l), 1f to Color.Transparent, startY = foot - tall, endY = foot), Offset(i * sw - sw * 0.5f, foot - tall), Size(sw * 1.5f, tall))
+                }
+            }
+            VizStyle.Lasers -> {
+                val far = kotlin.math.hypot(w, h)
+                drawRect(Brush.verticalGradient(listOf(Color.Transparent, mix(colours, 0.3f).copy(alpha = 0.10f + 0.30f * levels.bass)), h * 0.45f, h))
+                val spots = listOf(0.08f, 0.5f, 0.92f)
+                val beams = 9
+                for ((q, sx) in spots.withIndex()) for (b in 0 until beams) {
+                    val l = levels.bar[(b * 3 + q) * (n - 1) / (beams * 3)]
+                    if (l < 0.04f) continue
+                    val open = 0.55f + 0.5f * sin(time * 0.45f * (0.5f + v.fall / 3) + q * 1.7f)
+                    val aim = -PI.toFloat() / 2 + (0.5f - sx) * 0.7f + sin(time * 0.33f + q * 2) * 0.35f + ((b - (beams - 1) / 2f) / beams) * 2.1f * open
+                    val from = Offset(w * sx, h * 1.01f)
+                    val to = from + Offset(cos(aim), sin(aim)) * far
+                    val c = mix(colours, ((b + q * 2) % beams) / (beams - 1f))
+                    val beam = Brush.linearGradient(listOf(c, c.copy(alpha = 0.12f)), from, to)
+                    drawLine(beam, from, to, w * 0.030f * (0.4f + l), StrokeCap.Butt, alpha = 0.16f + 0.18f * l)
+                    drawLine(beam, from, to, w * 0.0065f, StrokeCap.Butt, alpha = (0.2f + 0.9f * l).coerceAtMost(1f))
+                    drawLine(Color.White, from, from + (to - from) * 0.5f, w * 0.0018f, alpha = 0.7f * l)
+                }
+                for (sx in spots) drawCircle(Brush.radialGradient(listOf(Color.White.copy(alpha = 0.35f + 0.6f * levels.bass), Color.Transparent), Offset(w * sx, h), w * (0.05f + 0.10f * levels.bass)), w * (0.05f + 0.10f * levels.bass), Offset(w * sx, h))
+            }
             VizStyle.Blocks -> {
                 val cw = w / n
                 val rows = (h / cw * 1.35f).toInt().coerceIn(8, 48)
@@ -439,6 +701,9 @@ fun Visual(song: Song?, cover: Color?, viz: Viz, isPlaying: Boolean, modifier: M
             if (size.width > 0) shape = size.height / size.width
             if (frame >= 0) with(engine) { paintOn(v, colours) }
         }
+        if (viz.style == VizStyle.Edges) BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            Box(Modifier.size(minOf(maxWidth, maxHeight) * 0.36f).clip(RoundedCornerShape(12))) { Cover(song, Modifier.fillMaxSize(), 0.dp) }
+        }
         if (viz.style == VizStyle.Ring) BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             Box(Modifier.size(minOf(maxWidth, maxHeight) * 0.5f).clip(CircleShape)) { Cover(song, Modifier.fillMaxSize(), 0.dp) }
         }
@@ -556,10 +821,10 @@ fun VisualSheet(vm: Vm, song: Song, cover: Color?, full: () -> Unit, close: () -
                 HueBar("Quiet colour", v.hueLow) { vm.changeViz(vm.viz.copy(hueLow = it)) }
                 HueBar("Loud colour", v.hueHigh) { vm.changeViz(vm.viz.copy(hueHigh = it)) }
             }
-            if (v.style !in listOf(VizStyle.Wave, VizStyle.Swirl, VizStyle.Stars, VizStyle.Kaleido, VizStyle.Ripples, VizStyle.Plasma)) item { Knob("Number of bars", v.bars.toFloat(), 8f..64f, "Few, wide", "Many, thin") { vm.changeViz(vm.viz.copy(bars = it.roundToInt())) } }
+            if (v.style !in listOf(VizStyle.Wave, VizStyle.Swirl, VizStyle.Stars, VizStyle.Kaleido, VizStyle.Ripples, VizStyle.Plasma, VizStyle.Pools, VizStyle.Chrome, VizStyle.Rain, VizStyle.Aurora, VizStyle.Lasers)) item { Knob("Number of bars", v.bars.toFloat(), 8f..64f, "Few, wide", "Many, thin") { vm.changeViz(vm.viz.copy(bars = it.roundToInt())) } }
             item { Knob("Strength", v.gain, 0.5f..1.8f, "Gentle", "Strong") { vm.changeViz(vm.viz.copy(gain = it)) } }
             if (v.style != VizStyle.Wave && v.style != VizStyle.Plasma) item { Knob("Speed", v.fall, 0.5f..4f, "Slow, floating", "Quick, snappy") { vm.changeViz(vm.viz.copy(fall = it)) } }
-            if (v.style in listOf(VizStyle.Bars, VizStyle.Mirror, VizStyle.Ring, VizStyle.Blocks)) item {
+            if (v.style in listOf(VizStyle.Bars, VizStyle.Mirror, VizStyle.Ring, VizStyle.Blocks, VizStyle.Edges)) item {
                 Row(Modifier.fillMaxWidth().clickable { vm.changeViz(v.copy(caps = !v.caps)) }.padding(horizontal = 24.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text("Falling caps above the bars", Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
                     Switch(v.caps, { vm.changeViz(v.copy(caps = it)) })

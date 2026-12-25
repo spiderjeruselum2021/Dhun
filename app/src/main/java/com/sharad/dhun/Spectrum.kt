@@ -146,7 +146,8 @@ fun waveStart(s: FloatArray, room: Int): Int {
 }
 
 enum class VizStyle(val label: String) { Bars("Bars"), Mirror("Mirror bars"), Wave("Wave"), Ring("Ring"), Swirl("Swirl"), Fire("Fire"),
-    Blocks("Blocks"), Ridges("Mountains"), Stars("Stars"), Tunnel("Tunnel"), Fountain("Fountain"), Kaleido("Kaleidoscope"), Ripples("Ripples"), Plasma("Plasma") }
+    Blocks("Blocks"), Ridges("Mountains"), Stars("Stars"), Tunnel("Tunnel"), Fountain("Fountain"), Kaleido("Kaleidoscope"), Ripples("Ripples"), Plasma("Plasma"),
+    Edges("Edge burst"), Pools("Colour pools"), City("Neon city"), Glitch("Glitch"), Chrome("Liquid chrome"), Rain("Data rain"), Aurora("Aurora"), Lasers("Lasers") }
 
 enum class VizAuto(val label: String) { Off("Never"), Song("Every song"), Half("Every 30 seconds") }
 
@@ -157,6 +158,9 @@ enum class VizColours(val label: String, val stops: List<Int>?) {
     Ocean("Ocean", listOf(0xFF2757E8.toInt(), 0xFF15C2C9.toInt(), 0xFFC9FFF1.toInt())),
     Neon("Neon", listOf(0xFF8A2BFF.toInt(), 0xFFFF2BC2.toInt(), 0xFF35F2FF.toInt())),
     Ember("Ember", listOf(0xFFB3150A.toInt(), 0xFFFF7A00.toInt(), 0xFFFFE27A.toInt())),
+    Cyber("Cyber", listOf(0xFF00CFE6.toInt(), 0xFFFF2A6D.toInt(), 0xFFFFE62E.toInt())),
+    Steel("Chrome", listOf(0xFF6D7C99.toInt(), 0xFFC3D0E4.toInt(), 0xFFFFFFFF.toInt())),
+    Polar("Northern lights", listOf(0xFF19D9A0.toInt(), 0xFF3F9BFF.toInt(), 0xFFC06BFF.toInt())),
     Mine("My colours", null),
 }
 

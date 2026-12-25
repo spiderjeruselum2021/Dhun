@@ -31,18 +31,18 @@ print('SESSION',re.findall(r'state=PlaybackState \{[^}]*',sh('dumpsys media_sess
 tap('River Morning') if False else None
 b=[n for n in nodes() if n[1]=='Next song']
 a=b[0][2]; sh(f'input tap 300 {(a[1]+a[3])//2}'); time.sleep(3); shot('player')
-back()
-tap('Home'); sh('input swipe 900 1150 100 1150 300'); sh('input swipe 900 1150 100 1150 300'); time.sleep(1); shot('mood_mixes'); tap('Stats',wait=3); shot('stats'); sh('input swipe 500 1700 500 500 400'); time.sleep(1); shot('stats2')
-tap('Discover',wait=15); shot('discover')
-f=[n for n in nodes() if n[1] in('Preview',)]
-if f: tap('Preview',wait=7); shot('preview'); print('PREVIEW',bool(find('Stop preview')),flush=True); tap('Stop preview')
-tap('Home'); tap('Fix missing details',wait=12)
-if not find('still to look up') and not find('looked up'): sh('input swipe 500 1500 500 900 300'); time.sleep(1); tap('Fix missing details',wait=12)
-time.sleep(12); shot('fix'); tap('Search these songs'); sh('input text coldplay'); time.sleep(1); sh('input keyevent 4'); time.sleep(1); shot('fix_search')
-tap('Select all'); shot('fix_selected'); tap('Add selected to playlist'); tap('New playlist'); tap('Name'); sh('input text Fixlist'); time.sleep(1); tap('Create playlist'); 
-tap('Clear search'); tap('Search these songs'); sh('input text nonsense'); time.sleep(1); sh('input keyevent 4'); time.sleep(1)
-tap('Select all'); tap('Delete selected',wait=4); shot('fix_delete'); tap('Allow',wait=5); tap('Clear search'); print('BACK deleted',not find('Nonsense'),flush=True); shot('fix_after_delete')
-tap('Save all'); shot('fix_saveall'); tap('Save all',last=True,wait=25); shot('fix_saving'); time.sleep(15); shot('fix_saved'); back()
-tap('Library'); tap('Playlists'); tap('Fixlist'); shot('fix_playlist'); print('BACK tagged',bool(find('Yellow')),bool(find('Coldplay')),flush=True); back(); tap('Home'); tap('Settings',wait=2); shot('settings'); tap('Dark'); back(); shot('home_dark')
+def lastchip(t): return tap(t,last=True,wait=5)
+tap('Visuals',last=True)
+for t,col in (('Edge burst','Neon'),('Colour pools','Marigold'),('Neon city','Cyber'),('Glitch','Cyber'),('Liquid chrome','Chrome'),('Data rain','Classic'),('Aurora','Northern lights'),('Lasers','Neon')):
+    if not find(col): sh('input swipe 500 2000 500 1300 400'); time.sleep(1)
+    tap(col,wait=1)
+    if not find(t): sh('input swipe 500 1300 500 2000 400'); time.sleep(1)
+    lastchip(t); shot('viz_'+t.replace(' ','_').lower())
+    tap('Full screen',wait=6); shot('full_'+t.replace(' ','_').lower()); time.sleep(4); sh('input tap 500 1300'); time.sleep(.5); sh('input tap 970 110'); time.sleep(2)
+    if not find('Equaliser'): sh('input tap 500 1300'); time.sleep(.5); sh('input tap 970 110'); time.sleep(2)
+    tap('Visuals',last=True)
+back(); back(); sh('input keyevent 3'); time.sleep(2); sh('input swipe 500 1900 500 500 300'); time.sleep(3); shot('icon_drawer')
+sh('am start -n com.sharad.dhun/.MainActivity'); time.sleep(3); tap('Home')
+tap('Settings',wait=2); shot('settings'); tap('Dark'); back(); shot('home_dark')
 b=[n for n in nodes() if n[1]=='Next song']
 if b: a=b[0][2]; sh(f'input tap 300 {(a[1]+a[3])//2}'); time.sleep(3); shot('player_dark')
