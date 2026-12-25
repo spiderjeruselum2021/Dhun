@@ -99,6 +99,7 @@ object Shared {
     var dockBottom by mutableStateOf(false); private set
     fun changeDock(bottom: Boolean) { dockBottom = bottom; prefs.edit().putBoolean("dock_bottom", bottom).apply() }
     /** Counts taps on the floating player's text, for the skin that hides its buttons. */
+    var onlySkin by mutableStateOf<String?>(null)
     var floatTaps by mutableStateOf(0)
     var quizBest: Int get() = prefs.getInt("quiz_best", 0); set(v) = prefs.edit().putInt("quiz_best", v).apply()
     var floatX: Int get() = prefs.getInt("float_x", 40); set(v) = prefs.edit().putInt("float_x", v).apply()

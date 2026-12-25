@@ -690,7 +690,7 @@ fun SkinChooser(modifier: Modifier = Modifier) {
     val song = remember { Song("", "Song title", "Artist", "") }
     val facts = remember { Facts("44.1", 320, 75, true, false, "MP3") }
     FlowRow(modifier, horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        FloatShape.entries.filter { it.skin }.forEach { k ->
+        FloatShape.entries.filter { it.skin && Shared.onlySkin.let { o -> o == null || it.name in o } }.forEach { k ->
             val on = Shared.shape == k && !Shared.shapeSurprise
             val pick = { Shared.changeSurprise(false); Shared.changeShape(k) }
             Column(Modifier.width(175.dp).clip(soft(12.dp)).background(if (on) c.secondaryContainer else Color.Transparent).padding(4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
