@@ -247,14 +247,15 @@ fun QuizScreen(vm: Vm) {
         val wheel: @Composable (Dp) -> Unit = { d -> Wheel(d, g.paused, { g.move(it) }, ::press, ::up, { g.replay() }, { g.skip() }) { if (g.stage == Stage.Menu) g.begin() else g.pause() } }
         BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding().padding(if (isShort()) 12.dp else 20.dp), contentAlignment = Alignment.Center) {
             val high = maxHeight
+            val across = maxWidth
             // Held sideways, the wheel goes to the right of the screen, under the thumb.
-            if (maxWidth > high) Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(28.dp)) {
+            if (across > high) Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(28.dp)) {
                 screen(Modifier.weight(1f).fillMaxHeight())
-                wheel(min(min(maxWidth * 0.38f, high * 0.92f), 460.dp))
+                wheel(min(min(across * 0.38f, high * 0.92f), 460.dp))
             } else Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
                 screen(Modifier.weight(1f).widthIn(max = 720.dp).fillMaxWidth())
                 Spacer(Modifier.height(24.dp))
-                wheel(min(min(maxWidth * 0.78f, high * 0.40f), 460.dp))
+                wheel(min(min(across * 0.78f, high * 0.40f), 460.dp))
                 Spacer(Modifier.height(10.dp))
             }
         }
