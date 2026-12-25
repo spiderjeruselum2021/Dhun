@@ -58,21 +58,41 @@ fun DuplicatesScreen(vm: Vm) {
             }
             return@Column
         }
-        if (groups.isEmpty()) return@Column Empty("No duplicates found", "Every song in your library looks different.", "Back to music") { vm.back() }
-        Text(
-            "${count(groups.size, "song")} with extra copies. Exact copies are ticked for you. For the others, tap a song to listen before you decide. One copy always stays.",
-            Modifier.padding(horizontal = 20.dp), style = MaterialTheme.typography.bodyMedium, color = c.onSurfaceVariant,
-        )
-        Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        val listen: @Composable () -> Unit = {
+            if (vm.dupListen > 0) Column(Modifier.padding(horizontal = 20.dp, vertical = 8.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("Listening to compare, ${count(vm.dupListen, "song")} to go", Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                    TextButton({ vm.stopDupListen() }) { Text("Stop") }
+                }
+                LinearProgressIndicator(Modifier.fillMaxWidth())
+            } else if (!vm.dupHeard) Row(Modifier.padding(horizontal = 20.dp, vertical = 8.dp).fillMaxWidth().clip(soft(12.dp)).background(c.secondaryContainer).padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("Compare every song by sound", style = MaterialTheme.typography.titleSmall, color = c.onSecondaryContainer)
+                    Text("Finds copies with different names. Takes a few minutes the first time, with Dhun open.", style = MaterialTheme.typography.bodySmall, color = c.onSecondaryContainer)
+                }
+                Button({ vm.findDups(all = true) }) { Text("Listen") }
+            }
+            if (vm.dupHidden > 0) Row(Modifier.fillMaxWidth().clickable { vm.changeDupEverywhere(!vm.dupEverywhere) }.padding(horizontal = 20.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text("Also check ${count(vm.dupHidden, "file")} in switched-off folders or hidden as short clips", Modifier.weight(1f).padding(end = 12.dp), style = MaterialTheme.typography.bodyMedium, color = c.onSurfaceVariant)
+                Switch(vm.dupEverywhere, { vm.changeDupEverywhere(it) })
+            }
+        }
+        if (groups.isEmpty()) return@Column Column { listen(); Empty("No duplicates found", if (vm.dupHeard) "Every song in your library sounds different." else "No two files share a name or details.", "Back to music") { vm.back() } }
+        Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Button({ vm.deleteDups() }, enabled = ticked.isNotEmpty()) { Text(if (ticked.isEmpty()) "Nothing ticked" else "Delete ${ticked.size} (${mb(ticked.sumOf { it.size })})") }
             TextButton({ vm.tickExtras() }) { Text("Tick all extras") }
         }
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
+            item {
+                Text("${count(groups.size, "song")} with extra copies. Exact copies are ticked for you. For the others, tap a song to hear it before you decide. One copy always stays.",
+                    Modifier.padding(horizontal = 20.dp), style = MaterialTheme.typography.bodyMedium, color = c.onSurfaceVariant)
+                listen()
+            }
             groups.forEach { g ->
-                item(key = "h" + g.best.path + g.exact) {
-                    Text(if (g.exact) "Exact copies" else "Same song, different files", Modifier.padding(start = 20.dp, top = 16.dp, bottom = 2.dp), style = MaterialTheme.typography.titleSmall, color = c.onSurfaceVariant)
+                item(key = "h" + g.best.path + g.why) {
+                    Text(g.why.label + (if (g.note.isEmpty()) "" else ". " + g.note), Modifier.padding(start = 20.dp, top = 16.dp, bottom = 2.dp), style = MaterialTheme.typography.titleSmall, color = c.onSurfaceVariant)
                 }
-                items(g.songs, key = { "s" + g.exact + g.best.path + it.path }) { s ->
+                items(g.songs, key = { "s" + g.why + g.best.path + it.path }) { s ->
                     val on = vm.dupTicks[s.path] == true
                     Row(Modifier.fillMaxWidth().background(if (on) c.secondaryContainer else Color.Transparent), verticalAlignment = Alignment.CenterVertically) {
                         Checkbox(on, { vm.tickDup(g, s) }, Modifier.padding(start = 8.dp).semantics { contentDescription = "Delete ${s.fileName}" })

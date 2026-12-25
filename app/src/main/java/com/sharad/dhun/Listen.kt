@@ -15,6 +15,9 @@ object Listen {
     /** Where to start a clip for "Guess the song", in milliseconds. */
     fun clip(path: String): Long = decode(path, 50, true)?.let { (clipStart(it.mid, it.side, it.rate) * 1000).toLong() } ?: 0L
 
+    /** What the start of a song sounds like, for finding copies. */
+    fun print(path: String): IntArray? = decode(path, PRINT_SECONDS, true)?.let { soundPrint(it.mid, it.rate) }
+
     private fun decode(path: String, seconds: Int, opening: Boolean): Pcm? {
         val ex = MediaExtractor()
         var codec: MediaCodec? = null

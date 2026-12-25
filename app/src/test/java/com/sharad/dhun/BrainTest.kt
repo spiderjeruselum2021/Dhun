@@ -156,9 +156,10 @@ class BrainTest {
         val longer = f("l.mp3", "Tum Hi Ho", "Arijit Singh", 300)
         val t1 = f("t1.mp3", "Track 01", UNKNOWN, 262); val t2 = f("t2.mp3", "Track 01", UNKNOWN, 262)
         val g = findDuplicates(listOf(a, b, c, remix, otherArtist, longer, t1, t2), emptyList())
-        assertEquals(1, g.size)
         assertEquals(listOf(b, c, a), g[0].songs)
-        assertFalse(g[0].exact)
+        assertEquals(Same.Details, g[0].why)
+        // The longer one is offered for checking. The remix and the other singer's version are not.
+        assertEquals(2, g.size); assertEquals(Same.Name, g[1].why); assertEquals(setOf(b, longer), g[1].songs.toSet()); assertEquals("Lengths differ by 0:37", g[1].note)
     }
 
     @Test fun exactCopiesComeFirst() {
@@ -377,5 +378,75 @@ class BrainTest {
         // One empty column between letters, and narrow letters stay narrow
         assertEquals(5 + 1 + 3, dotColumns("Ti")!!.size)
         for (c in ' '..'~') assertTrue("$c", dotColumns("$c")!!.isNotEmpty() && dotColumns("$c")!!.all { it in 0..127 })
+    }
+
+    @Test fun sameFileNamesAreNeverMissed() {
+        fun one(x: Song, y: Song) = findDuplicates(listOf(x, y), emptyList())
+        // Same file name in two folders, with different lengths, tags and singers
+        assertEquals(Same.Name, one(f("a/Kesariya.mp3", "Kesariya", "Arijit Singh", 268), f("b/Kesariya.m4a", "kesariya song", "T-Series", 301)).single().why)
+        for ((x, y) in listOf("Pal Pal (1).mp3" to "Pal Pal.mp3", "Pal Pal - Copy.mp3" to "Pal Pal.mp3", "Pal Pal copy 2.mp3" to "Pal Pal.opus", "Pal_Pal_[320kbps].mp3" to "Pal Pal.mp3",
+            "Kishore - Pal Pal.mp3" to "Pal Pal - Kishore.mp3", "মায়াবিনী (1).mp3" to "মায়াবিনী.m4a", "Pal Pal (Official Video).mp3" to "Pal Pal.mp3"))
+            assertEquals("$x / $y", 1, one(f("q/$x", x.substringBeforeLast('.'), UNKNOWN, 200), f("r/$y", y.substringBeforeLast('.'), UNKNOWN, 230)).size)
+        // Singers written differently: not listed on the name alone, but worth listening to
+        val x = f("a/p.mp3", "Tum Hi Ho", "Arijit Singh", 262); val y = f("b/q.mp3", "Tum Hi Ho", "T-Series", 264)
+        assertTrue(one(x, y).isEmpty()); assertEquals(1, namesakes(listOf(x, y), loose = true).size)
+        // Not copies
+        assertTrue(one(f("a/Track 01.mp3", "Track 01", UNKNOWN, 200), f("b/Track 01.mp3", "Track 01", UNKNOWN, 260)).isEmpty())
+        assertTrue(one(f("a/Halo.mp3", "Halo", "Beyonce", 260), f("b/Halo (Remix).mp3", "Halo (Remix)", "Beyonce", 260)).isEmpty())
+        assertTrue(one(f("a/x.mp3", "Hero", "Enrique Iglesias", 260), f("b/y.mp3", "Hero", "Mariah Carey", 260)).isEmpty())
+    }
+
+    /** A made-up song: random chords, melody and drums. */
+    private fun tune(seed: Int, rate: Int, sec: Int, late: Float = 0f, loud: Float = 1f, noise: Float = 0f, dull: Boolean = false): FloatArray {
+        val r = kotlin.random.Random(seed); val beat = 0.42f + r.nextFloat() * 0.25f
+        val chord = List(16) { val root = r.nextInt(12); listOf(root, root + (if (r.nextBoolean()) 4 else 3), root + 7) }
+        val lead = List(400) { if (r.nextFloat() < 0.2f) -1 else r.nextInt(24) }
+        fun hz(n: Int, base: Double) = base * Math.pow(2.0, n / 12.0)
+        val z = kotlin.random.Random(seed * 7 + 1); val out = FloatArray(rate * sec); var lp = 0f
+        for (i in out.indices) {
+            val t = i / rate.toDouble() - late
+            var v = 0.0
+            if (t >= 0) {
+                val b = (t / beat).toInt(); val w = 2 * Math.PI * t
+                for (n in chord[(b / 4) % 16]) v += 0.12 * Math.sin(w * hz(n, 130.81)) + 0.05 * Math.sin(2 * w * hz(n, 130.81))
+                val m = lead[(t / beat * 2).toInt() % 400]; if (m >= 0) v += 0.2 * Math.sin(w * hz(m, 261.63)) + 0.08 * Math.sin(3 * w * hz(m, 261.63))
+                val p = t / beat - b; v += 0.3 * Math.sin(2 * Math.PI * 60 * p * beat) * Math.exp(-9 * p)
+            }
+            var x = (v * loud).toFloat() + noise * (z.nextFloat() - 0.5f)
+            if (dull) { lp += 0.25f * (x - lp); x = lp }
+            out[i] = x
+        }
+        return out
+    }
+
+    @Test fun recordingsAreKnownBySound() {
+        val a = soundPrint(tune(1, 44100, 80), 44100)!!
+        val copies = listOf("quiet, noisy" to soundPrint(tune(1, 44100, 80, loud = 0.4f, noise = 0.12f), 44100)!!, "48 kHz, muffled" to soundPrint(tune(1, 48000, 80, dull = true), 48000)!!,
+            "9.3 s intro" to soundPrint(tune(1, 44100, 80, late = 9.33f, noise = 0.05f), 44100)!!, "22 kHz" to soundPrint(tune(1, 22050, 80, late = 0.08f), 22050)!!)
+        for ((n, b) in copies) { val g = printGap(a, b); println("copy $n $g"); assertTrue("$n $g", g < SAME_SOUND - 0.05f) }
+        val others = (2..14).map { soundPrint(tune(it, 44100, 80), 44100)!! }
+        val least = (others + a).let { l -> l.indices.flatMap { i -> (i + 1 until l.size).map { printGap(l[i], l[it]) } }.min() }
+        println("closest different songs $least"); assertTrue("$least", least > SAME_SOUND + 0.05f)
+        assertEquals(null, soundPrint(FloatArray(44100 * 80), 44100)); assertEquals(null, soundPrint(FloatArray(44100 * 80) { Math.sin(it * 0.06).toFloat() }, 44100))
+        // Finds the copies among the others without comparing everything, whatever they are called
+        val all = (others + copies.map { it.second } + listOf(a)).mapIndexed { i, p -> "/m/n$i.mp3" to p }.toMap()
+        val songs = all.keys.mapIndexed { i, p -> Song(p, "Name${"abcdefghijklmnopqrstuvwxyz"[i]}", UNKNOWN, "", durationMs = 180_000L + i * 9_000, size = 4_000_000) }
+        val g = findDuplicates(songs, emptyList(), prints = all).single()
+        assertEquals(Same.Sound, g.why); assertEquals(5, g.songs.size)
+        // Matched by sound with one and by details with another: one group, not two
+        val m = listOf(f("a.mp3", "River", "P", 200), f("zz.mp3", "Qwerty", UNKNOWN, 200), f("c.mp3", "River", "P", 201))
+        assertEquals(3, findDuplicates(m, emptyList(), prints = mapOf(m[0].path to a, m[1].path to copies[0].second)).single().songs.size)
+        // Namesakes that sound different say so
+        val p = listOf(f("a/River.mp3", "River", UNKNOWN, 200), f("b/River.mp3", "River", UNKNOWN, 201))
+        val h = findDuplicates(p, emptyList(), prints = mapOf(p[0].path to others[0], p[1].path to others[1])).single()
+        assertEquals(Same.Name, h.why); assertEquals("They sound different", h.note)
+    }
+
+    @Test fun duplicateSearchCopesWithALargeLibrary() {
+        val r = kotlin.random.Random(4); val w = List(900) { "w" + it.toString(36) + "xy" }
+        val songs = (0 until 4000).map { Song("/m/$it.mp3", w.random(r) + " " + w.random(r), "Singer ${r.nextInt(300)}", "", durationMs = 120_000L + r.nextInt(240_000), size = 4_000_000) }
+        val prints = songs.associate { it.path to IntArray(460) { r.nextInt(1 shl 24) } }
+        val t = System.nanoTime(); findDuplicates(songs, emptyList(), prints = prints); val ms = (System.nanoTime() - t) / 1_000_000
+        println("4000 songs in $ms ms"); assertTrue("$ms", ms < 15_000)
     }
 }

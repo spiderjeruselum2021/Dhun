@@ -231,6 +231,7 @@ private fun Welcome(vm: Vm) {
     Column(Modifier.widthIn(max = 620.dp).fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(28.dp), verticalArrangement = Arrangement.Bottom) {
         if (!isShort()) { Collage(emptyList(), Modifier.size(132.dp), 14.dp); Spacer(Modifier.height(28.dp)) }
         Text("Play the music on your device", style = MaterialTheme.typography.displaySmall)
+        Text("Dhun, by Claude ft. Sharad", Modifier.padding(top = 6.dp), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.tertiary)
         Spacer(Modifier.height(12.dp))
         Text(
             if (refused) "Dhun can't find your songs without this access. Open Settings, then Permissions, and allow Music and audio."
