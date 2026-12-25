@@ -334,6 +334,8 @@ class BrainTest {
     }
 
     @Test fun quizScoring() {
+        assertEquals("Arijit Singh - Tum Hi Ho", quizTitle(named("01 - Arijit Singh - Tum Hi Ho (320 kbps)")))
+        assertTrue(tooAlike(named("Fix You [320kbps]"), named("Fix You")))
         assertEquals(100, quizPoints(1f)); assertEquals(50, quizPoints(0f))
         assertEquals(0, dropped(0.9f, 5)); assertEquals(3, dropped(0.05f, 5)); assertEquals(1, dropped(0.05f, 3))
     }

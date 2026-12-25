@@ -201,9 +201,11 @@ fun QuizScreen(vm: Vm) {
     DisposableEffect(Unit) {
         goOn = vm.hush()
         view.keepScreenOn = true
+        val act = ctx as? android.app.Activity
+        act?.requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT // turning the phone would end the game
         val watch = LifecycleEventObserver { _, e -> if (e == Lifecycle.Event.ON_STOP) { if (g.stage == Stage.Ask) g.pause(true) else if (g.stage != Stage.Over) g.menu() } }
         life.lifecycle.addObserver(watch)
-        onDispose { life.lifecycle.removeObserver(watch); view.keepScreenOn = false; g.player.release(); if (goOn && !handedOver) vm.resume() }
+        onDispose { life.lifecycle.removeObserver(watch); view.keepScreenOn = false; if (act?.isChangingConfigurations != true) act?.requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED; g.player.release(); if (goOn && !handedOver) vm.resume() }
     }
     LaunchedEffect(Unit) {
         var last = 0L
@@ -299,7 +301,7 @@ private fun ColumnScope.AskPage(g: Game) {
             Cover(q.song, Modifier.size(64.dp))
             Column(Modifier.weight(1f)) {
                 Text(when { g.answer == q.song -> "Right! +${g.gained}"; g.answer == null -> "It was this one"; else -> "Not that one" }, style = MaterialTheme.typography.titleLarge, color = c.onSurface)
-                Text(q.song.artist, style = MaterialTheme.typography.bodyMedium, color = c.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (q.song.hasArtist) Text(q.song.artist, style = MaterialTheme.typography.bodyMedium, color = c.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         } else {
             Pulse(g.stage == Stage.Ask && !g.paused, Modifier.size(64.dp))
@@ -314,7 +316,7 @@ private fun ColumnScope.AskPage(g: Game) {
             val correct = open && s == q.song
             val wrong = open && s == g.answer && s != q.song
             Line(
-                s.title, !open && g.sel == i && !out, Modifier.weight(1f).alpha(show),
+                quizTitle(s), !open && g.sel == i && !out, Modifier.weight(1f).alpha(show),
                 mark = if (correct) Ic.Check else if (wrong) Ic.Close else null,
                 fill = if (correct) c.tertiaryContainer else if (wrong) c.errorContainer else null,
                 ink = if (correct) c.onTertiaryContainer else if (wrong) c.onErrorContainer else null,

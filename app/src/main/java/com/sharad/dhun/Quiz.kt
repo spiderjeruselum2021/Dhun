@@ -17,12 +17,15 @@ class Question(val song: Song, val options: List<Song>)
 
 private val nameless = Regex("^(track|audio|aud|rec|recording|voice|unknown|untitled|new recording|whatsapp|ptt|sound|song|music|file)?[\\s_\\-0-9.]*(wa[0-9]+)?$", RegexOption.IGNORE_CASE)
 
+/** The title without track numbers and download-site clutter. */
+fun quizTitle(s: Song): String = cleanName(s.title)
+
 /** Songs whose titles can be guessed: long enough, properly named, and only one of each title. */
 fun quizSongs(songs: List<Song>): List<Song> =
-    songs.filter { it.durationMs >= 30_000 && norm(it.title).isNotBlank() && !nameless.matches(it.title.trim()) }.distinctBy { norm(it.title) }
+    songs.filter { it.durationMs >= 30_000 && norm(quizTitle(it)).isNotBlank() && !nameless.matches(quizTitle(it)) }.distinctBy { norm(quizTitle(it)) }
 
 /** Titles so alike that telling them apart would be unfair, such as a song and its remix. */
-fun tooAlike(a: Song, b: Song): Boolean { val x = norm(a.title); val y = norm(b.title); return x == y || x in y || y in x }
+fun tooAlike(a: Song, b: Song): Boolean { val x = norm(quizTitle(a)); val y = norm(quizTitle(b)); return x == y || x in y || y in x }
 
 /**
  * [pool] is what gets asked, [all] is where the wrong answers come from.
