@@ -176,6 +176,7 @@ private class Engine {
             VizStyle.Plasma -> flow(v, colours)
             VizStyle.Pools -> pool(v, colours, shape)
             VizStyle.Chrome -> chrome(v, colours, shape)
+            VizStyle.Falling -> fall(v, colours, shape)
             VizStyle.Glitch -> {
                 sinceGlitch += dt
                 for (i in shifts.indices) shifts[i] *= max(0f, 1 - dt * 7)
@@ -345,6 +346,130 @@ private class Engine {
         soft!!.setPixels(softPx, 0, w, 0, 0, w, h)
     }
 
+    // Distance and direction of every pixel from the big galaxy, worked out once per size.
+    private var polarFor = 0
+    private var far = FloatArray(0)
+    private var turn = FloatArray(0)
+    private var wind = FloatArray(0)
+    private val order = floatArrayOf(0f, 8f, 2f, 10f, 12f, 4f, 14f, 6f, 3f, 11f, 1f, 9f, 15f, 7f, 13f, 5f)
+
+    /** Pixel art: someone tumbling through space towards spinning galaxies. */
+    private fun fall(v: Viz, colours: List<Color>, shape: Float) {
+        val w = 60 + (v.bars * 1.2f).toInt()
+        val h = canvas(w, shape)
+        val t = time * (0.6f + v.fall / 4)
+        val go = travel * 0.8f
+        val bass = min(1f, levels.bass * v.gain)
+        val mid = min(1f, levels.bar[levels.size / 3] * v.gain)
+        val cx = w * 0.5f
+        val cy = h * 0.66f
+        val scale = min(w.toFloat(), h * 0.6f)
+        if (polarFor != w * 10_000 + h) {
+            polarFor = w * 10_000 + h
+            far = FloatArray(w * h); turn = FloatArray(w * h); wind = FloatArray(w * h)
+            for (y in 0 until h) for (x in 0 until w) {
+                val dx = (x - cx) / scale; val dy = (y - cy) / scale / 0.72f; val i = y * w + x
+                far[i] = kotlin.math.hypot(dx, dy) + 1e-3f; turn[i] = kotlin.math.atan2(dy, dx); wind[i] = kotlin.math.ln(far[i])
+            }
+        }
+        // Fourteen shades, from deep space to white. Dots of two neighbouring shades stand in for those in between.
+        val night = Color(0xFF040612)
+        val stops = listOf(0f to night, 0.30f to lerp(night, colours[0], 0.45f), 0.55f to lerp(colours[0], colours[1], 0.45f), 0.78f to colours[1], 0.93f to colours[2], 1f to Color.White)
+        val shades = Array(14) { i -> val q = i / 13f; val k = stops.indexOfLast { it.first <= q }.coerceAtMost(stops.size - 2); lerp(stops[k].second, stops[k + 1].second, (q - stops[k].first) / (stops[k + 1].first - stops[k].first)) }
+        val ink = IntArray(14) { shades[it].toArgb() }
+
+        val spin = t * 0.25f + go * 0.9f
+        val z = 1 + 0.10f * bass
+        for (y in 0 until h) for (x in 0 until w) {
+            val i = y * w + x
+            val r = far[i]
+            val arm = 0.5f + 0.5f * cos(2 * (turn[i] - spin) + wind[i] * 5.2f)
+            val fine = 0.5f + 0.5f * cos(5 * (turn[i] - spin * 1.15f) + wind[i] * 9)
+            val core = r / (0.085f * z)
+            field[i] = kotlin.math.exp(-r / (0.30f * z)) * (0.22f + 0.95f * arm * arm + 0.22f * fine * arm) + (if (core < 3) (0.75f + 0.5f * bass) * kotlin.math.exp(-core * core) else 0f) +
+                0.10f * kotlin.math.exp(-r * 1.3f) + 0.05f * sin(x * 0.07f + t * 0.1f) * sin(y * 0.05f - t * 0.07f) + 0.02f
+        }
+        // Small galaxies drift past on the way down. They stay out of the space around the person.
+        for (g in 0 until 4) {
+            val c = (dot(g, 1) + t * 0.018f + go * 0.05f) % 1f
+            val a = if (g % 2 == 0) -0.12f + 0.5f * dot(g, 2) else PI.toFloat() + 0.12f - 0.5f * dot(g, 2)
+            val d = (0.34f + 0.7f * c) * scale
+            val gx = cx + cos(a) * d; val gy = cy + sin(a) * d * 1.25f - (if (g > 1) h * 0.5f * c else 0f)
+            val size = scale * (0.035f + 0.10f * c)
+            val show = min(1f, c * 5) * min(1f, (1 - c) * 5)
+            val reach = (size * 4).toInt() + 1
+            for (y in max(0, (gy - reach).toInt())..min(h - 1, (gy + reach).toInt())) for (x in max(0, (gx - reach).toInt())..min(w - 1, (gx + reach).toInt())) {
+                val u = (x - gx) / size
+                val s = ((y - gy) + 0.45f * (x - gx) * (if (g % 2 == 0) -1 else 1)) / size / 0.55f
+                val q = kotlin.math.hypot(u, s) + 1e-3f
+                if (q > 4.5f) continue
+                val arm = 0.5f + 0.5f * cos(2 * (kotlin.math.atan2(s, u) - t * (0.6f + 0.2f * g)) + kotlin.math.ln(q) * 4)
+                val glow = show * (kotlin.math.exp(-q * 1.1f) * (0.25f + 0.8f * arm * arm) + 0.8f * kotlin.math.exp(-(q * 2.4f) * (q * 2.4f)))
+                val i = y * w + x
+                field[i] = max(field[i], field[i] * 0.5f + glow)
+            }
+        }
+        for (y in 0 until h) for (x in 0 until w) {
+            val i = y * w + x
+            softPx[i] = ink[(field[i].coerceIn(0f, 1f) * 13 + (order[(y and 3) * 4 + (x and 3)] + 0.5f) / 16).toInt().coerceIn(0, 13)]
+        }
+        fun put(x: Int, y: Int, c: Color, a: Float) { if (x in 0 until w && y in 0 until h) { val i = y * w + x; softPx[i] = lerp(Color(softPx[i]), c, a.coerceIn(0f, 1f)).toArgb() } }
+
+        for (i in 0 until 110) {
+            val s = (dot(i, 3) + t * 0.05f * (0.5f + dot(i, 4)) + go * 0.25f) % 1f
+            val a = dot(i, 5) * 2 * PI.toFloat()
+            val d = (0.12f + s * s * 1.6f) * scale
+            val x = cx + cos(a) * d; val y = cy + sin(a) * d * 1.2f
+            put(x.toInt(), y.toInt(), if (i % 4 == 0) shades[10] else Color.White, min(1f, s * 2) * (0.45f + 0.55f * kotlin.math.abs(sin(t * 2 + i))))
+            if (s > 0.72f && i % 3 == 0) put((x - cos(a) * 1.6f).toInt(), (y - sin(a) * 1.6f).toInt(), shades[9], 0.5f)
+        }
+
+        // The person: a little skeleton, turned slowly, with limbs that flail more when the music does.
+        val fx = w * 0.5f + sin(t * 0.7f) * w * 0.07f
+        val fy = h * 0.33f + sin(t * 0.9f + 1) * h * 0.018f
+        val l = scale * 0.37f * (1 + 0.03f * bass)
+        val angle = 2.45f + sin(t * 0.45f) * 0.55f + sin(t * 0.23f) * 0.3f
+        val ca = cos(angle); val sa = sin(angle)
+        val flap = 0.12f + 0.38f * mid
+        val w1 = sin(t * 2.6f) * flap; val w2 = sin(t * 2.6f + 1.7f) * flap
+        val k1 = sin(t * 2.1f + 0.6f) * 0.22f; val k2 = sin(t * 2.1f + 2.6f) * 0.22f
+        val half = PI.toFloat() / 2
+        fun from(o: Offset, a: Float, len: Float) = Offset(o.x + cos(a) * len, o.y + sin(a) * len)
+        val sh1 = Offset(-0.13f, -0.24f); val sh2 = Offset(0.13f, -0.24f); val h1 = Offset(-0.07f, 0.12f); val h2 = Offset(0.07f, 0.12f)
+        val e1 = from(sh1, 2 * half + 0.45f + w1, 0.25f); val a1 = from(e1, 2 * half + 0.95f + w1 * 1.6f, 0.24f)
+        val e2 = from(sh2, -0.55f - w2, 0.25f); val a2 = from(e2, -0.95f - w2 * 1.6f, 0.24f)
+        val n1 = from(h1, half + 0.42f + k1, 0.29f); val f1 = from(n1, half - 0.25f + k1 * 1.5f, 0.28f)
+        val n2 = from(h2, half - 0.30f - k2, 0.29f); val f2 = from(n2, half + 0.55f - k2 * 1.5f, 0.28f)
+        val skin = Color(0xFFDB9E78); val shirt = Color(0xFFD3D9E4); val jeans = Color(0xFF3B4A78); val shoe = Color(0xFF171A2B); val hair = Color(0xFF241A1E)
+        val toLight = Offset(cx - fx, cy - fy).let { it / it.getDistance().coerceAtLeast(1f) }
+        fun limb(p: Offset, q: Offset, ra: Float, rb: Float, c: Color) {
+            fun at(o: Offset) = Offset(fx + (o.x * ca - o.y * sa) * l, fy + (o.x * sa + o.y * ca) * l)
+            val a = at(p); val b = at(q); val dx = b.x - a.x; val dy = b.y - a.y
+            val len = max(1e-4f, dx * dx + dy * dy)
+            val m = max(ra, rb) * l + 1
+            for (y in max(0, (min(a.y, b.y) - m).toInt())..min(h - 1, (max(a.y, b.y) + m).toInt())) for (x in max(0, (min(a.x, b.x) - m).toInt())..min(w - 1, (max(a.x, b.x) + m).toInt())) {
+                val s = (((x - a.x) * dx + (y - a.y) * dy) / len).coerceIn(0f, 1f)
+                val ox = x - a.x - dx * s; val oy = y - a.y - dy * s
+                val r = max(0.72f, (ra + (rb - ra) * s) * l)
+                if (ox * ox + oy * oy > r * r) continue
+                // The side facing the galaxy catches its light.
+                val n = (ox * toLight.x + oy * toLight.y) / r
+                softPx[y * w + x] = (if (n > 0.5f) lerp(c, shades[11], 0.68f) else lerp(Color.Black, c, if (n < -0.25f) 0.64f else if (n < 0.3f) 0.86f else 1f)).toArgb()
+            }
+        }
+        limb(h1, n1, 0.062f, 0.052f, jeans); limb(n1, f1, 0.052f, 0.036f, jeans); limb(f1, from(f1, half + 0.5f, 0.07f), 0.042f, 0.03f, shoe)
+        limb(h2, n2, 0.062f, 0.052f, jeans); limb(n2, f2, 0.052f, 0.036f, jeans); limb(f2, from(f2, half + 0.2f, 0.07f), 0.042f, 0.03f, shoe)
+        limb(sh1, e1, 0.05f, 0.042f, shirt); limb(e1, a1, 0.04f, 0.03f, shirt); limb(a1, from(a1, 2 * half + 0.95f + w1 * 1.6f, 0.05f), 0.034f, 0.026f, skin)
+        limb(sh2, e2, 0.05f, 0.042f, shirt); limb(e2, a2, 0.04f, 0.03f, shirt); limb(a2, from(a2, -0.95f - w2 * 1.6f, 0.05f), 0.034f, 0.026f, skin)
+        limb(Offset(0f, -0.20f), Offset(0f, 0.10f), 0.15f, 0.105f, shirt); limb(Offset(0f, -0.30f), Offset(0f, -0.36f), 0.045f, 0.045f, skin); limb(Offset(0f, -0.44f), Offset(0f, -0.47f), 0.088f, 0.084f, hair)
+        // Sparks trail upwards behind the fall.
+        for (i in 0 until 18) {
+            val s = (dot(i, 7) + t * (0.35f + 0.2f * dot(i, 8))) % 1f
+            if (dot(i, (t * 8).toInt()) > 0.25f) put((fx + (dot(i, 9) - 0.5f) * l * 0.9f * (1 + s) + sin(t + i) * 2).toInt(), (fy - l * 0.35f - s * l * 1.5f).toInt(), shades[10], 1 - s)
+        }
+        soft!!.setPixels(softPx, 0, w, 0, 0, w, h)
+    }
+
     fun DrawScope.paintOn(v: Viz, colours: List<Color>) {
         val w = size.width
         val h = size.height
@@ -409,6 +534,7 @@ private class Engine {
             VizStyle.Fire -> fireBmp?.let { drawImage(it.asImageBitmap(), dstSize = IntSize(w.toInt(), h.toInt()), filterQuality = FilterQuality.Low) }
             VizStyle.Plasma -> plasma?.let { drawImage(it.asImageBitmap(), dstSize = IntSize(w.toInt(), h.toInt()), filterQuality = FilterQuality.Low) }
             VizStyle.Pools, VizStyle.Chrome -> soft?.let { drawImage(it.asImageBitmap(), dstSize = IntSize(w.toInt(), h.toInt()), filterQuality = FilterQuality.Medium) }
+            VizStyle.Falling -> soft?.let { drawImage(it.asImageBitmap(), dstSize = IntSize(w.toInt(), h.toInt()), filterQuality = FilterQuality.None) }
             VizStyle.Edges -> {
                 val deep = min(w, h) * 0.34f
                 // A glow on all four sides that breathes with the bass.
@@ -828,7 +954,8 @@ fun VisualSheet(vm: Vm, song: Song, cover: Color?, full: () -> Unit, close: () -
                 HueBar("Quiet colour", v.hueLow) { vm.changeViz(vm.viz.copy(hueLow = it)) }
                 HueBar("Loud colour", v.hueHigh) { vm.changeViz(vm.viz.copy(hueHigh = it)) }
             }
-            if (v.style !in listOf(VizStyle.Wave, VizStyle.Swirl, VizStyle.Stars, VizStyle.Kaleido, VizStyle.Ripples, VizStyle.Plasma, VizStyle.Pools, VizStyle.Chrome, VizStyle.Rain, VizStyle.Aurora, VizStyle.Lasers)) item { Knob("Number of bars", v.bars.toFloat(), 8f..64f, "Few, wide", "Many, thin") { vm.changeViz(vm.viz.copy(bars = it.roundToInt())) } }
+            if (v.style == VizStyle.Falling) item { Knob("Pixels", v.bars.toFloat(), 8f..64f, "Large, chunky", "Small, fine") { vm.changeViz(vm.viz.copy(bars = it.roundToInt())) } }
+            if (v.style !in listOf(VizStyle.Falling, VizStyle.Wave, VizStyle.Swirl, VizStyle.Stars, VizStyle.Kaleido, VizStyle.Ripples, VizStyle.Plasma, VizStyle.Pools, VizStyle.Chrome, VizStyle.Rain, VizStyle.Aurora, VizStyle.Lasers)) item { Knob("Number of bars", v.bars.toFloat(), 8f..64f, "Few, wide", "Many, thin") { vm.changeViz(vm.viz.copy(bars = it.roundToInt())) } }
             item { Knob("Strength", v.gain, 0.5f..1.8f, "Gentle", "Strong") { vm.changeViz(vm.viz.copy(gain = it)) } }
             if (v.style != VizStyle.Wave && v.style != VizStyle.Plasma) item { Knob("Speed", v.fall, 0.5f..4f, "Slow, floating", "Quick, snappy") { vm.changeViz(vm.viz.copy(fall = it)) } }
             if (v.style in listOf(VizStyle.Bars, VizStyle.Mirror, VizStyle.Ring, VizStyle.Blocks, VizStyle.Edges)) item {
