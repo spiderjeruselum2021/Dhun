@@ -118,8 +118,9 @@ class MainActivity : ComponentActivity() {
     private fun testHook(i: Intent?) {
         if (applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE == 0 || i == null) return
         i.getStringExtra("look")?.let { n -> Look.ready.firstOrNull { it.first == n }?.let { Shared.changeLook(it.second) } ?: Shared.changeLook(rollLook(Shared.look, kotlin.random.Random(n.hashCode()))) }
+        i.getStringExtra("shape")?.let { Shared.changeSurprise(false); Shared.changeShape(FloatShape.valueOf(it), i.getIntExtra("seed", 8)) }
         i.getStringExtra("theme")?.let { vm.setThemeMode(it) }
-        i.getStringExtra("screen")?.let { n -> vm.tab(when (n) { "library" -> Screen.Library; "stats" -> Screen.Stats; "look" -> Screen.Look; else -> Screen.Home }) }
+        i.getStringExtra("screen")?.let { n -> vm.tab(when (n) { "library" -> Screen.Library; "stats" -> Screen.Stats; "look" -> Screen.Look; "settings" -> Screen.Settings; else -> Screen.Home }) }
         i.getStringExtra("viz")?.let { n ->
             Shared.changeViz(Shared.viz.copy(style = VizStyle.valueOf(n), colours = VizColours.valueOf(i.getStringExtra("colours") ?: "Neon"), on = true))
             Shared.openFull = true

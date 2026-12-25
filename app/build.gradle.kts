@@ -12,8 +12,8 @@ android {
         applicationId = "com.sharad.dhun"
         minSdk = 30
         targetSdk = 35
-        versionCode = 11
-        versionName = "1.10"
+        versionCode = 12
+        versionName = "1.11"
         ndk { abiFilters += if (project.hasProperty("emulator")) "x86_64" else "arm64-v8a" }
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }

@@ -8,7 +8,7 @@ A music player for the songs already on your phone.
 - **Enhance:** finds where compression cut the high notes and rebuilds them as the song plays, with fuller bass, wider stereo and even volume. Files are never changed
 - **Look:** ready-made looks, your own colours, fonts, corners, covers and backgrounds, or one tap for a random look
 - **Visuals:** twenty-three animations that move with the music, with your own colours, speed and strength, a randomiser and a full-screen lock
-- **Equaliser and floating player:** ten bands with presets, and a small player that stays over other apps
+- **Equaliser and floating player:** ten bands with presets, and a small player that stays over other apps, in 18 shapes or a random one each time
 - **Clean up:** find duplicate songs, delete them, and restore them for 30 days
 - **Suggestions:** daily mixes learned from what you finish, skip and replay, and at what time of day
 - **Discover:** new songs from similar artists, with 30-second previews

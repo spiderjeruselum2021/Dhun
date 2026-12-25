@@ -13,22 +13,35 @@ import android.view.MotionEvent
 import android.view.WindowManager
 import android.hardware.display.DisplayManager
 import android.view.Display
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.GenericShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathMeasure
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInteropFilter
 import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -61,6 +74,7 @@ object Floating {
         val p = player ?: return false
         if (window != null) return true
         if (p.mediaItemCount == 0 || !allowed(ctx)) return false
+        if (Shared.shapeSurprise) Shared.rollShape()
         return runCatching { window = FloatWindow(ctx, p).also { it.open() } }.onFailure { window = null }.isSuccess
     }
 
@@ -170,6 +184,16 @@ private fun FloatPlayer(p: Player, drag: (Int, Int) -> Unit, open: () -> Unit, c
         }
     }
 
+    if (Shared.shape != FloatShape.Classic) return Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        ShapedPlayer(p, song, playing, repeat, pos, eqOpen, grip, ::playPause, { eqOpen = !eqOpen }, close)
+        if (eqOpen && !small) Surface(Modifier.padding(top = 6.dp).width(320.dp), shape = soft(12.dp), color = c.surfaceContainer, contentColor = c.onSurface) {
+            Column(Modifier.border(1.dp, c.outlineVariant, soft(12.dp)).padding(8.dp)) {
+                SeekRow(p, pos) { pos = it }
+                EqPanel()
+            }
+        }
+    }
+
     Surface(Modifier.width(if (small) 316.dp else 320.dp), shape = soft(12.dp), color = c.surfaceContainer, contentColor = c.onSurface, shadowElevation = 6.dp) {
         Column(Modifier.border(1.dp, c.outlineVariant, soft(12.dp)).padding(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -186,13 +210,7 @@ private fun FloatPlayer(p: Player, drag: (Int, Int) -> Unit, open: () -> Unit, c
                 Small(Ic.Close, "Close floating player") { close() }
             }
             if (!small) {
-                val dur = p.duration.takeIf { it > 0 } ?: 1L
-                var held by remember { mutableStateOf<Float?>(null) }
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(time(((held ?: (pos.toFloat() / dur)) * dur).toLong()), style = MaterialTheme.typography.labelSmall, color = c.onSurfaceVariant)
-                    Slider(held ?: (pos.toFloat() / dur).coerceIn(0f, 1f), { held = it }, Modifier.weight(1f).height(34.dp).padding(horizontal = 8.dp), onValueChangeFinished = { held?.let { p.seekTo((it * dur).toLong()); pos = (it * dur).toLong() }; held = null })
-                    Text(time(dur), style = MaterialTheme.typography.labelSmall, color = c.onSurfaceVariant)
-                }
+                SeekRow(p, pos) { pos = it }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                     Small(Ic.Shuffle, if (Shared.shuffle) "Turn shuffle off" else "Turn shuffle on", if (Shared.shuffle) c.primary else c.onSurfaceVariant) { Shared.toggleShuffle(p) }
                     Small(Ic.Prev, "Previous song", big = true) { p.seekToPrevious() }
@@ -200,16 +218,12 @@ private fun FloatPlayer(p: Player, drag: (Int, Int) -> Unit, open: () -> Unit, c
                     Small(Ic.Next, "Next song", big = true) { p.seekToNextMediaItem() }
                     Small(if (repeat == Player.REPEAT_MODE_ONE) Ic.RepeatOne else Ic.Repeat, when (repeat) { Player.REPEAT_MODE_OFF -> "Repeat is off"; Player.REPEAT_MODE_ALL -> "Repeating the queue"; else -> "Repeating this song" }, if (repeat == Player.REPEAT_MODE_OFF) c.onSurfaceVariant else c.primary) { Shared.cycleRepeat(p) }
                     Small(Ic.Visuals, "Change visual style") { Shared.changeViz(nextStyle(Shared.viz, 1)) }
+                    Small(Ic.Dice, "Random shape") { Shared.rollShape() }
                     Small(Ic.Tune, if (eqOpen) "Hide equaliser" else "Show equaliser", if (Shared.eq.on) c.primary else c.onSurfaceVariant) { eqOpen = !eqOpen }
                 }
                 if (eqOpen) {
                     HorizontalDivider(Modifier.padding(vertical = 6.dp), color = c.outlineVariant)
-                    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        FilterChip(Shared.enh.on, { Shared.changeEnh(Shared.enh.copy(on = !Shared.enh.on)) }, { Text("Enhance") })
-                        FilterChip(!Shared.eq.on, { Shared.changeEq(Shared.eq.copy(on = !Shared.eq.on)) }, { Text("Equaliser off") })
-                        Eq.presets.drop(1).forEach { e -> FilterChip(Shared.eq.on && Shared.eq.name == e.name, { Shared.changeEq(e) }, { Text(e.name) }) }
-                    }
-                    EqFaders(104.dp, Modifier.padding(top = 4.dp))
+                    EqPanel()
                 }
             }
         }
@@ -217,5 +231,130 @@ private fun FloatPlayer(p: Player, drag: (Int, Int) -> Unit, open: () -> Unit, c
 }
 
 @Composable
-private fun Small(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, tint: Color = MaterialTheme.colorScheme.onSurface, big: Boolean = false, onClick: () -> Unit) =
-    IconBtn(icon, label, Modifier.size(if (big) 44.dp else 38.dp), tint, size = if (big) 32.dp else 21.dp, onClick = onClick)
+private fun SeekRow(p: Player, pos: Long, moved: (Long) -> Unit) {
+    val c = MaterialTheme.colorScheme
+    val dur = p.duration.takeIf { it > 0 } ?: 1L
+    var held by remember { mutableStateOf<Float?>(null) }
+    val at = held ?: (pos.toFloat() / dur).coerceIn(0f, 1f)
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(time((at * dur).toLong()), style = MaterialTheme.typography.labelSmall, color = c.onSurfaceVariant)
+        Slider(at, { held = it }, Modifier.weight(1f).height(34.dp).padding(horizontal = 8.dp), onValueChangeFinished = { held?.let { p.seekTo((it * dur).toLong()); moved((it * dur).toLong()) }; held = null })
+        Text(time(dur), style = MaterialTheme.typography.labelSmall, color = c.onSurfaceVariant)
+    }
+}
+
+@Composable
+private fun EqPanel() {
+    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        FilterChip(Shared.enh.on, { Shared.changeEnh(Shared.enh.copy(on = !Shared.enh.on)) }, { Text("Enhance") })
+        FilterChip(!Shared.eq.on, { Shared.changeEq(Shared.eq.copy(on = !Shared.eq.on)) }, { Text("Equaliser off") })
+        Eq.presets.drop(1).forEach { e -> FilterChip(Shared.eq.on && Shared.eq.name == e.name, { Shared.changeEq(e) }, { Text(e.name) }) }
+    }
+    EqFaders(104.dp, Modifier.padding(top = 4.dp))
+}
+
+/** The outline as a path. [r] is the size of the inner circle and [centre] is where it sits. */
+private fun pathOf(points: FloatArray, r: Float, centre: Offset) = Path().apply {
+    points.forEachIndexed { i, v ->
+        val a = (i * 2 * Math.PI / points.size).toFloat()
+        val x = centre.x + r * v * kotlin.math.sin(a)
+        val y = centre.y - r * v * kotlin.math.cos(a)
+        if (i == 0) moveTo(x, y) else lineTo(x, y)
+    }
+    close()
+}
+
+/** How far an outline reaches left, up, right and down from its centre. */
+private fun reach(points: FloatArray): FloatArray {
+    val e = FloatArray(4)
+    points.forEachIndexed { i, v ->
+        val a = (i * 2 * Math.PI / points.size).toFloat()
+        val x = v * kotlin.math.sin(a); val y = -v * kotlin.math.cos(a)
+        e[0] = maxOf(e[0], -x); e[1] = maxOf(e[1], -y); e[2] = maxOf(e[2], x); e[3] = maxOf(e[3], y)
+    }
+    return e
+}
+
+/** The player in an unusual shape. The visual fills it, and the song's progress runs around the edge. */
+@Composable
+private fun ShapedPlayer(p: Player, song: Song, playing: Boolean, repeat: Int, pos: Long, eqOpen: Boolean, grip: Modifier, playPause: () -> Unit, tune: () -> Unit, close: () -> Unit) {
+    val small = Shared.floatSmall
+    val r = if (small) 48.dp else 104.dp
+    val rim = 4.dp
+    val points = remember(Shared.shape, Shared.shapeSeed) { outline(Shared.shape, Shared.shapeSeed) }
+    val e = remember(points) { reach(points) }
+    val d = LocalDensity.current.density
+    val clip = remember(points, r, d) { GenericShape { _, _ -> addPath(pathOf(points, r.value * d, Offset((r.value * e[0] + rim.value) * d, (r.value * e[1] + rim.value) * d))) } }
+    val colours = paletteOf(Shared.viz, null)
+    val white = Color.White
+    val dim = Color(0xD9FFFFFF)
+    val lit = colours[2]
+    val dur = p.duration.takeIf { it > 0 } ?: 1L
+    Box(Modifier.size(r * (e[0] + e[2]) + rim * 2, r * (e[1] + e[3]) + rim * 2)) {
+        Visual(song, null, Shared.viz, playing, Modifier.fillMaxSize().clip(clip))
+        // Darkens the middle so the buttons stay readable over any visual. Dragging and tapping happen here.
+        Box(Modifier.fillMaxSize().clip(clip).background(Color(0x73060818)).then(grip))
+        Canvas(Modifier.fillMaxSize()) {
+            val k = r.toPx()
+            val path = pathOf(points, k, Offset(k * e[0] + rim.toPx(), k * e[1] + rim.toPx()))
+            drawPath(path, Color(0xFF1A1E45), style = Stroke(rim.toPx() * 1.5f, join = StrokeJoin.Round))
+            val m = PathMeasure().apply { setPath(path, false) }
+            val done = Path()
+            m.getSegment(0f, m.length * (pos.toFloat() / dur).coerceIn(0f, 1f), done, true)
+            drawPath(done, Brush.linearGradient(listOf(colours[1], lit)), style = Stroke(rim.toPx() * 1.1f, cap = StrokeCap.Round, join = StrokeJoin.Round))
+        }
+        Box(Modifier.offset(r * (e[0] - 1) + rim, r * (e[1] - 1) + rim).size(r * 2)) {
+            if (small) {
+                Small(if (playing) Ic.Pause else Ic.Play, if (playing) "Pause" else "Play", white, true, Modifier.align(Alignment.Center), playPause)
+                IconBtn(Ic.Up, "Larger", Modifier.align(Alignment.BottomCenter).size(28.dp), dim, size = 20.dp) { Shared.changeSmall(false) }
+            } else Column(Modifier.fillMaxSize().padding(vertical = 6.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.SpaceBetween) {
+                IconBtn(Ic.Close, "Close floating player", Modifier.size(30.dp), dim, size = 18.dp, onClick = close)
+                Column(Modifier.width(158.dp).then(grip), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(song.title, Modifier.basicMarquee(), style = MaterialTheme.typography.titleSmall, color = white, maxLines = 1)
+                    Text(song.artist, style = MaterialTheme.typography.bodySmall, color = dim, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Small(Ic.Prev, "Previous song", white, true) { p.seekToPrevious() }
+                    Box(Modifier.size(54.dp).clip(CircleShape).background(lit).clickable(onClickLabel = if (playing) "Pause" else "Play", onClick = playPause), contentAlignment = Alignment.Center) {
+                        Icon(if (playing) Ic.Pause else Ic.Play, if (playing) "Pause" else "Play", Modifier.size(34.dp), tint = Color(0xFF0B0E26))
+                    }
+                    Small(Ic.Next, "Next song", white, true) { p.seekToNextMediaItem() }
+                }
+                Row {
+                    val s = Modifier.size(34.dp)
+                    IconBtn(Ic.Shuffle, if (Shared.shuffle) "Turn shuffle off" else "Turn shuffle on", s, if (Shared.shuffle) lit else dim, size = 19.dp) { Shared.toggleShuffle(p) }
+                    IconBtn(if (repeat == Player.REPEAT_MODE_ONE) Ic.RepeatOne else Ic.Repeat, when (repeat) { Player.REPEAT_MODE_OFF -> "Repeat is off"; Player.REPEAT_MODE_ALL -> "Repeating the queue"; else -> "Repeating this song" }, s, if (repeat == Player.REPEAT_MODE_OFF) dim else lit, size = 19.dp) { Shared.cycleRepeat(p) }
+                    IconBtn(Ic.Visuals, "Change visual style", s, dim, size = 19.dp) { Shared.changeViz(nextStyle(Shared.viz, 1)) }
+                    IconBtn(Ic.Tune, if (eqOpen) "Hide equaliser" else "Show equaliser", s, if (eqOpen || Shared.eq.on) lit else dim, size = 19.dp, onClick = tune)
+                }
+                Row {
+                    IconBtn(Ic.Dice, "Random shape", Modifier.size(32.dp), lit, size = 20.dp) { Shared.rollShape() }
+                    IconBtn(Ic.Down, "Smaller", Modifier.size(32.dp), dim, size = 20.dp) { Shared.changeSmall(true) }
+                }
+            }
+        }
+    }
+}
+
+/** Little pictures of every shape, for choosing one in Settings. */
+@Composable
+fun ShapeChooser(modifier: Modifier = Modifier) {
+    val c = MaterialTheme.colorScheme
+    FlowRow(modifier, horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        FloatShape.entries.forEach { k ->
+            val on = Shared.shape == k && !Shared.shapeSurprise
+            Column(Modifier.width(66.dp).clip(soft(10.dp)).background(if (on) c.secondaryContainer else Color.Transparent).clickable { Shared.changeSurprise(false); Shared.changeShape(k, kotlin.random.Random.nextInt(1, 10_000)) }.padding(vertical = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                val seed = if (Shared.shape == k) Shared.shapeSeed else 8
+                Canvas(Modifier.size(44.dp)) {
+                    if (k == FloatShape.Classic) drawRoundRect(c.primary, Offset(0f, size.height * 0.28f), Size(size.width, size.height * 0.44f), CornerRadius(size.height * 0.08f))
+                    else drawPath(pathOf(outline(k, seed), size.width * 0.34f, center), c.primary)
+                }
+                Text(k.label, style = MaterialTheme.typography.labelMedium, color = if (on) c.onSecondaryContainer else c.onSurface)
+            }
+        }
+    }
+}
+
+@Composable
+private fun Small(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, tint: Color = MaterialTheme.colorScheme.onSurface, big: Boolean = false, modifier: Modifier = Modifier, onClick: () -> Unit) =
+    IconBtn(icon, label, modifier.size(if (big) 44.dp else 38.dp), tint, size = if (big) 32.dp else 21.dp, onClick = onClick)

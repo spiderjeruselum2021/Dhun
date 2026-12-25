@@ -34,10 +34,20 @@ a=b[0][2]; sh(f'input tap 300 {(a[1]+a[3])//2}'); time.sleep(3); shot('player')
 go=lambda x,w=6:(sh('am start -n com.sharad.dhun/.MainActivity '+x),time.sleep(w))
 W=0
 go('--es viz Edges --es colours Neon'); sh('input tap 925 636'); time.sleep(3); shot('full_edges')
-go('--es viz Falling --es colours Galaxy',5); shot('full_fall1'); time.sleep(4); shot('full_fall2'); time.sleep(4); shot('full_fall3')
-go('--es viz Falling --es colours Neon',5); shot('full_fall4')
 W=''
-sh('am force-stop com.sharad.dhun'); go('--ez player true',8); tap('Play',last=True); shot('full_square')
-back(); tap('Home'); tap('Settings',wait=2); shot('settings'); back()
+sh('am force-stop com.sharad.dhun'); go('--es screen settings',8); sh('input swipe 500 1600 500 900 300'); time.sleep(1); shot('shape_settings')
+back(); tap('Home'); tap('Play',wait=3)
+def float_():
+    go('--ez player true',3); sh('input tap 910 193'); time.sleep(4)
+go('--ez player true',3); shot('shape_player')
+for k,z in (('Cat','Falling'),('Splat','Pools'),('Star','Fire'),('Robot','Glitch'),('Bunny','Plasma'),('Cloud','Aurora'),('Classic','Bars')):
+    go(f'--es shape {k} --es viz {z} --es colours Neon',2); sh('input keyevent 4'); time.sleep(1); float_(); shot('shape_'+k.lower())
+W='--windows'
+tap('Random shape'); shot('shape_rolled'); tap('Random shape'); tap('Show equaliser'); shot('shape_eq'); tap('Hide equaliser'); tap('Repeat is off')
+n=find('Next song'); x,y=(n[2][0]+n[2][2])//2,(n[2][1]+n[2][3])//2
+tap('Smaller'); shot('shape_small'); print('BACK small',bool(find('Larger')),flush=True); tap('Larger'); print('BACK large',bool(find('Smaller')),bool(find('Repeating the queue')),flush=True)
+n=find('Previous song'); x,y=n[2][0]+20,n[2][1]-30; sh(f'input swipe {x} {y} {x} {y+700} 600'); time.sleep(1); shot('shape_dragged')
+tap('Close floating player'); print('BACK closed',not find('Close floating player'),flush=True); W=''
+go('',3); back(); tap('Home'); tap('Settings',wait=2); shot('settings'); back()
 b=[n for n in nodes() if n[1]=='Next song']
 if b: a=b[0][2]; sh(f'input tap 300 {(a[1]+a[3])//2}'); time.sleep(3); shot('player_dark')

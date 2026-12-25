@@ -522,6 +522,12 @@ fun SettingsScreen(vm: Vm) {
                 Text("Show a small player over other apps when you leave Dhun while music is playing", Modifier.weight(1f).padding(end = 12.dp), style = MaterialTheme.typography.bodyMedium, color = c.onSurfaceVariant)
                 Switch(Shared.floating, { flip() })
             }
+            Row(Modifier.fillMaxWidth().clickable { Shared.changeSurprise(!Shared.shapeSurprise) }.padding(horizontal = 20.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text("A new random shape every time it opens", Modifier.weight(1f).padding(end = 12.dp), style = MaterialTheme.typography.bodyMedium, color = c.onSurfaceVariant)
+                Switch(Shared.shapeSurprise, { Shared.changeSurprise(it) })
+            }
+            Text("Or always use", Modifier.padding(start = 20.dp, bottom = 4.dp), style = MaterialTheme.typography.titleSmall)
+            ShapeChooser(Modifier.padding(horizontal = 16.dp))
         }
         item {
             Heading("Clean up")

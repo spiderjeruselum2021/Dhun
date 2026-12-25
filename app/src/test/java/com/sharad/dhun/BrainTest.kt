@@ -283,6 +283,14 @@ class BrainTest {
         assertEquals(1.1f, rollLook(Look(size = 1.1f), r).size); assertEquals(Look(), Look.load("junk"))
     }
 
+    @Test fun shapesAlwaysHoldTheButtons() {
+        for (k in FloatShape.entries) for (seed in 1..400) { val o = outline(k, seed); assertEquals(OUTLINE, o.size); assertTrue("$k $seed", o.all { it in 1.04f..1.5f }) }
+        val r = kotlin.random.Random(2); var k = FloatShape.Classic; val seen = HashSet<FloatShape>()
+        repeat(400) { val (n, _) = rollShape(k, r); assertTrue(n != k && n != FloatShape.Classic); seen += n; k = n }
+        assertEquals(FloatShape.entries.size - 1, seen.size)
+        assertFalse(outline(FloatShape.Blob, 1).contentEquals(outline(FloatShape.Blob, 2)))
+    }
+
     @Test fun forgottenFavourites() {
         val s = (1..5).map { song(it) }
         val plays = s.flatMap { x -> (0..3).map { play(x, now - (60 + it) * day) } }

@@ -20,6 +20,10 @@ object Shared {
     var shuffle by mutableStateOf(false); private set
     var floating by mutableStateOf(false); private set
     var floatSmall by mutableStateOf(false); private set
+    var shape by mutableStateOf(FloatShape.Blob); private set
+    var shapeSeed by mutableStateOf(1); private set
+    /** A new random shape every time the floating player opens. */
+    var shapeSurprise by mutableStateOf(true); private set
     /** Keeps the full-screen visual exactly as it is until unlocked. */
     var vizLocked by mutableStateOf(false)
     var original: List<String> = emptyList()
@@ -77,12 +81,18 @@ object Shared {
         shuffle = prefs.getBoolean("shuffle", false)
         floating = prefs.getBoolean("floating", false)
         floatSmall = prefs.getBoolean("float_small", false)
+        shape = FloatShape.entries.firstOrNull { it.name == prefs.getString("shape", null) } ?: FloatShape.Blob
+        shapeSeed = prefs.getInt("shape_seed", 1)
+        shapeSurprise = prefs.getBoolean("shape_surprise", true)
     }
 
     fun changeViz(v: Viz) { viz = v; prefs.edit().putString("viz", v.save()).apply() }
     fun changeEq(e: Eq) { eq = e; liveEq = e; prefs.edit().putString("eq", e.save()).apply() }
     fun changeShuffle(on: Boolean) { shuffle = on; prefs.edit().putBoolean("shuffle", on).apply() }
     fun changeFloating(on: Boolean) { floating = on; prefs.edit().putBoolean("floating", on).apply() }
+    fun changeShape(k: FloatShape, seed: Int = shapeSeed) { shape = k; shapeSeed = seed; prefs.edit().putString("shape", k.name).putInt("shape_seed", seed).apply() }
+    fun rollShape() { val (k, seed) = rollShape(shape, kotlin.random.Random); changeShape(k, seed) }
+    fun changeSurprise(on: Boolean) { shapeSurprise = on; prefs.edit().putBoolean("shape_surprise", on).apply() }
     fun changeSmall(on: Boolean) { floatSmall = on; prefs.edit().putBoolean("float_small", on).apply() }
     var floatX: Int get() = prefs.getInt("float_x", 40); set(v) = prefs.edit().putInt("float_x", v).apply()
     var floatY: Int get() = prefs.getInt("float_y", 260); set(v) = prefs.edit().putInt("float_y", v).apply()
