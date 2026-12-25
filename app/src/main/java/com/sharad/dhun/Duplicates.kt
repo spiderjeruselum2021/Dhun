@@ -63,7 +63,7 @@ private fun sameSong(a: Key, b: Key): Boolean {
 /** Lossless first, then higher quality, then the copy with better details, then the older one. */
 fun bestFirst(songs: List<Song>, plays: Map<String, Int> = emptyMap()): List<Song> = songs.sortedWith(
     compareByDescending<Song> { it.fileName.substringAfterLast('.').lowercase() in setOf("flac", "wav", "alac", "aiff") }
-        .thenByDescending { it.kbps / 24 }
+        .thenByDescending { it.kbps / 48 }
         .thenByDescending { it.hasArtist }.thenByDescending { it.hasAlbum }
         .thenByDescending { plays[it.path] ?: 0 }.thenBy { it.addedSec }.thenBy { it.path.length }
 )
@@ -102,7 +102,12 @@ fun findDuplicates(songs: List<Song>, same: List<List<Song>>, plays: Map<String,
         val all = HashMap<String, Song>()
         fun top(p: String): String { var x = p; while (boss[x] != null && boss[x] != x) x = boss.getValue(x); return x }
         for ((a, b) in pairs) { all[a.path] = a; all[b.path] = b; val x = top(a.path); val y = top(b.path); if (x != y) boss[x] = y }
-        for (g in all.values.groupBy { top(it.path) }.values) if (g.size > 1) { val o = bestFirst(g, plays); out += DupGroup(why, o, note(o)); spare += o.drop(1).map { it.path } }
+        for (g in all.values.groupBy { top(it.path) }.values) if (g.size > 1) {
+            // A group found by details takes in what sound had already matched to one of its songs, so nothing is listed twice.
+            val inside = if (why == Same.Details) out.filter { it.why == Same.Sound && it.best in g } else emptyList()
+            out -= inside.toSet()
+            val o = bestFirst((g + inside.flatMap { it.songs }).distinctBy { it.path }, plays); out += DupGroup(why, o, note(o)); spare += o.drop(1).map { it.path }
+        }
     }
 
     // By sound, wherever it is known

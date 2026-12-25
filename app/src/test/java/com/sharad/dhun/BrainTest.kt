@@ -433,6 +433,9 @@ class BrainTest {
         val songs = all.keys.mapIndexed { i, p -> Song(p, "Name${"abcdefghijklmnopqrstuvwxyz"[i]}", UNKNOWN, "", durationMs = 180_000L + i * 9_000, size = 4_000_000) }
         val g = findDuplicates(songs, emptyList(), prints = all).single()
         assertEquals(Same.Sound, g.why); assertEquals(5, g.songs.size)
+        // Matched by sound with one and by details with another: one group, not two
+        val m = listOf(f("a.mp3", "River", "P", 200), f("zz.mp3", "Qwerty", UNKNOWN, 200), f("c.mp3", "River", "P", 201))
+        assertEquals(3, findDuplicates(m, emptyList(), prints = mapOf(m[0].path to a, m[1].path to copies[0].second)).single().songs.size)
         // Namesakes that sound different say so
         val p = listOf(f("a/River.mp3", "River", UNKNOWN, 200), f("b/River.mp3", "River", UNKNOWN, 201))
         val h = findDuplicates(p, emptyList(), prints = mapOf(p[0].path to others[0], p[1].path to others[1])).single()
