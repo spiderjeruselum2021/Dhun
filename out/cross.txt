@@ -1,0 +1,754 @@
+--------- beginning of main
+12-25 11:09:43.678  4190  4190 I DhunCross: === three blends in a row with Enhance and equaliser on
+12-25 11:09:44.507  4060  4060 I DhunCross: wait dur=88032 left=87828 f=5000 ready=false state=null
+12-25 11:09:44.986  4060  4060 I DhunCross: wait dur=88032 left=87264 f=5000 ready=false state=null
+12-25 11:09:45.454  4060  4060 I DhunCross: wait dur=88032 left=86796 f=5000 ready=false state=null
+12-25 11:09:45.920  4060  4060 I DhunCross: wait dur=88032 left=86330 f=5000 ready=false state=null
+12-25 11:09:46.421  4060  4060 I DhunCross: wait dur=88032 left=85868 f=5000 ready=false state=null
+12-25 11:09:46.895  4060  4060 I DhunCross: wait dur=88032 left=85388 f=5000 ready=false state=null
+12-25 11:09:47.355  4060  4060 I DhunCross: wait dur=88032 left=84895 f=5000 ready=false state=null
+12-25 11:09:47.822  4060  4060 I DhunCross: wait dur=88032 left=84438 f=5000 ready=false state=null
+12-25 11:09:48.332  4060  4060 I DhunCross: wait dur=88032 left=83923 f=5000 ready=false state=null
+12-25 11:09:48.828  4060  4060 I DhunCross: wait dur=88032 left=83455 f=5000 ready=false state=null
+12-25 11:09:49.301  4060  4060 I DhunCross: wait dur=88032 left=82951 f=5000 ready=false state=null
+12-25 11:09:49.807  4060  4060 I DhunCross: wait dur=88032 left=82442 f=5000 ready=false state=null
+12-25 11:09:50.287  4060  4060 I DhunCross: wait dur=88032 left=81971 f=5000 ready=false state=null
+12-25 11:09:50.818  4060  4060 I DhunCross: wait dur=88032 left=81441 f=5000 ready=false state=null
+12-25 11:09:51.280  4060  4060 I DhunCross: wait dur=88032 left=80981 f=5000 ready=false state=null
+12-25 11:09:51.796  4060  4060 I DhunCross: wait dur=88032 left=80458 f=5000 ready=false state=null
+12-25 11:09:52.295  4060  4060 I DhunCross: wait dur=88032 left=79957 f=5000 ready=false state=null
+12-25 11:09:52.785  4060  4060 I DhunCross: wait dur=88032 left=79465 f=5000 ready=false state=null
+12-25 11:09:53.599  4060  4060 I DhunCross: wait dur=88032 left=78654 f=5000 ready=false state=null
+12-25 11:09:54.176  4060  4060 I DhunCross: wait dur=88032 left=78073 f=5000 ready=false state=null
+12-25 11:09:54.687  4060  4060 I DhunCross: wait dur=88032 left=77742 f=5000 ready=false state=null
+12-25 11:09:55.283  4060  4060 I DhunCross: wait dur=88032 left=77218 f=5000 ready=false state=null
+12-25 11:09:55.812  4060  4060 I DhunCross: wait dur=88032 left=76616 f=5000 ready=false state=null
+12-25 11:09:56.293  4060  4060 I DhunCross: wait dur=88032 left=76137 f=5000 ready=false state=null
+12-25 11:09:56.758  4060  4060 I DhunCross: wait dur=88032 left=75671 f=5000 ready=false state=null
+12-25 11:09:57.239  4060  4060 I DhunCross: wait dur=88032 left=75190 f=5000 ready=false state=null
+12-25 11:09:57.741  4060  4060 I DhunCross: wait dur=88032 left=74696 f=5000 ready=false state=null
+12-25 11:09:58.285  4060  4060 I DhunCross: wait dur=88032 left=74144 f=5000 ready=false state=null
+12-25 11:09:58.867  4060  4060 I DhunCross: wait dur=88032 left=73578 f=5000 ready=false state=null
+12-25 11:09:59.441  4060  4060 I DhunCross: wait dur=88032 left=72991 f=5000 ready=false state=null
+12-25 11:09:59.959  4060  4060 I DhunCross: wait dur=88032 left=72470 f=5000 ready=false state=null
+12-25 11:10:00.410  4060  4060 I DhunCross: wait dur=88032 left=72064 f=5000 ready=false state=null
+12-25 11:10:00.831  4060  4060 I DhunCross: wait dur=88032 left=71598 f=5000 ready=false state=null
+12-25 11:10:01.328  4060  4060 I DhunCross: wait dur=88032 left=71106 f=5000 ready=false state=null
+12-25 11:10:01.862  4060  4060 I DhunCross: wait dur=88032 left=70572 f=5000 ready=false state=null
+12-25 11:10:02.265  4060  4060 I DhunCross: wait dur=88032 left=70165 f=5000 ready=false state=null
+12-25 11:10:02.764  4060  4060 I DhunCross: wait dur=88032 left=69668 f=5000 ready=false state=null
+12-25 11:10:03.237  4060  4060 I DhunCross: wait dur=88032 left=69197 f=5000 ready=false state=null
+12-25 11:10:03.692  4060  4060 I DhunCross: wait dur=88032 left=68746 f=5000 ready=false state=null
+12-25 11:10:04.189  4060  4060 I DhunCross: wait dur=88032 left=68243 f=5000 ready=false state=null
+12-25 11:10:04.662  4060  4060 I DhunCross: wait dur=88032 left=67987 f=5000 ready=false state=null
+12-25 11:10:05.152  4060  4060 I DhunCross: wait dur=88032 left=67492 f=5000 ready=false state=null
+12-25 11:10:05.657  4060  4060 I DhunCross: wait dur=88032 left=66990 f=5000 ready=false state=null
+12-25 11:10:06.104  4060  4060 I DhunCross: wait dur=88032 left=66545 f=5000 ready=false state=null
+12-25 11:10:06.576  4060  4060 I DhunCross: wait dur=88032 left=66065 f=5000 ready=false state=null
+12-25 11:10:07.036  4060  4060 I DhunCross: wait dur=88032 left=65613 f=5000 ready=false state=null
+12-25 11:10:07.541  4060  4060 I DhunCross: wait dur=88032 left=65128 f=5000 ready=false state=null
+12-25 11:10:08.009  4060  4060 I DhunCross: wait dur=88032 left=64632 f=5000 ready=false state=null
+12-25 11:10:08.458  4060  4060 I DhunCross: wait dur=88032 left=64187 f=5000 ready=false state=null
+12-25 11:10:09.065  4060  4060 I DhunCross: wait dur=88032 left=63581 f=5000 ready=false state=null
+12-25 11:10:09.571  4060  4060 I DhunCross: wait dur=88032 left=63078 f=5000 ready=false state=null
+12-25 11:10:10.034  4060  4060 I DhunCross: wait dur=88032 left=62611 f=5000 ready=false state=null
+12-25 11:10:10.536  4060  4060 I DhunCross: wait dur=88032 left=62171 f=5000 ready=false state=null
+12-25 11:10:11.014  4060  4060 I DhunCross: wait dur=88032 left=61637 f=5000 ready=false state=null
+12-25 11:10:11.546  4060  4060 I DhunCross: wait dur=88032 left=61095 f=5000 ready=false state=null
+12-25 11:10:12.060  4060  4060 I DhunCross: wait dur=88032 left=60583 f=5000 ready=false state=null
+12-25 11:10:12.561  4060  4060 I DhunCross: wait dur=88032 left=60115 f=5000 ready=false state=null
+12-25 11:10:13.044  4060  4060 I DhunCross: wait dur=88032 left=59609 f=5000 ready=false state=null
+12-25 11:10:13.678  4060  4060 I DhunCross: wait dur=88032 left=8019 f=5000 ready=false state=null
+12-25 11:10:14.199  4060  4060 I DhunCross: wait dur=88032 left=7590 f=5000 ready=true state=3
+12-25 11:10:14.629  4060  4060 I DhunCross: wait dur=88032 left=7161 f=5000 ready=true state=3
+12-25 11:10:15.123  4060  4060 I DhunCross: wait dur=88032 left=6671 f=5000 ready=true state=3
+12-25 11:10:15.569  4060  4060 I DhunCross: wait dur=88032 left=6227 f=5000 ready=true state=3
+12-25 11:10:16.036  4060  4060 I DhunCross: wait dur=88032 left=5760 f=5000 ready=true state=3
+12-25 11:10:16.139  4060  4060 I DhunCross: wait dur=88032 left=5651 f=5000 ready=true state=3
+12-25 11:10:16.254  4060  4060 I DhunCross: wait dur=88032 left=5540 f=5000 ready=true state=3
+12-25 11:10:16.398  4060  4060 I DhunCross: wait dur=88032 left=5394 f=5000 ready=true state=3
+12-25 11:10:16.503  4060  4060 I DhunCross: wait dur=88032 left=5295 f=5000 ready=true state=3
+12-25 11:10:16.631  4060  4060 I DhunCross: wait dur=88032 left=5162 f=5000 ready=true state=3
+12-25 11:10:16.755  4060  4060 I DhunCross: wait dur=88032 left=5041 f=5000 ready=true state=3
+12-25 11:10:16.870  4060  4060 I DhunCross: wait dur=88032 left=4920 f=5000 ready=true state=3
+12-25 11:10:16.888  4060  4060 I DhunPlay: heard Lantern 32578 of 88033 skipped=false
+12-25 11:10:16.893  4060  4060 I DhunCross: blend Lantern into Loud Room over 4920 ms
+12-25 11:10:17.046  4060  4060 I DhunCross: fade 0.02 tail 83275 ms 1.00 playing=true head 109 ms 0.03 playing=true
+12-25 11:10:17.142  4060  4060 I DhunCross: fade 0.04 tail 83364 ms 1.00 playing=true head 204 ms 0.07 playing=true
+12-25 11:10:17.248  4060  4060 I DhunCross: fade 0.06 tail 83483 ms 0.99 playing=true head 316 ms 0.10 playing=true
+12-25 11:10:17.299  4060  4060 I DhunCross: fade 0.08 tail 83535 ms 0.99 playing=true head 370 ms 0.12 playing=true
+12-25 11:10:17.408  4060  4060 I DhunCross: fade 0.10 tail 83640 ms 0.99 playing=true head 477 ms 0.15 playing=true
+12-25 11:10:17.577  4060  4060 I DhunCross: fade 0.13 tail 83785 ms 0.98 playing=true head 620 ms 0.20 playing=true
+12-25 11:10:17.645  4060  4060 I DhunCross: fade 0.15 tail 83884 ms 0.97 playing=true head 720 ms 0.23 playing=true
+12-25 11:10:17.758  4060  4060 I DhunCross: fade 0.17 tail 83997 ms 0.97 playing=true head 830 ms 0.26 playing=true
+12-25 11:10:17.923  4060  4060 I DhunCross: fade 0.20 tail 84164 ms 0.95 playing=true head 997 ms 0.31 playing=true
+12-25 11:10:18.043  4060  4060 I DhunCross: fade 0.23 tail 84283 ms 0.94 playing=true head 1118 ms 0.35 playing=true
+12-25 11:10:18.151  4060  4060 I DhunCross: fade 0.25 tail 84389 ms 0.93 playing=true head 1220 ms 0.38 playing=true
+12-25 11:10:18.248  4060  4060 I DhunCross: fade 0.27 tail 84485 ms 0.91 playing=true head 1320 ms 0.41 playing=true
+12-25 11:10:18.369  4060  4060 I DhunCross: fade 0.29 tail 84609 ms 0.90 playing=true head 1443 ms 0.44 playing=true
+12-25 11:10:18.491  4060  4060 I DhunCross: fade 0.32 tail 84717 ms 0.88 playing=true head 1552 ms 0.48 playing=true
+12-25 11:10:18.594  4060  4060 I DhunCross: fade 0.34 tail 84829 ms 0.86 playing=true head 1663 ms 0.51 playing=true
+12-25 11:10:18.709  4060  4060 I DhunCross: fade 0.36 tail 84944 ms 0.84 playing=true head 1785 ms 0.54 playing=true
+12-25 11:10:18.822  4060  4060 I DhunCross: fade 0.39 tail 85063 ms 0.82 playing=true head 1895 ms 0.57 playing=true
+12-25 11:10:18.935  4060  4060 I DhunCross: fade 0.41 tail 85170 ms 0.80 playing=true head 2005 ms 0.60 playing=true
+12-25 11:10:19.039  4060  4060 I DhunCross: fade 0.43 tail 85271 ms 0.78 playing=true head 2116 ms 0.63 playing=true
+12-25 11:10:19.158  4060  4060 I DhunCross: fade 0.45 tail 85400 ms 0.76 playing=true head 2223 ms 0.65 playing=true
+12-25 11:10:19.272  4060  4060 I DhunCross: fade 0.48 tail 85511 ms 0.73 playing=true head 2344 ms 0.68 playing=true
+12-25 11:10:19.397  4060  4060 I DhunCross: fade 0.50 tail 85633 ms 0.71 playing=true head 2467 ms 0.71 playing=true
+12-25 11:10:19.499  4060  4060 I DhunCross: fade 0.52 tail 85731 ms 0.68 playing=true head 2566 ms 0.73 playing=true
+12-25 11:10:19.626  4060  4060 I DhunCross: fade 0.55 tail 85860 ms 0.65 playing=true head 2702 ms 0.76 playing=true
+12-25 11:10:19.742  4060  4060 I DhunCross: fade 0.57 tail 85980 ms 0.62 playing=true head 2818 ms 0.78 playing=true
+12-25 11:10:19.858  4060  4060 I DhunCross: fade 0.60 tail 86100 ms 0.59 playing=true head 2929 ms 0.80 playing=true
+12-25 11:10:19.969  4060  4060 I DhunCross: fade 0.62 tail 86198 ms 0.56 playing=true head 3046 ms 0.83 playing=true
+12-25 11:10:20.067  4060  4060 I DhunCross: fade 0.64 tail 86302 ms 0.54 playing=true head 3141 ms 0.84 playing=true
+12-25 11:10:20.176  4060  4060 I DhunCross: fade 0.66 tail 86419 ms 0.51 playing=true head 3250 ms 0.86 playing=true
+12-25 11:10:20.276  4060  4060 I DhunCross: fade 0.68 tail 86513 ms 0.48 playing=true head 3351 ms 0.88 playing=true
+12-25 11:10:20.399  4060  4060 I DhunCross: fade 0.70 tail 86633 ms 0.45 playing=true head 3468 ms 0.89 playing=true
+12-25 11:10:20.495  4060  4060 I DhunCross: fade 0.73 tail 86737 ms 0.42 playing=true head 3569 ms 0.91 playing=true
+12-25 11:10:20.605  4060  4060 I DhunCross: fade 0.75 tail 86833 ms 0.39 playing=true head 3671 ms 0.92 playing=true
+12-25 11:10:20.728  4060  4060 I DhunCross: fade 0.77 tail 86961 ms 0.35 playing=true head 3790 ms 0.94 playing=true
+12-25 11:10:20.821  4060  4060 I DhunCross: fade 0.79 tail 87062 ms 0.32 playing=true head 3897 ms 0.95 playing=true
+12-25 11:10:20.948  4060  4060 I DhunCross: fade 0.82 tail 87177 ms 0.29 playing=true head 4024 ms 0.96 playing=true
+12-25 11:10:21.047  4060  4060 I DhunCross: fade 0.84 tail 87282 ms 0.25 playing=true head 4122 ms 0.97 playing=true
+12-25 11:10:21.167  4060  4060 I DhunCross: fade 0.86 tail 87400 ms 0.21 playing=true head 4244 ms 0.98 playing=true
+12-25 11:10:21.280  4060  4060 I DhunCross: fade 0.88 tail 87513 ms 0.18 playing=true head 4347 ms 0.98 playing=true
+12-25 11:10:21.330  4060  4060 I DhunCross: fade 0.90 tail 87523 ms 0.16 playing=true head 4404 ms 0.99 playing=true
+12-25 11:10:21.444  4060  4060 I DhunCross: fade 0.92 tail 87678 ms 0.13 playing=true head 4513 ms 0.99 playing=true
+12-25 11:10:21.582  4060  4060 I DhunCross: fade 0.94 tail 87824 ms 0.09 playing=true head 4649 ms 1.00 playing=true
+12-25 11:10:21.678  4060  4060 I DhunCross: fade 0.96 tail 87921 ms 0.06 playing=true head 4745 ms 1.00 playing=true
+12-25 11:10:21.785  4060  4060 I DhunCross: fade 0.99 tail 88041 ms 0.02 playing=true head 4860 ms 1.00 playing=true
+12-25 11:10:21.920  4060  4060 I DhunCross: fade 1.00 tail 149 ms 0.00 playing=true head 4914 ms 1.00 playing=true
+12-25 11:10:22.074  4060  4060 I DhunCross: end of overlap
+12-25 11:10:22.144  4060  4060 I DhunCross: wait dur=123036 left=117816 f=5000 ready=false state=1
+12-25 11:10:22.613  4060  4060 I DhunCross: wait dur=123036 left=117348 f=5000 ready=false state=1
+12-25 11:10:23.095  4060  4060 I DhunCross: wait dur=123036 left=116876 f=5000 ready=false state=1
+12-25 11:10:23.578  4060  4060 I DhunCross: wait dur=123036 left=116394 f=5000 ready=false state=1
+12-25 11:10:24.031  4060  4060 I DhunCross: wait dur=123036 left=115930 f=5000 ready=false state=1
+12-25 11:10:24.522  4060  4060 I DhunCross: wait dur=123036 left=115443 f=5000 ready=false state=1
+12-25 11:10:25.180  4060  4060 I DhunCross: wait dur=123036 left=8019 f=5000 ready=false state=1
+12-25 11:10:25.681  4060  4060 I DhunCross: wait dur=123036 left=7865 f=5000 ready=true state=3
+12-25 11:10:26.149  4060  4060 I DhunCross: wait dur=123036 left=7155 f=5000 ready=true state=3
+12-25 11:10:26.622  4060  4060 I DhunCross: wait dur=123036 left=6676 f=5000 ready=true state=3
+12-25 11:10:27.062  4060  4060 I DhunCross: wait dur=123036 left=6238 f=5000 ready=true state=3
+12-25 11:10:27.510  4060  4060 I DhunCross: wait dur=123036 left=5792 f=5000 ready=true state=3
+12-25 11:10:27.605  4060  4060 I DhunCross: wait dur=123036 left=5697 f=5000 ready=true state=3
+12-25 11:10:27.715  4060  4060 I DhunCross: wait dur=123036 left=5590 f=5000 ready=true state=3
+12-25 11:10:27.820  4060  4060 I DhunCross: wait dur=123036 left=5488 f=5000 ready=true state=3
+12-25 11:10:27.911  4060  4060 I DhunCross: wait dur=123036 left=5389 f=5000 ready=true state=3
+12-25 11:10:28.022  4060  4060 I DhunCross: wait dur=123036 left=5278 f=5000 ready=true state=3
+12-25 11:10:28.126  4060  4060 I DhunCross: wait dur=123036 left=5194 f=5000 ready=true state=3
+12-25 11:10:28.248  4060  4060 I DhunCross: wait dur=123036 left=5059 f=5000 ready=true state=3
+12-25 11:10:28.350  4060  4060 I DhunCross: wait dur=123036 left=4949 f=5000 ready=true state=3
+12-25 11:10:28.383  4060  4060 I DhunPlay: heard Loud Room 11401 of 123037 skipped=false
+12-25 11:10:28.387  4060  4060 I DhunCross: blend Loud Room into Night Market over 4949 ms
+12-25 11:10:28.488  4060  4060 I DhunCross: fade 0.00 tail 118221 ms 1.00 playing=true head 0 ms 0.00 playing=true
+12-25 11:10:28.553  4060  4060 I DhunCross: fade 0.00 tail 118284 ms 1.00 playing=true head 0 ms 0.00 playing=true
+12-25 11:10:28.656  4060  4060 I DhunCross: fade 0.01 tail 118359 ms 1.00 playing=true head 50 ms 0.02 playing=true
+12-25 11:10:28.782  4060  4060 I DhunCross: fade 0.04 tail 118518 ms 1.00 playing=true head 200 ms 0.06 playing=true
+12-25 11:10:28.881  4060  4060 I DhunCross: fade 0.06 tail 118587 ms 1.00 playing=true head 276 ms 0.09 playing=true
+12-25 11:10:28.947  4060  4060 I DhunCross: fade 0.06 tail 118677 ms 1.00 playing=true head 276 ms 0.09 playing=true
+12-25 11:10:29.002  4060  4060 I DhunCross: fade 0.09 tail 118734 ms 0.99 playing=true head 423 ms 0.13 playing=true
+12-25 11:10:29.126  4060  4060 I DhunCross: fade 0.11 tail 118860 ms 0.98 playing=true head 549 ms 0.17 playing=true
+12-25 11:10:29.243  4060  4060 I DhunCross: fade 0.14 tail 118980 ms 0.98 playing=true head 669 ms 0.21 playing=true
+12-25 11:10:29.367  4060  4060 I DhunCross: fade 0.16 tail 119097 ms 0.97 playing=true head 787 ms 0.25 playing=true
+12-25 11:10:29.487  4060  4060 I DhunCross: fade 0.18 tail 119219 ms 0.96 playing=true head 910 ms 0.28 playing=true
+12-25 11:10:29.595  4060  4060 I DhunCross: fade 0.21 tail 119331 ms 0.95 playing=true head 1015 ms 0.32 playing=true
+12-25 11:10:29.711  4060  4060 I DhunCross: fade 0.23 tail 119444 ms 0.94 playing=true head 1132 ms 0.35 playing=true
+12-25 11:10:29.834  4060  4060 I DhunCross: fade 0.25 tail 119563 ms 0.92 playing=true head 1252 ms 0.39 playing=true
+12-25 11:10:29.951  4060  4060 I DhunCross: fade 0.28 tail 119683 ms 0.91 playing=true head 1375 ms 0.42 playing=true
+12-25 11:10:30.063  4060  4060 I DhunCross: fade 0.30 tail 119798 ms 0.89 playing=true head 1490 ms 0.46 playing=true
+12-25 11:10:30.175  4060  4060 I DhunCross: fade 0.32 tail 119905 ms 0.87 playing=true head 1601 ms 0.49 playing=true
+12-25 11:10:30.360  4060  4060 I DhunCross: fade 0.36 tail 120097 ms 0.84 playing=true head 1786 ms 0.54 playing=true
+12-25 11:10:30.494  4060  4060 I DhunCross: fade 0.39 tail 120232 ms 0.82 playing=true head 1918 ms 0.57 playing=true
+12-25 11:10:30.615  4060  4060 I DhunCross: fade 0.41 tail 120345 ms 0.80 playing=true head 2035 ms 0.60 playing=true
+12-25 11:10:30.740  4060  4060 I DhunCross: fade 0.44 tail 120477 ms 0.77 playing=true head 2166 ms 0.63 playing=true
+12-25 11:10:30.851  4060  4060 I DhunCross: fade 0.46 tail 120589 ms 0.75 playing=true head 2271 ms 0.66 playing=true
+12-25 11:10:30.956  4060  4060 I DhunCross: fade 0.48 tail 120687 ms 0.73 playing=true head 2381 ms 0.69 playing=true
+12-25 11:10:31.079  4060  4060 I DhunCross: fade 0.51 tail 120816 ms 0.70 playing=true head 2506 ms 0.71 playing=true
+12-25 11:10:31.179  4060  4060 I DhunCross: fade 0.53 tail 120912 ms 0.68 playing=true head 2599 ms 0.73 playing=true
+12-25 11:10:31.279  4060  4060 I DhunCross: fade 0.55 tail 121010 ms 0.65 playing=true head 2699 ms 0.76 playing=true
+12-25 11:10:31.380  4060  4060 I DhunCross: fade 0.57 tail 121116 ms 0.63 playing=true head 2805 ms 0.78 playing=true
+12-25 11:10:31.511  4060  4060 I DhunCross: fade 0.59 tail 121249 ms 0.60 playing=true head 2934 ms 0.80 playing=true
+12-25 11:10:31.629  4060  4060 I DhunCross: fade 0.62 tail 121358 ms 0.57 playing=true head 3049 ms 0.82 playing=true
+12-25 11:10:31.739  4060  4060 I DhunCross: fade 0.63 tail 121469 ms 0.55 playing=true head 3133 ms 0.84 playing=true
+12-25 11:10:31.867  4060  4060 I DhunCross: fade 0.67 tail 121603 ms 0.50 playing=true head 3293 ms 0.87 playing=true
+12-25 11:10:31.977  4060  4060 I DhunCross: fade 0.69 tail 121702 ms 0.47 playing=true head 3402 ms 0.88 playing=true
+12-25 11:10:32.071  4060  4060 I DhunCross: fade 0.71 tail 121808 ms 0.44 playing=true head 3497 ms 0.90 playing=true
+12-25 11:10:32.188  4060  4060 I DhunCross: fade 0.73 tail 121925 ms 0.41 playing=true head 3610 ms 0.91 playing=true
+12-25 11:10:32.306  4060  4060 I DhunCross: fade 0.75 tail 122044 ms 0.38 playing=true head 3722 ms 0.93 playing=true
+12-25 11:10:32.425  4060  4060 I DhunCross: fade 0.78 tail 122157 ms 0.34 playing=true head 3847 ms 0.94 playing=true
+12-25 11:10:32.534  4060  4060 I DhunCross: fade 0.80 tail 122268 ms 0.31 playing=true head 3956 ms 0.95 playing=true
+12-25 11:10:32.642  4060  4060 I DhunCross: fade 0.82 tail 122379 ms 0.28 playing=true head 4064 ms 0.96 playing=true
+12-25 11:10:32.773  4060  4060 I DhunCross: fade 0.85 tail 122505 ms 0.24 playing=true head 4190 ms 0.97 playing=true
+12-25 11:10:32.883  4060  4060 I DhunCross: fade 0.87 tail 122613 ms 0.20 playing=true head 4303 ms 0.98 playing=true
+12-25 11:10:33.009  4060  4060 I DhunCross: fade 0.90 tail 122746 ms 0.16 playing=true head 4432 ms 0.99 playing=true
+12-25 11:10:33.132  4060  4060 I DhunCross: fade 0.92 tail 122851 ms 0.13 playing=true head 4537 ms 0.99 playing=true
+12-25 11:10:33.229  4060  4060 I DhunCross: fade 0.94 tail 122920 ms 0.10 playing=true head 4647 ms 1.00 playing=true
+12-25 11:10:33.343  4060  4060 I DhunCross: fade 0.96 tail 123036 ms 0.06 playing=true head 4760 ms 1.00 playing=true
+12-25 11:10:33.430  4060  4060 I DhunCross: fade 0.98 tail 148 ms 0.03 playing=true head 4854 ms 1.00 playing=true
+12-25 11:10:33.545  4060  4060 I DhunCross: end of overlap
+12-25 11:10:33.664  4060  4060 I DhunCross: wait dur=102034 left=96948 f=5000 ready=false state=1
+12-25 11:10:34.138  4060  4060 I DhunCross: wait dur=102034 left=96478 f=5000 ready=false state=1
+12-25 11:10:34.616  4060  4060 I DhunCross: wait dur=102034 left=96000 f=5000 ready=false state=1
+12-25 11:10:35.056  4060  4060 I DhunCross: wait dur=102034 left=95555 f=5000 ready=false state=1
+12-25 11:10:35.599  4060  4060 I DhunCross: wait dur=102034 left=95009 f=5000 ready=false state=1
+12-25 11:10:36.154  4060  4060 I DhunCross: wait dur=102034 left=94520 f=5000 ready=false state=1
+12-25 11:10:36.398  4060  4060 I DhunCross: wait dur=102034 left=8020 f=5000 ready=false state=1
+12-25 11:10:36.857  4060  4060 I DhunCross: wait dur=102034 left=7654 f=5000 ready=true state=3
+12-25 11:10:37.355  4060  4060 I DhunCross: wait dur=102034 left=7165 f=5000 ready=true state=3
+12-25 11:10:37.796  4060  4060 I DhunCross: wait dur=102034 left=6722 f=5000 ready=true state=3
+12-25 11:10:38.242  4060  4060 I DhunCross: wait dur=102034 left=6278 f=5000 ready=true state=3
+12-25 11:10:38.733  4060  4060 I DhunCross: wait dur=102034 left=5790 f=5000 ready=true state=3
+12-25 11:10:38.834  4060  4060 I DhunCross: wait dur=102034 left=5706 f=5000 ready=true state=3
+12-25 11:10:38.944  4060  4060 I DhunCross: wait dur=102034 left=5569 f=5000 ready=true state=3
+12-25 11:10:39.038  4060  4060 I DhunCross: wait dur=102034 left=5478 f=5000 ready=true state=3
+12-25 11:10:39.162  4060  4060 I DhunCross: wait dur=102034 left=5354 f=5000 ready=true state=3
+12-25 11:10:39.279  4060  4060 I DhunCross: wait dur=102034 left=5236 f=5000 ready=true state=3
+12-25 11:10:39.396  4060  4060 I DhunCross: wait dur=102034 left=5122 f=5000 ready=true state=3
+12-25 11:10:39.507  4060  4060 I DhunCross: wait dur=102034 left=5014 f=5000 ready=true state=3
+12-25 11:10:39.656  4060  4060 I DhunCross: wait dur=102034 left=4866 f=5000 ready=true state=3
+12-25 11:10:39.731  4060  4060 I DhunPlay: heard Night Market 11232 of 102034 skipped=false
+12-25 11:10:39.733  4060  4060 I DhunCross: blend Night Market into Old Rip over 4866 ms
+12-25 11:10:39.827  4060  4060 I DhunCross: fade 0.02 tail 97343 ms 1.00 playing=true head 80 ms 0.03 playing=true
+12-25 11:10:39.915  4060  4060 I DhunCross: fade 0.04 tail 97386 ms 1.00 playing=true head 173 ms 0.06 playing=true
+12-25 11:10:40.046  4060  4060 I DhunCross: fade 0.06 tail 97536 ms 1.00 playing=true head 305 ms 0.10 playing=true
+12-25 11:10:40.114  4060  4060 I DhunCross: fade 0.08 tail 97636 ms 0.99 playing=true head 370 ms 0.12 playing=true
+12-25 11:10:40.231  4060  4060 I DhunCross: fade 0.10 tail 97748 ms 0.99 playing=true head 486 ms 0.16 playing=true
+12-25 11:10:40.349  4060  4060 I DhunCross: fade 0.12 tail 97863 ms 0.98 playing=true head 607 ms 0.19 playing=true
+12-25 11:10:40.462  4060  4060 I DhunCross: fade 0.15 tail 97979 ms 0.97 playing=true head 722 ms 0.23 playing=true
+12-25 11:10:40.597  4060  4060 I DhunCross: fade 0.18 tail 98114 ms 0.96 playing=true head 857 ms 0.27 playing=true
+12-25 11:10:40.699  4060  4060 I DhunCross: fade 0.19 tail 98217 ms 0.95 playing=true head 943 ms 0.30 playing=true
+12-25 11:10:40.812  4060  4060 I DhunCross: fade 0.22 tail 98327 ms 0.94 playing=true head 1068 ms 0.34 playing=true
+12-25 11:10:40.915  4060  4060 I DhunCross: fade 0.24 tail 98430 ms 0.93 playing=true head 1170 ms 0.37 playing=true
+12-25 11:10:41.057  4060  4060 I DhunCross: fade 0.27 tail 98575 ms 0.91 playing=true head 1310 ms 0.41 playing=true
+12-25 11:10:41.146  4060  4060 I DhunCross: fade 0.29 tail 98666 ms 0.90 playing=true head 1397 ms 0.44 playing=true
+12-25 11:10:41.254  4060  4060 I DhunCross: fade 0.31 tail 98772 ms 0.88 playing=true head 1513 ms 0.47 playing=true
+12-25 11:10:41.370  4060  4060 I DhunCross: fade 0.33 tail 98886 ms 0.87 playing=true head 1624 ms 0.50 playing=true
+12-25 11:10:41.491  4060  4060 I DhunCross: fade 0.36 tail 99002 ms 0.84 playing=true head 1748 ms 0.53 playing=true
+12-25 11:10:41.617  4060  4060 I DhunCross: fade 0.38 tail 99123 ms 0.82 playing=true head 1861 ms 0.57 playing=true
+12-25 11:10:41.718  4060  4060 I DhunCross: fade 0.40 tail 99216 ms 0.81 playing=true head 1954 ms 0.59 playing=true
+12-25 11:10:41.826  4060  4060 I DhunCross: fade 0.43 tail 99345 ms 0.78 playing=true head 2084 ms 0.62 playing=true
+12-25 11:10:41.934  4060  4060 I DhunCross: fade 0.45 tail 99412 ms 0.76 playing=true head 2194 ms 0.65 playing=true
+12-25 11:10:42.049  4060  4060 I DhunCross: fade 0.47 tail 99552 ms 0.74 playing=true head 2291 ms 0.67 playing=true
+12-25 11:10:42.153  4060  4060 I DhunCross: fade 0.50 tail 99671 ms 0.71 playing=true head 2413 ms 0.70 playing=true
+12-25 11:10:42.269  4060  4060 I DhunCross: fade 0.52 tail 99786 ms 0.69 playing=true head 2528 ms 0.73 playing=true
+12-25 11:10:42.389  4060  4060 I DhunCross: fade 0.54 tail 99908 ms 0.66 playing=true head 2645 ms 0.75 playing=true
+12-25 11:10:42.522  4060  4060 I DhunCross: fade 0.57 tail 100037 ms 0.63 playing=true head 2774 ms 0.78 playing=true
+12-25 11:10:42.614  4060  4060 I DhunCross: fade 0.59 tail 100131 ms 0.60 playing=true head 2874 ms 0.80 playing=true
+12-25 11:10:42.677  4060  4060 I DhunCross: fade 0.60 tail 100197 ms 0.58 playing=true head 2937 ms 0.81 playing=true
+12-25 11:10:42.784  4060  4060 I DhunCross: fade 0.63 tail 100304 ms 0.56 playing=true head 3042 ms 0.83 playing=true
+12-25 11:10:42.888  4060  4060 I DhunCross: fade 0.65 tail 100408 ms 0.53 playing=true head 3148 ms 0.85 playing=true
+12-25 11:10:43.012  4060  4060 I DhunCross: fade 0.67 tail 100530 ms 0.49 playing=true head 3269 ms 0.87 playing=true
+12-25 11:10:43.129  4060  4060 I DhunCross: fade 0.70 tail 100648 ms 0.46 playing=true head 3389 ms 0.89 playing=true
+12-25 11:10:43.251  4060  4060 I DhunCross: fade 0.72 tail 100773 ms 0.43 playing=true head 3505 ms 0.91 playing=true
+12-25 11:10:43.352  4060  4060 I DhunCross: fade 0.74 tail 100864 ms 0.40 playing=true head 3605 ms 0.92 playing=true
+12-25 11:10:43.459  4060  4060 I DhunCross: fade 0.76 tail 100972 ms 0.36 playing=true head 3712 ms 0.93 playing=true
+12-25 11:10:43.585  4060  4060 I DhunCross: fade 0.79 tail 101095 ms 0.32 playing=true head 3846 ms 0.95 playing=true
+12-25 11:10:43.703  4060  4060 I DhunCross: fade 0.81 tail 101215 ms 0.29 playing=true head 3960 ms 0.96 playing=true
+12-25 11:10:43.822  4060  4060 I DhunCross: fade 0.84 tail 101337 ms 0.26 playing=true head 4067 ms 0.97 playing=true
+12-25 11:10:43.920  4060  4060 I DhunCross: fade 0.86 tail 101442 ms 0.22 playing=true head 4179 ms 0.98 playing=true
+12-25 11:10:44.053  4060  4060 I DhunCross: fade 0.89 tail 101575 ms 0.18 playing=true head 4308 ms 0.98 playing=true
+12-25 11:10:44.165  4060  4060 I DhunCross: fade 0.91 tail 101686 ms 0.14 playing=true head 4418 ms 0.99 playing=true
+12-25 11:10:44.301  4060  4060 I DhunCross: fade 0.94 tail 101822 ms 0.10 playing=true head 4562 ms 1.00 playing=true
+12-25 11:10:44.401  4060  4060 I DhunCross: fade 0.96 tail 101919 ms 0.07 playing=true head 4656 ms 1.00 playing=true
+12-25 11:10:44.544  4060  4060 I DhunCross: fade 0.98 tail 102013 ms 0.02 playing=true head 4793 ms 1.00 playing=true
+12-25 11:10:44.666  4060  4060 I DhunCross: end of overlap
+12-25 11:10:44.783  4060  4060 I DhunCross: wait dur=40032 left=34989 f=5000 ready=false state=1
+12-25 11:10:45.294  4060  4060 I DhunCross: wait dur=40032 left=34486 f=5000 ready=false state=1
+12-25 11:10:45.764  4060  4060 I DhunCross: wait dur=40032 left=34010 f=5000 ready=false state=1
+12-25 11:10:46.231  4060  4060 I DhunCross: wait dur=40032 left=33543 f=5000 ready=false state=1
+12-25 11:10:46.658  4060  4060 I DhunCross: wait dur=40032 left=33116 f=5000 ready=false state=1
+12-25 11:10:47.114  4060  4060 I DhunCross: wait dur=40032 left=32662 f=5000 ready=false state=1
+12-25 11:10:47.578  4060  4060 I DhunCross: wait dur=40032 left=32229 f=5000 ready=false state=1
+12-25 11:10:48.021  4060  4060 I DhunCross: wait dur=40032 left=31756 f=5000 ready=false state=1
+12-25 11:10:48.485  4497  4497 I DhunCross: === close and open again mid-blend
+12-25 11:10:48.486  4060  4060 I DhunCross: wait dur=40032 left=31289 f=5000 ready=false state=1
+12-25 11:10:48.953  4060  4060 I DhunCross: wait dur=40032 left=30821 f=5000 ready=false state=1
+12-25 11:10:49.216  4060  4060 I DhunCross: wait dur=40032 left=7032 f=5000 ready=false state=1
+12-25 11:10:49.682  4060  4060 I DhunCross: wait dur=40032 left=6858 f=5000 ready=true state=3
+12-25 11:10:50.171  4060  4060 I DhunCross: wait dur=40032 left=6437 f=5000 ready=true state=3
+12-25 11:10:50.641  4060  4060 I DhunCross: wait dur=40032 left=5918 f=5000 ready=true state=3
+12-25 11:10:50.765  4060  4060 I DhunCross: wait dur=40032 left=5795 f=5000 ready=true state=3
+12-25 11:10:50.870  4060  4060 I DhunCross: wait dur=40032 left=5693 f=5000 ready=true state=3
+12-25 11:10:50.985  4060  4060 I DhunCross: wait dur=40032 left=5596 f=5000 ready=true state=3
+12-25 11:10:51.099  4060  4060 I DhunCross: wait dur=40032 left=5461 f=5000 ready=true state=3
+12-25 11:10:51.220  4060  4060 I DhunCross: wait dur=40032 left=5348 f=5000 ready=true state=3
+12-25 11:10:51.328  4060  4060 I DhunCross: wait dur=40032 left=5236 f=5000 ready=true state=3
+12-25 11:10:51.443  4060  4060 I DhunCross: wait dur=40032 left=5124 f=5000 ready=true state=3
+12-25 11:10:51.596  4060  4060 I DhunCross: wait dur=40032 left=4967 f=5000 ready=true state=3
+12-25 11:10:51.651  4060  4060 I DhunPlay: heard Old Rip 11848 of 40032 skipped=false
+12-25 11:10:51.658  4060  4060 I DhunCross: blend Old Rip into Orchid over 4967 ms
+12-25 11:10:51.760  4060  4060 I DhunCross: fade 0.00 tail 35225 ms 1.00 playing=true head 0 ms 0.00 playing=true
+12-25 11:10:51.881  4060  4060 I DhunCross: fade 0.01 tail 35317 ms 1.00 playing=true head 70 ms 0.02 playing=true
+12-25 11:10:51.951  4060  4060 I DhunCross: fade 0.03 tail 35424 ms 1.00 playing=true head 126 ms 0.04 playing=true
+12-25 11:10:52.055  4060  4060 I DhunCross: fade 0.05 tail 35520 ms 1.00 playing=true head 271 ms 0.09 playing=true
+12-25 11:10:52.190  4060  4060 I DhunCross: fade 0.07 tail 35655 ms 0.99 playing=true head 325 ms 0.10 playing=true
+12-25 11:10:52.295  4060  4060 I DhunCross: fade 0.10 tail 35759 ms 0.99 playing=true head 518 ms 0.16 playing=true
+12-25 11:10:52.419  4060  4060 I DhunCross: fade 0.13 tail 35890 ms 0.98 playing=true head 644 ms 0.20 playing=true
+12-25 11:10:52.534  4060  4060 I DhunCross: fade 0.15 tail 35900 ms 0.97 playing=true head 746 ms 0.23 playing=true
+12-25 11:10:52.657  4060  4060 I DhunCross: fade 0.18 tail 36068 ms 0.96 playing=true head 879 ms 0.27 playing=true
+12-25 11:10:52.774  4060  4060 I DhunCross: fade 0.20 tail 36246 ms 0.95 playing=true head 996 ms 0.31 playing=true
+12-25 11:10:52.886  4060  4060 I DhunCross: fade 0.21 tail 36314 ms 0.94 playing=true head 1056 ms 0.33 playing=true
+12-25 11:10:53.031  4060  4060 I DhunCross: fade 0.25 tail 36484 ms 0.92 playing=true head 1251 ms 0.39 playing=true
+12-25 11:10:53.181  4060  4060 I DhunCross: fade 0.27 tail 36609 ms 0.91 playing=true head 1359 ms 0.42 playing=true
+12-25 11:10:53.539  4060  4060 I DhunCross: fade 0.35 tail 37012 ms 0.86 playing=true head 1719 ms 0.52 playing=true
+12-25 11:10:53.909  4060  4060 I DhunCross: fade 0.43 tail 37376 ms 0.78 playing=true head 2133 ms 0.62 playing=true
+12-25 11:10:53.965  4060  4060 I DhunCross: fade 0.44 tail 37432 ms 0.77 playing=true head 2175 ms 0.63 playing=true
+12-25 11:10:54.008  4060  4060 I DhunCross: fade 0.44 tail 37432 ms 0.77 playing=true head 2194 ms 0.64 playing=true
+12-25 11:10:54.046  4060  4060 I DhunCross: fade 0.44 tail 37432 ms 0.77 playing=true head 2194 ms 0.64 playing=true
+12-25 11:10:54.087  4060  4060 I DhunCross: fade 0.44 tail 37432 ms 0.77 playing=true head 2194 ms 0.64 playing=true
+12-25 11:10:54.118  4060  4060 I DhunCross: fade 0.47 tail 37588 ms 0.74 playing=true head 2340 ms 0.67 playing=true
+12-25 11:10:54.148  4060  4060 I DhunCross: fade 0.48 tail 37612 ms 0.73 playing=true head 2371 ms 0.68 playing=true
+12-25 11:10:54.181  4060  4060 I DhunCross: fade 0.48 tail 37645 ms 0.73 playing=true head 2398 ms 0.69 playing=true
+12-25 11:10:54.211  4060  4060 I DhunCross: fade 0.49 tail 37677 ms 0.72 playing=true head 2431 ms 0.70 playing=true
+12-25 11:10:54.263  4060  4060 I DhunCross: fade 0.50 tail 37727 ms 0.71 playing=true head 2482 ms 0.71 playing=true
+12-25 11:10:54.293  4060  4060 I DhunCross: fade 0.51 tail 37759 ms 0.70 playing=true head 2513 ms 0.71 playing=true
+12-25 11:10:54.324  4060  4060 I DhunCross: fade 0.51 tail 37790 ms 0.69 playing=true head 2543 ms 0.72 playing=true
+12-25 11:10:54.354  4060  4060 I DhunCross: fade 0.52 tail 37820 ms 0.69 playing=true head 2573 ms 0.73 playing=true
+12-25 11:10:54.384  4060  4060 I DhunCross: fade 0.52 tail 37851 ms 0.68 playing=true head 2603 ms 0.73 playing=true
+12-25 11:10:54.415  4060  4060 I DhunCross: fade 0.53 tail 37881 ms 0.67 playing=true head 2633 ms 0.74 playing=true
+12-25 11:10:54.444  4060  4060 I DhunCross: fade 0.54 tail 37911 ms 0.67 playing=true head 2663 ms 0.75 playing=true
+12-25 11:10:54.476  4060  4060 I DhunCross: fade 0.54 tail 37942 ms 0.66 playing=true head 2703 ms 0.75 playing=true
+12-25 11:10:54.507  4060  4060 I DhunCross: fade 0.55 tail 37972 ms 0.65 playing=true head 2734 ms 0.76 playing=true
+12-25 11:10:54.538  4060  4060 I DhunCross: fade 0.56 tail 38003 ms 0.64 playing=true head 2765 ms 0.77 playing=true
+12-25 11:10:54.568  4060  4060 I DhunCross: fade 0.56 tail 38033 ms 0.63 playing=true head 2795 ms 0.77 playing=true
+12-25 11:10:54.599  4060  4060 I DhunCross: fade 0.57 tail 38065 ms 0.63 playing=true head 2826 ms 0.78 playing=true
+12-25 11:10:54.630  4060  4060 I DhunCross: fade 0.57 tail 38095 ms 0.62 playing=true head 2856 ms 0.79 playing=true
+12-25 11:10:54.661  4060  4060 I DhunCross: fade 0.58 tail 38125 ms 0.61 playing=true head 2886 ms 0.79 playing=true
+12-25 11:10:54.691  4060  4060 I DhunCross: fade 0.59 tail 38156 ms 0.60 playing=true head 2916 ms 0.80 playing=true
+12-25 11:10:54.722  4060  4060 I DhunCross: fade 0.59 tail 38186 ms 0.60 playing=true head 2947 ms 0.80 playing=true
+12-25 11:10:54.753  4060  4060 I DhunCross: fade 0.60 tail 38216 ms 0.59 playing=true head 2979 ms 0.81 playing=true
+12-25 11:10:54.783  4060  4060 I DhunCross: fade 0.61 tail 38246 ms 0.58 playing=true head 3009 ms 0.81 playing=true
+12-25 11:10:54.814  4060  4060 I DhunCross: fade 0.61 tail 38276 ms 0.57 playing=true head 3043 ms 0.82 playing=true
+12-25 11:10:54.844  4060  4060 I DhunCross: fade 0.62 tail 38308 ms 0.57 playing=true head 3063 ms 0.82 playing=true
+12-25 11:10:54.875  4060  4060 I DhunCross: fade 0.62 tail 38338 ms 0.56 playing=true head 3093 ms 0.83 playing=true
+12-25 11:10:54.905  4060  4060 I DhunCross: fade 0.63 tail 38369 ms 0.55 playing=true head 3133 ms 0.84 playing=true
+12-25 11:10:54.935  4060  4060 I DhunCross: fade 0.64 tail 38400 ms 0.54 playing=true head 3163 ms 0.84 playing=true
+12-25 11:10:54.965  4060  4060 I DhunCross: fade 0.64 tail 38430 ms 0.53 playing=true head 3184 ms 0.85 playing=true
+12-25 11:10:54.995  4060  4060 I DhunCross: fade 0.65 tail 38461 ms 0.52 playing=true head 3224 ms 0.85 playing=true
+12-25 11:10:55.025  4060  4060 I DhunCross: fade 0.65 tail 38491 ms 0.52 playing=true head 3244 ms 0.86 playing=true
+12-25 11:10:55.056  4060  4060 I DhunCross: fade 0.66 tail 38521 ms 0.51 playing=true head 3276 ms 0.86 playing=true
+12-25 11:10:55.086  4060  4060 I DhunCross: fade 0.67 tail 38551 ms 0.50 playing=true head 3307 ms 0.87 playing=true
+12-25 11:10:55.116  4060  4060 I DhunCross: fade 0.67 tail 38581 ms 0.49 playing=true head 3338 ms 0.87 playing=true
+12-25 11:10:55.146  4060  4060 I DhunCross: fade 0.68 tail 38612 ms 0.48 playing=true head 3368 ms 0.87 playing=true
+12-25 11:10:55.177  4060  4060 I DhunCross: fade 0.68 tail 38642 ms 0.48 playing=true head 3398 ms 0.88 playing=true
+12-25 11:10:55.207  4060  4060 I DhunCross: fade 0.69 tail 38673 ms 0.47 playing=true head 3428 ms 0.88 playing=true
+12-25 11:10:55.237  4060  4060 I DhunCross: fade 0.70 tail 38703 ms 0.46 playing=true head 3458 ms 0.89 playing=true
+12-25 11:10:55.267  4060  4060 I DhunCross: fade 0.70 tail 38734 ms 0.45 playing=true head 3488 ms 0.89 playing=true
+12-25 11:10:55.298  4060  4060 I DhunCross: fade 0.71 tail 38764 ms 0.44 playing=true head 3519 ms 0.90 playing=true
+12-25 11:10:55.327  4060  4060 I DhunCross: fade 0.71 tail 38795 ms 0.43 playing=true head 3549 ms 0.90 playing=true
+12-25 11:10:55.358  4060  4060 I DhunCross: fade 0.72 tail 38825 ms 0.42 playing=true head 3579 ms 0.91 playing=true
+12-25 11:10:55.388  4060  4060 I DhunCross: fade 0.73 tail 38855 ms 0.42 playing=true head 3609 ms 0.91 playing=true
+12-25 11:10:55.418  4060  4060 I DhunCross: fade 0.73 tail 38886 ms 0.41 playing=true head 3639 ms 0.91 playing=true
+12-25 11:10:55.448  4060  4060 I DhunCross: fade 0.74 tail 38916 ms 0.40 playing=true head 3670 ms 0.92 playing=true
+12-25 11:10:55.479  4060  4060 I DhunCross: fade 0.74 tail 38946 ms 0.39 playing=true head 3700 ms 0.92 playing=true
+12-25 11:10:55.509  4060  4060 I DhunCross: fade 0.75 tail 38977 ms 0.38 playing=true head 3730 ms 0.92 playing=true
+12-25 11:10:55.539  4060  4060 I DhunCross: fade 0.76 tail 39007 ms 0.37 playing=true head 3761 ms 0.93 playing=true
+12-25 11:10:55.569  4060  4060 I DhunCross: fade 0.76 tail 39037 ms 0.36 playing=true head 3791 ms 0.93 playing=true
+12-25 11:10:55.599  4060  4060 I DhunCross: fade 0.77 tail 39067 ms 0.35 playing=true head 3821 ms 0.94 playing=true
+12-25 11:10:55.629  4060  4060 I DhunCross: fade 0.78 tail 39098 ms 0.35 playing=true head 3853 ms 0.94 playing=true
+12-25 11:10:55.660  4060  4060 I DhunCross: fade 0.78 tail 39129 ms 0.34 playing=true head 3884 ms 0.94 playing=true
+12-25 11:10:55.690  4060  4060 I DhunCross: fade 0.79 tail 39159 ms 0.33 playing=true head 3914 ms 0.95 playing=true
+12-25 11:10:55.720  4060  4060 I DhunCross: fade 0.79 tail 39190 ms 0.32 playing=true head 3945 ms 0.95 playing=true
+12-25 11:10:55.750  4060  4060 I DhunCross: fade 0.80 tail 39220 ms 0.31 playing=true head 3975 ms 0.95 playing=true
+12-25 11:10:55.780  4060  4060 I DhunCross: fade 0.81 tail 39250 ms 0.30 playing=true head 4006 ms 0.95 playing=true
+12-25 11:10:55.811  4060  4060 I DhunCross: fade 0.81 tail 39281 ms 0.29 playing=true head 4037 ms 0.96 playing=true
+12-25 11:10:55.841  4060  4060 I DhunCross: fade 0.82 tail 39311 ms 0.28 playing=true head 4068 ms 0.96 playing=true
+12-25 11:10:55.871  4060  4060 I DhunCross: fade 0.83 tail 39342 ms 0.27 playing=true head 4099 ms 0.96 playing=true
+12-25 11:10:55.901  4060  4060 I DhunCross: fade 0.83 tail 39372 ms 0.26 playing=true head 4120 ms 0.96 playing=true
+12-25 11:10:55.931  4060  4060 I DhunCross: fade 0.84 tail 39402 ms 0.26 playing=true head 4150 ms 0.97 playing=true
+12-25 11:10:55.962  4060  4060 I DhunCross: fade 0.84 tail 39433 ms 0.25 playing=true head 4180 ms 0.97 playing=true
+12-25 11:10:55.992  4060  4060 I DhunCross: fade 0.85 tail 39463 ms 0.23 playing=true head 4220 ms 0.97 playing=true
+12-25 11:10:56.022  4060  4060 I DhunCross: fade 0.86 tail 39493 ms 0.22 playing=true head 4251 ms 0.97 playing=true
+12-25 11:10:56.052  4060  4060 I DhunCross: fade 0.86 tail 39523 ms 0.22 playing=true head 4271 ms 0.98 playing=true
+12-25 11:10:56.083  4060  4060 I DhunCross: fade 0.87 tail 39554 ms 0.21 playing=true head 4302 ms 0.98 playing=true
+12-25 11:10:56.113  4060  4060 I DhunCross: fade 0.87 tail 39584 ms 0.20 playing=true head 4331 ms 0.98 playing=true
+12-25 11:10:56.143  4060  4060 I DhunCross: fade 0.88 tail 39616 ms 0.19 playing=true head 4371 ms 0.98 playing=true
+12-25 11:10:56.173  4060  4060 I DhunCross: fade 0.89 tail 39646 ms 0.18 playing=true head 4401 ms 0.98 playing=true
+12-25 11:10:56.203  4060  4060 I DhunCross: fade 0.89 tail 39676 ms 0.17 playing=true head 4432 ms 0.99 playing=true
+12-25 11:10:56.233  4060  4060 I DhunCross: fade 0.90 tail 39697 ms 0.16 playing=true head 4452 ms 0.99 playing=true
+12-25 11:10:56.264  4060  4060 I DhunCross: fade 0.90 tail 39729 ms 0.15 playing=true head 4492 ms 0.99 playing=true
+12-25 11:10:56.294  4060  4060 I DhunCross: fade 0.91 tail 39760 ms 0.14 playing=true head 4522 ms 0.99 playing=true
+12-25 11:10:56.324  4060  4060 I DhunCross: fade 0.92 tail 39790 ms 0.13 playing=true head 4552 ms 0.99 playing=true
+12-25 11:10:56.355  4060  4060 I DhunCross: fade 0.92 tail 39821 ms 0.12 playing=true head 4583 ms 0.99 playing=true
+12-25 11:10:56.385  4060  4060 I DhunCross: fade 0.93 tail 39851 ms 0.11 playing=true head 4603 ms 0.99 playing=true
+12-25 11:10:56.415  4060  4060 I DhunCross: fade 0.93 tail 39881 ms 0.10 playing=true head 4643 ms 0.99 playing=true
+12-25 11:10:56.445  4060  4060 I DhunCross: fade 0.94 tail 39911 ms 0.10 playing=true head 4664 ms 1.00 playing=true
+12-25 11:10:56.476  4060  4060 I DhunCross: fade 0.95 tail 39942 ms 0.09 playing=true head 4695 ms 1.00 playing=true
+12-25 11:10:56.506  4060  4060 I DhunCross: fade 0.95 tail 39972 ms 0.08 playing=true head 4726 ms 1.00 playing=true
+12-25 11:10:56.536  4060  4060 I DhunCross: fade 0.96 tail 40003 ms 0.07 playing=true head 4757 ms 1.00 playing=true
+12-25 11:10:56.566  4060  4060 I DhunCross: fade 0.96 tail 0 ms 0.06 playing=true head 4788 ms 1.00 playing=true
+12-25 11:10:56.596  4060  4060 I DhunCross: fade 0.97 tail 0 ms 0.05 playing=true head 4818 ms 1.00 playing=true
+12-25 11:10:56.626  4060  4060 I DhunCross: fade 0.98 tail 0 ms 0.04 playing=true head 4848 ms 1.00 playing=true
+12-25 11:10:56.656  4060  4060 I DhunCross: fade 0.98 tail 19 ms 0.03 playing=true head 4878 ms 1.00 playing=true
+12-25 11:10:56.686  4060  4060 I DhunCross: fade 0.99 tail 50 ms 0.02 playing=true head 4908 ms 1.00 playing=true
+12-25 11:10:56.716  4060  4060 I DhunCross: fade 0.99 tail 80 ms 0.01 playing=true head 4939 ms 1.00 playing=true
+12-25 11:10:56.746  4060  4060 I DhunCross: end of overlap
+12-25 11:10:56.778  4060  4060 I DhunCross: wait dur=130037 left=125038 f=5000 ready=false state=1
+12-25 11:10:57.177  4060  4060 I DhunCross: wait dur=130037 left=124641 f=5000 ready=false state=1
+12-25 11:10:57.578  4060  4060 I DhunCross: wait dur=130037 left=124234 f=5000 ready=false state=1
+12-25 11:10:58.101  4060  4060 I DhunCross: wait dur=130037 left=123713 f=5000 ready=false state=1
+12-25 11:10:58.562  4060  4060 I DhunCross: wait dur=130037 left=123253 f=5000 ready=false state=1
+12-25 11:10:59.042  4060  4060 I DhunCross: wait dur=130037 left=122769 f=5000 ready=false state=1
+12-25 11:10:59.490  4060  4060 I DhunCross: wait dur=130037 left=122324 f=5000 ready=false state=1
+12-25 11:11:00.048  4060  4060 I DhunCross: wait dur=130037 left=121801 f=5000 ready=false state=1
+12-25 11:11:00.509  4060  4060 I DhunCross: wait dur=130037 left=121323 f=5000 ready=false state=1
+12-25 11:11:00.780  4574  4574 I DhunCross: === lyrics
+12-25 11:11:00.991  4060  4060 I DhunCross: wait dur=130037 left=120820 f=5000 ready=false state=1
+12-25 11:11:01.094  4060  4060 I DhunPlay: heard Orchid 9444 of 130038 skipped=false
+12-25 11:11:01.702  4060  4060 I DhunCross: wait dur=70000 left=70000 f=5000 ready=false state=1
+12-25 11:11:02.169  4060  4060 I DhunCross: wait dur=70000 left=69625 f=5000 ready=false state=1
+12-25 11:11:02.623  4060  4060 I DhunCross: wait dur=70000 left=69104 f=5000 ready=false state=1
+12-25 11:11:03.106  4060  4060 I DhunCross: wait dur=70000 left=68618 f=5000 ready=false state=1
+12-25 11:11:03.560  4060  4060 I DhunCross: wait dur=70000 left=68158 f=5000 ready=false state=1
+12-25 11:11:04.054  4060  4060 I DhunCross: wait dur=70000 left=67663 f=5000 ready=false state=1
+12-25 11:11:04.538  4060  4060 I DhunCross: wait dur=70000 left=67181 f=5000 ready=false state=1
+12-25 11:11:05.047  4060  4060 I DhunCross: wait dur=70000 left=66671 f=5000 ready=false state=1
+12-25 11:11:05.527  4060  4060 I DhunCross: wait dur=70000 left=66192 f=5000 ready=false state=1
+12-25 11:11:06.005  4060  4060 I DhunCross: wait dur=70000 left=65716 f=5000 ready=false state=1
+12-25 11:11:06.450  4060  4060 I DhunCross: wait dur=70000 left=65270 f=5000 ready=false state=1
+12-25 11:11:06.952  4060  4060 I DhunCross: wait dur=70000 left=64762 f=5000 ready=false state=1
+12-25 11:11:07.361  4060  4060 I DhunCross: wait dur=70000 left=64352 f=5000 ready=false state=1
+12-25 11:11:07.842  4060  4060 I DhunCross: wait dur=70000 left=63881 f=5000 ready=false state=1
+12-25 11:11:08.331  4060  4060 I DhunCross: wait dur=70000 left=63385 f=5000 ready=false state=1
+12-25 11:11:08.817  4060  4060 I DhunCross: wait dur=70000 left=62897 f=5000 ready=false state=1
+12-25 11:11:09.280  4060  4060 I DhunCross: wait dur=70000 left=62434 f=5000 ready=false state=1
+12-25 11:11:09.762  4060  4060 I DhunCross: wait dur=70000 left=61954 f=5000 ready=false state=1
+12-25 11:11:10.208  4060  4060 I DhunCross: wait dur=70000 left=61506 f=5000 ready=false state=1
+12-25 11:11:10.662  4060  4060 I DhunCross: wait dur=70000 left=61051 f=5000 ready=false state=1
+12-25 11:11:11.136  4060  4060 I DhunCross: wait dur=70000 left=60580 f=5000 ready=false state=1
+12-25 11:11:11.580  4060  4060 I DhunCross: wait dur=70000 left=60139 f=5000 ready=false state=1
+12-25 11:11:11.980  4060  4060 I DhunCross: wait dur=70000 left=59958 f=5000 ready=false state=1
+12-25 11:11:12.380  4060  4060 I DhunCross: wait dur=70000 left=59564 f=5000 ready=false state=1
+12-25 11:11:12.780  4060  4060 I DhunCross: wait dur=70000 left=59170 f=5000 ready=false state=1
+12-25 11:11:13.181  4060  4060 I DhunCross: wait dur=70000 left=58768 f=5000 ready=false state=1
+12-25 11:11:13.582  4060  4060 I DhunCross: wait dur=70000 left=58369 f=5000 ready=false state=1
+12-25 11:11:13.983  4060  4060 I DhunCross: wait dur=70000 left=57967 f=5000 ready=false state=1
+12-25 11:11:14.383  4060  4060 I DhunCross: wait dur=70000 left=57562 f=5000 ready=false state=1
+12-25 11:11:14.622  4060  4060 I DhunCross: wait dur=70000 left=40000 f=5000 ready=false state=1
+12-25 11:11:15.021  4060  4060 I DhunCross: wait dur=70000 left=39619 f=5000 ready=false state=1
+12-25 11:11:15.421  4060  4060 I DhunCross: wait dur=70000 left=39221 f=5000 ready=false state=1
+12-25 11:11:15.822  4060  4060 I DhunCross: wait dur=70000 left=38822 f=5000 ready=false state=1
+12-25 11:11:16.222  4060  4060 I DhunCross: wait dur=70000 left=38420 f=5000 ready=false state=1
+12-25 11:11:16.625  4060  4060 I DhunCross: wait dur=70000 left=38009 f=5000 ready=false state=1
+12-25 11:11:17.025  4060  4060 I DhunCross: wait dur=70000 left=37612 f=5000 ready=false state=1
+12-25 11:11:17.425  4060  4060 I DhunCross: wait dur=70000 left=37218 f=5000 ready=false state=1
+12-25 11:11:17.828  4060  4060 I DhunCross: wait dur=70000 left=36811 f=5000 ready=false state=1
+12-25 11:11:18.230  4060  4060 I DhunCross: wait dur=70000 left=36410 f=5000 ready=false state=1
+12-25 11:11:18.630  4060  4060 I DhunCross: wait dur=70000 left=36010 f=5000 ready=false state=1
+12-25 11:11:19.032  4060  4060 I DhunCross: wait dur=70000 left=35604 f=5000 ready=false state=1
+12-25 11:11:19.432  4060  4060 I DhunCross: wait dur=70000 left=35202 f=5000 ready=false state=1
+12-25 11:11:19.833  4060  4060 I DhunCross: wait dur=70000 left=34802 f=5000 ready=false state=1
+12-25 11:11:20.234  4060  4060 I DhunCross: wait dur=70000 left=34403 f=5000 ready=false state=1
+12-25 11:11:20.647  4060  4060 I DhunCross: wait dur=70000 left=33996 f=5000 ready=false state=1
+12-25 11:11:21.048  4060  4060 I DhunCross: wait dur=70000 left=33587 f=5000 ready=false state=1
+12-25 11:11:21.454  4060  4060 I DhunCross: wait dur=70000 left=33180 f=5000 ready=false state=1
+12-25 11:11:21.854  4060  4060 I DhunCross: wait dur=70000 left=32788 f=5000 ready=false state=1
+12-25 11:11:22.255  4060  4060 I DhunCross: wait dur=70000 left=32385 f=5000 ready=false state=1
+12-25 11:11:22.543  4060  4060 I DhunCross: wait dur=70000 left=29981 f=5000 ready=false state=1
+12-25 11:11:22.944  4060  4060 I DhunCross: wait dur=70000 left=29670 f=5000 ready=false state=1
+12-25 11:11:23.344  4060  4060 I DhunCross: wait dur=70000 left=29270 f=5000 ready=false state=1
+12-25 11:11:23.743  4060  4060 I DhunCross: wait dur=70000 left=28876 f=5000 ready=false state=1
+12-25 11:11:24.143  4060  4060 I DhunCross: wait dur=70000 left=28479 f=5000 ready=false state=1
+12-25 11:11:24.544  4060  4060 I DhunCross: wait dur=70000 left=28078 f=5000 ready=false state=1
+12-25 11:11:24.944  4060  4060 I DhunCross: wait dur=70000 left=27681 f=5000 ready=false state=1
+12-25 11:11:25.345  4060  4060 I DhunCross: wait dur=70000 left=27280 f=5000 ready=false state=1
+12-25 11:11:25.744  4060  4060 I DhunCross: wait dur=70000 left=26878 f=5000 ready=false state=1
+12-25 11:11:26.144  4060  4060 I DhunCross: wait dur=70000 left=26481 f=5000 ready=false state=1
+12-25 11:11:26.545  4060  4060 I DhunCross: wait dur=70000 left=26080 f=5000 ready=false state=1
+12-25 11:11:26.945  4060  4060 I DhunCross: wait dur=70000 left=25678 f=5000 ready=false state=1
+12-25 11:11:27.510  4060  4060 I DhunCross: wait dur=70000 left=25124 f=5000 ready=false state=1
+12-25 11:11:27.915  4060  4060 I DhunCross: wait dur=70000 left=24713 f=5000 ready=false state=1
+12-25 11:11:28.315  4060  4060 I DhunCross: wait dur=70000 left=24303 f=5000 ready=false state=1
+12-25 11:11:28.715  4060  4060 I DhunCross: wait dur=70000 left=23910 f=5000 ready=false state=1
+12-25 11:11:29.116  4060  4060 I DhunCross: wait dur=70000 left=23511 f=5000 ready=false state=1
+12-25 11:11:29.515  4060  4060 I DhunCross: wait dur=70000 left=23107 f=5000 ready=false state=1
+12-25 11:11:29.920  4060  4060 I DhunCross: wait dur=70000 left=22699 f=5000 ready=false state=1
+12-25 11:11:30.320  4060  4060 I DhunCross: wait dur=70000 left=22306 f=5000 ready=false state=1
+12-25 11:11:30.730  4060  4060 I DhunCross: wait dur=70000 left=21893 f=5000 ready=false state=1
+12-25 11:11:31.130  4060  4060 I DhunCross: wait dur=70000 left=21488 f=5000 ready=false state=1
+12-25 11:11:31.531  4060  4060 I DhunCross: wait dur=70000 left=21093 f=5000 ready=false state=1
+12-25 11:11:32.049  4060  4060 I DhunCross: wait dur=70000 left=20574 f=5000 ready=false state=1
+12-25 11:11:32.469  4060  4060 I DhunCross: wait dur=70000 left=20157 f=5000 ready=false state=1
+12-25 11:11:32.902  4060  4060 I DhunCross: wait dur=70000 left=19727 f=5000 ready=false state=1
+12-25 11:11:33.303  4060  4060 I DhunCross: wait dur=70000 left=19323 f=5000 ready=false state=1
+12-25 11:11:33.705  4060  4060 I DhunCross: wait dur=70000 left=18926 f=5000 ready=false state=1
+12-25 11:11:34.107  4060  4060 I DhunCross: wait dur=70000 left=18522 f=5000 ready=false state=1
+12-25 11:11:34.507  4060  4060 I DhunCross: wait dur=70000 left=18119 f=5000 ready=false state=1
+12-25 11:11:34.919  4060  4060 I DhunCross: wait dur=70000 left=17715 f=5000 ready=false state=1
+12-25 11:11:35.319  4060  4060 I DhunCross: wait dur=70000 left=17316 f=5000 ready=false state=1
+12-25 11:11:35.720  4060  4060 I DhunCross: wait dur=70000 left=16915 f=5000 ready=false state=1
+12-25 11:11:36.123  4060  4060 I DhunCross: wait dur=70000 left=16502 f=5000 ready=false state=1
+12-25 11:11:36.524  4060  4060 I DhunCross: wait dur=70000 left=16102 f=5000 ready=false state=1
+12-25 11:11:36.923  4060  4060 I DhunCross: wait dur=70000 left=15703 f=5000 ready=false state=1
+12-25 11:11:37.325  4060  4060 I DhunCross: wait dur=70000 left=15304 f=5000 ready=false state=1
+12-25 11:11:37.745  4060  4060 I DhunCross: wait dur=70000 left=14887 f=5000 ready=false state=1
+12-25 11:11:38.145  4060  4060 I DhunCross: wait dur=70000 left=14483 f=5000 ready=false state=1
+12-25 11:11:38.549  4060  4060 I DhunCross: wait dur=70000 left=14077 f=5000 ready=false state=1
+12-25 11:11:38.950  4060  4060 I DhunCross: wait dur=70000 left=13683 f=5000 ready=false state=1
+12-25 11:11:39.351  4060  4060 I DhunCross: wait dur=70000 left=13281 f=5000 ready=false state=1
+12-25 11:11:39.752  4060  4060 I DhunCross: wait dur=70000 left=12892 f=5000 ready=false state=1
+12-25 11:11:40.155  4060  4060 I DhunCross: wait dur=70000 left=12472 f=5000 ready=true state=3
+12-25 11:11:40.554  4060  4060 I DhunCross: wait dur=70000 left=12076 f=5000 ready=true state=3
+12-25 11:11:41.154  4060  4060 I DhunCross: wait dur=70000 left=11532 f=5000 ready=true state=3
+12-25 11:11:41.554  4060  4060 I DhunCross: wait dur=70000 left=11077 f=5000 ready=true state=3
+12-25 11:11:41.955  4060  4060 I DhunCross: wait dur=70000 left=10678 f=5000 ready=true state=3
+12-25 11:11:42.354  4060  4060 I DhunCross: wait dur=70000 left=10277 f=5000 ready=true state=3
+12-25 11:11:42.755  4060  4060 I DhunCross: wait dur=70000 left=9968 f=5000 ready=true state=3
+12-25 11:11:43.155  4060  4060 I DhunCross: wait dur=70000 left=9597 f=5000 ready=true state=3
+12-25 11:11:43.555  4060  4060 I DhunCross: wait dur=70000 left=9202 f=5000 ready=true state=3
+12-25 11:11:43.956  4060  4060 I DhunCross: wait dur=70000 left=8791 f=5000 ready=true state=3
+12-25 11:11:44.356  4060  4060 I DhunCross: wait dur=70000 left=8395 f=5000 ready=true state=3
+12-25 11:11:44.756  4060  4060 I DhunCross: wait dur=70000 left=7994 f=5000 ready=true state=3
+12-25 11:11:45.157  4060  4060 I DhunCross: wait dur=70000 left=7599 f=5000 ready=true state=3
+12-25 11:11:45.556  4060  4060 I DhunCross: wait dur=70000 left=7196 f=5000 ready=true state=3
+12-25 11:11:45.962  4060  4060 I DhunCross: wait dur=70000 left=6800 f=5000 ready=true state=3
+12-25 11:11:46.362  4060  4060 I DhunCross: wait dur=70000 left=6394 f=5000 ready=true state=3
+12-25 11:11:46.762  4060  4060 I DhunCross: wait dur=70000 left=5987 f=5000 ready=true state=3
+12-25 11:11:46.824  4060  4060 I DhunCross: wait dur=70000 left=5926 f=5000 ready=true state=3
+12-25 11:11:46.879  4060  4060 I DhunCross: wait dur=70000 left=5883 f=5000 ready=true state=3
+12-25 11:11:46.928  4060  4060 I DhunCross: wait dur=70000 left=5825 f=5000 ready=true state=3
+12-25 11:11:46.979  4060  4060 I DhunCross: wait dur=70000 left=5775 f=5000 ready=true state=3
+12-25 11:11:47.029  4060  4060 I DhunCross: wait dur=70000 left=5724 f=5000 ready=true state=3
+12-25 11:11:47.079  4060  4060 I DhunCross: wait dur=70000 left=5673 f=5000 ready=true state=3
+12-25 11:11:47.129  4060  4060 I DhunCross: wait dur=70000 left=5618 f=5000 ready=true state=3
+12-25 11:11:47.180  4060  4060 I DhunCross: wait dur=70000 left=5575 f=5000 ready=true state=3
+12-25 11:11:47.230  4060  4060 I DhunCross: wait dur=70000 left=5524 f=5000 ready=true state=3
+12-25 11:11:47.280  4060  4060 I DhunCross: wait dur=70000 left=5473 f=5000 ready=true state=3
+12-25 11:11:47.330  4060  4060 I DhunCross: wait dur=70000 left=5422 f=5000 ready=true state=3
+12-25 11:11:47.380  4060  4060 I DhunCross: wait dur=70000 left=5372 f=5000 ready=true state=3
+12-25 11:11:47.430  4060  4060 I DhunCross: wait dur=70000 left=5319 f=5000 ready=true state=3
+12-25 11:11:47.483  4060  4060 I DhunCross: wait dur=70000 left=5266 f=5000 ready=true state=3
+12-25 11:11:47.534  4060  4060 I DhunCross: wait dur=70000 left=5215 f=5000 ready=true state=3
+12-25 11:11:47.583  4060  4060 I DhunCross: wait dur=70000 left=5165 f=5000 ready=true state=3
+12-25 11:11:47.634  4060  4060 I DhunCross: wait dur=70000 left=5114 f=5000 ready=true state=3
+12-25 11:11:47.683  4060  4060 I DhunCross: wait dur=70000 left=5064 f=5000 ready=true state=3
+12-25 11:11:47.733  4060  4060 I DhunCross: wait dur=70000 left=5023 f=5000 ready=true state=3
+12-25 11:11:47.783  4060  4060 I DhunCross: wait dur=70000 left=4971 f=5000 ready=true state=3
+12-25 11:11:47.796  4060  4060 I DhunPlay: heard Words Inside 46047 of 70000 skipped=false
+12-25 11:11:47.798  4060  4060 I DhunCross: blend Words Inside into Zzqx Nonsense Recording Vvk over 4971 ms
+12-25 11:11:47.895  4060  4060 I DhunCross: fade 0.01 tail 65143 ms 1.00 playing=true head 40 ms 0.01 playing=true
+12-25 11:11:47.937  4060  4060 I DhunCross: fade 0.01 tail 65179 ms 1.00 playing=true head 65 ms 0.02 playing=true
+12-25 11:11:47.970  4060  4060 I DhunCross: fade 0.02 tail 65223 ms 1.00 playing=true head 101 ms 0.03 playing=true
+12-25 11:11:48.001  4060  4060 I DhunCross: fade 0.03 tail 65246 ms 1.00 playing=true head 146 ms 0.05 playing=true
+12-25 11:11:48.033  4060  4060 I DhunCross: fade 0.04 tail 65284 ms 1.00 playing=true head 178 ms 0.06 playing=true
+12-25 11:11:48.064  4060  4060 I DhunCross: fade 0.04 tail 65309 ms 1.00 playing=true head 204 ms 0.06 playing=true
+12-25 11:11:48.094  4060  4060 I DhunCross: fade 0.05 tail 65339 ms 1.00 playing=true head 236 ms 0.07 playing=true
+12-25 11:11:48.125  4060  4060 I DhunCross: fade 0.05 tail 65370 ms 1.00 playing=true head 268 ms 0.08 playing=true
+12-25 11:11:48.155  4060  4060 I DhunCross: fade 0.06 tail 65401 ms 1.00 playing=true head 298 ms 0.09 playing=true
+12-25 11:11:48.189  4060  4060 I DhunCross: fade 0.07 tail 65442 ms 0.99 playing=true head 329 ms 0.10 playing=true
+12-25 11:11:48.220  4060  4060 I DhunCross: fade 0.07 tail 65464 ms 0.99 playing=true head 361 ms 0.11 playing=true
+12-25 11:11:48.249  4060  4060 I DhunCross: fade 0.08 tail 65495 ms 0.99 playing=true head 392 ms 0.12 playing=true
+12-25 11:11:48.279  4060  4060 I DhunCross: fade 0.08 tail 65526 ms 0.99 playing=true head 422 ms 0.13 playing=true
+12-25 11:11:48.310  4060  4060 I DhunCross: fade 0.09 tail 65557 ms 0.99 playing=true head 453 ms 0.14 playing=true
+12-25 11:11:48.340  4060  4060 I DhunCross: fade 0.10 tail 65587 ms 0.99 playing=true head 483 ms 0.15 playing=true
+12-25 11:11:48.371  4060  4060 I DhunCross: fade 0.10 tail 65618 ms 0.99 playing=true head 513 ms 0.16 playing=true
+12-25 11:11:48.401  4060  4060 I DhunCross: fade 0.11 tail 65649 ms 0.99 playing=true head 544 ms 0.17 playing=true
+12-25 11:11:48.432  4060  4060 I DhunCross: fade 0.12 tail 65678 ms 0.98 playing=true head 574 ms 0.18 playing=true
+12-25 11:11:48.462  4060  4060 I DhunCross: fade 0.12 tail 65709 ms 0.98 playing=true head 605 ms 0.19 playing=true
+12-25 11:11:48.493  4060  4060 I DhunCross: fade 0.13 tail 65745 ms 0.98 playing=true head 635 ms 0.20 playing=true
+12-25 11:11:48.523  4060  4060 I DhunCross: fade 0.13 tail 65776 ms 0.98 playing=true head 665 ms 0.21 playing=true
+12-25 11:11:48.554  4060  4060 I DhunCross: fade 0.14 tail 65796 ms 0.98 playing=true head 686 ms 0.22 playing=true
+12-25 11:11:48.584  4060  4060 I DhunCross: fade 0.14 tail 65828 ms 0.97 playing=true head 716 ms 0.22 playing=true
+12-25 11:11:48.614  4060  4060 I DhunCross: fade 0.15 tail 65857 ms 0.97 playing=true head 756 ms 0.24 playing=true
+12-25 11:11:48.645  4060  4060 I DhunCross: fade 0.16 tail 65887 ms 0.97 playing=true head 786 ms 0.25 playing=true
+12-25 11:11:48.675  4060  4060 I DhunCross: fade 0.16 tail 65918 ms 0.97 playing=true head 817 ms 0.26 playing=true
+12-25 11:11:48.706  4060  4060 I DhunCross: fade 0.17 tail 65949 ms 0.96 playing=true head 847 ms 0.26 playing=true
+12-25 11:11:48.736  4060  4060 I DhunCross: fade 0.18 tail 65989 ms 0.96 playing=true head 876 ms 0.27 playing=true
+12-25 11:11:48.767  4060  4060 I DhunCross: fade 0.18 tail 66010 ms 0.96 playing=true head 907 ms 0.28 playing=true
+12-25 11:11:48.829  4060  4060 I DhunCross: fade 0.19 tail 66070 ms 0.95 playing=true head 969 ms 0.30 playing=true
+12-25 11:11:48.865  4060  4060 I DhunCross: fade 0.20 tail 66097 ms 0.95 playing=true head 989 ms 0.31 playing=true
+12-25 11:11:48.895  4060  4060 I DhunCross: fade 0.21 tail 66141 ms 0.95 playing=true head 1031 ms 0.32 playing=true
+12-25 11:11:48.926  4060  4060 I DhunCross: fade 0.21 tail 66171 ms 0.94 playing=true head 1067 ms 0.33 playing=true
+12-25 11:11:48.957  4060  4060 I DhunCross: fade 0.22 tail 66202 ms 0.94 playing=true head 1088 ms 0.34 playing=true
+12-25 11:11:48.988  4060  4060 I DhunCross: fade 0.23 tail 66233 ms 0.94 playing=true head 1129 ms 0.35 playing=true
+12-25 11:11:49.019  4060  4060 I DhunCross: fade 0.23 tail 66263 ms 0.93 playing=true head 1160 ms 0.36 playing=true
+12-25 11:11:49.049  4060  4060 I DhunCross: fade 0.24 tail 66293 ms 0.93 playing=true head 1190 ms 0.37 playing=true
+12-25 11:11:49.079  4060  4060 I DhunCross: fade 0.24 tail 66328 ms 0.93 playing=true head 1214 ms 0.37 playing=true
+12-25 11:11:49.111  4060  4060 I DhunCross: fade 0.25 tail 66362 ms 0.92 playing=true head 1245 ms 0.38 playing=true
+12-25 11:11:49.191  4060  4060 I DhunCross: fade 0.27 tail 66443 ms 0.91 playing=true head 1326 ms 0.41 playing=true
+12-25 11:11:49.222  4060  4060 I DhunCross: fade 0.27 tail 66474 ms 0.91 playing=true head 1359 ms 0.42 playing=true
+12-25 11:11:49.282  4060  4060 I DhunCross: fade 0.28 tail 66529 ms 0.90 playing=true head 1394 ms 0.43 playing=true
+12-25 11:11:49.378  4060  4060 I DhunCross: fade 0.30 tail 66624 ms 0.89 playing=true head 1513 ms 0.46 playing=true
+12-25 11:11:49.449  4060  4060 I DhunCross: fade 0.32 tail 66701 ms 0.88 playing=true head 1590 ms 0.48 playing=true
+12-25 11:11:49.508  4060  4060 I DhunCross: fade 0.33 tail 66761 ms 0.87 playing=true head 1650 ms 0.50 playing=true
+12-25 11:11:49.525  4060  4060 I DhunCross: end of overlap
+12-25 11:11:49.686  4060  4060 I DhunCross: wait dur=109035 left=109035 f=5000 ready=false state=1
+12-25 11:11:50.087  4060  4060 I DhunCross: wait dur=109035 left=108807 f=5000 ready=false state=1
+12-25 11:11:50.488  4060  4060 I DhunCross: wait dur=109035 left=108401 f=5000 ready=false state=1
+12-25 11:11:50.889  4060  4060 I DhunCross: wait dur=109035 left=108006 f=5000 ready=false state=1
+12-25 11:11:51.290  4060  4060 I DhunCross: wait dur=109035 left=107607 f=5000 ready=false state=1
+12-25 11:11:51.690  4060  4060 I DhunCross: wait dur=109035 left=107200 f=5000 ready=false state=1
+12-25 11:11:52.091  4060  4060 I DhunCross: wait dur=109035 left=106798 f=5000 ready=false state=1
+12-25 11:11:52.491  4060  4060 I DhunCross: wait dur=109035 left=106401 f=5000 ready=false state=1
+12-25 11:11:52.891  4060  4060 I DhunCross: wait dur=109035 left=106004 f=5000 ready=false state=1
+12-25 11:11:53.291  4060  4060 I DhunCross: wait dur=109035 left=105604 f=5000 ready=false state=1
+12-25 11:11:53.691  4060  4060 I DhunCross: wait dur=109035 left=105202 f=5000 ready=false state=1
+12-25 11:11:54.092  4060  4060 I DhunCross: wait dur=109035 left=104806 f=5000 ready=false state=1
+12-25 11:11:54.492  4060  4060 I DhunCross: wait dur=109035 left=104400 f=5000 ready=false state=1
+12-25 11:11:54.893  4060  4060 I DhunCross: wait dur=109035 left=104005 f=5000 ready=false state=1
+12-25 11:11:55.293  4060  4060 I DhunCross: wait dur=109035 left=103596 f=5000 ready=false state=1
+12-25 11:11:55.694  4060  4060 I DhunCross: wait dur=109035 left=103202 f=5000 ready=false state=1
+12-25 11:11:56.093  4060  4060 I DhunCross: wait dur=109035 left=102799 f=5000 ready=false state=1
+12-25 11:11:56.494  4060  4060 I DhunCross: wait dur=109035 left=102402 f=5000 ready=false state=1
+12-25 11:11:56.893  4060  4060 I DhunCross: wait dur=109035 left=101998 f=5000 ready=false state=1
+12-25 11:11:57.294  4060  4060 I DhunCross: wait dur=109035 left=101597 f=5000 ready=false state=1
+12-25 11:11:57.693  4060  4060 I DhunCross: wait dur=109035 left=101199 f=5000 ready=false state=1
+12-25 11:11:58.093  4060  4060 I DhunCross: wait dur=109035 left=100800 f=5000 ready=false state=1
+12-25 11:11:58.493  4060  4060 I DhunCross: wait dur=109035 left=100404 f=5000 ready=false state=1
+12-25 11:11:58.893  4060  4060 I DhunCross: wait dur=109035 left=100002 f=5000 ready=false state=1
+12-25 11:11:59.293  4060  4060 I DhunCross: wait dur=109035 left=99605 f=5000 ready=false state=1
+12-25 11:11:59.693  4060  4060 I DhunCross: wait dur=109035 left=99196 f=5000 ready=false state=1
+12-25 11:12:00.094  4060  4060 I DhunCross: wait dur=109035 left=98801 f=5000 ready=false state=1
+12-25 11:12:00.494  4060  4060 I DhunCross: wait dur=109035 left=98397 f=5000 ready=false state=1
+12-25 11:12:00.895  4060  4060 I DhunCross: wait dur=109035 left=98000 f=5000 ready=false state=1
+12-25 11:12:01.418  4060  4060 I DhunCross: wait dur=109035 left=97482 f=5000 ready=false state=1
+12-25 11:12:01.875  4060  4060 I DhunCross: wait dur=109035 left=97015 f=5000 ready=false state=1
+12-25 11:12:02.279  4060  4060 I DhunCross: wait dur=109035 left=96617 f=5000 ready=false state=1
+12-25 11:12:02.679  4060  4060 I DhunCross: wait dur=109035 left=96216 f=5000 ready=false state=1
+12-25 11:12:03.082  4060  4060 I DhunCross: wait dur=109035 left=95809 f=5000 ready=false state=1
+12-25 11:12:03.482  4060  4060 I DhunCross: wait dur=109035 left=95414 f=5000 ready=false state=1
+12-25 11:12:03.883  4060  4060 I DhunCross: wait dur=109035 left=95007 f=5000 ready=false state=1
+12-25 11:12:04.282  4060  4060 I DhunCross: wait dur=109035 left=94609 f=5000 ready=false state=1
+12-25 11:12:04.682  4060  4060 I DhunCross: wait dur=109035 left=94212 f=5000 ready=false state=1
+12-25 11:12:05.083  4060  4060 I DhunCross: wait dur=109035 left=93813 f=5000 ready=false state=1
+12-25 11:12:05.482  4060  4060 I DhunCross: wait dur=109035 left=93410 f=5000 ready=false state=1
+12-25 11:12:05.882  4060  4060 I DhunCross: wait dur=109035 left=93008 f=5000 ready=false state=1
+12-25 11:12:06.283  4060  4060 I DhunCross: wait dur=109035 left=92611 f=5000 ready=false state=1
+12-25 11:12:06.684  4060  4060 I DhunCross: wait dur=109035 left=92206 f=5000 ready=false state=1
+12-25 11:12:07.085  4060  4060 I DhunCross: wait dur=109035 left=91809 f=5000 ready=false state=1
+12-25 11:12:07.484  4060  4060 I DhunCross: wait dur=109035 left=91414 f=5000 ready=false state=1
+12-25 11:12:07.885  4060  4060 I DhunCross: wait dur=109035 left=91013 f=5000 ready=false state=1
+12-25 11:12:08.297  4060  4060 I DhunCross: wait dur=109035 left=90615 f=5000 ready=false state=1
+12-25 11:12:08.698  4060  4060 I DhunCross: wait dur=109035 left=90192 f=5000 ready=false state=1
+12-25 11:12:09.098  4060  4060 I DhunCross: wait dur=109035 left=89795 f=5000 ready=false state=1
+12-25 11:12:09.497  4060  4060 I DhunCross: wait dur=109035 left=89397 f=5000 ready=false state=1
+12-25 11:12:09.553  4060  4060 I DhunPlay: heard Pine Rain 19953 of 109035 skipped=false
+12-25 11:12:09.758  4060  4060 I DhunCross: wait dur=88032 left=88032 f=5000 ready=false state=1
+12-25 11:12:10.173  4060  4060 I DhunCross: wait dur=88032 left=87741 f=5000 ready=false state=1
+12-25 11:12:10.576  4060  4060 I DhunCross: wait dur=88032 left=87345 f=5000 ready=false state=1
+12-25 11:12:10.980  4060  4060 I DhunCross: wait dur=88032 left=86935 f=5000 ready=false state=1
+12-25 11:12:11.381  4060  4060 I DhunCross: wait dur=88032 left=86535 f=5000 ready=false state=1
+12-25 11:12:11.781  4060  4060 I DhunCross: wait dur=88032 left=86136 f=5000 ready=false state=1
+12-25 11:12:12.182  4060  4060 I DhunCross: wait dur=88032 left=85731 f=5000 ready=false state=1
+12-25 11:12:12.582  4060  4060 I DhunCross: wait dur=88032 left=85337 f=5000 ready=false state=1
+12-25 11:12:12.982  4060  4060 I DhunCross: wait dur=88032 left=84939 f=5000 ready=false state=1
+12-25 11:12:13.382  4060  4060 I DhunCross: wait dur=88032 left=84537 f=5000 ready=false state=1
+12-25 11:12:13.783  4060  4060 I DhunCross: wait dur=88032 left=84139 f=5000 ready=false state=1
+12-25 11:12:14.187  4060  4060 I DhunCross: wait dur=88032 left=83725 f=5000 ready=false state=1
+12-25 11:12:14.588  4060  4060 I DhunCross: wait dur=88032 left=83333 f=5000 ready=false state=1
+12-25 11:12:14.989  4060  4060 I DhunCross: wait dur=88032 left=82925 f=5000 ready=false state=1
+12-25 11:12:15.393  4060  4060 I DhunCross: wait dur=88032 left=82526 f=5000 ready=false state=1
+12-25 11:12:15.794  4060  4060 I DhunCross: wait dur=88032 left=82129 f=5000 ready=false state=1
+12-25 11:12:16.193  4060  4060 I DhunCross: wait dur=88032 left=81721 f=5000 ready=false state=1
+12-25 11:12:16.593  4060  4060 I DhunCross: wait dur=88032 left=81321 f=5000 ready=false state=1
+12-25 11:12:16.994  4060  4060 I DhunCross: wait dur=88032 left=80918 f=5000 ready=false state=1
+12-25 11:12:17.395  4060  4060 I DhunCross: wait dur=88032 left=80526 f=5000 ready=false state=1
+12-25 11:12:17.794  4060  4060 I DhunCross: wait dur=88032 left=80118 f=5000 ready=false state=1
+12-25 11:12:18.195  4060  4060 I DhunCross: wait dur=88032 left=79724 f=5000 ready=false state=1
+12-25 11:12:18.595  4060  4060 I DhunCross: wait dur=88032 left=79326 f=5000 ready=false state=1
+12-25 11:12:18.996  4060  4060 I DhunCross: wait dur=88032 left=78922 f=5000 ready=false state=1
+12-25 11:12:19.396  4060  4060 I DhunCross: wait dur=88032 left=78525 f=5000 ready=false state=1
+12-25 11:12:19.797  4060  4060 I DhunCross: wait dur=88032 left=78118 f=5000 ready=false state=1
+12-25 11:12:20.384  4060  4060 I DhunCross: wait dur=88032 left=77536 f=5000 ready=false state=1
+12-25 11:12:20.804  4060  4060 I DhunCross: wait dur=88032 left=77113 f=5000 ready=false state=1
+12-25 11:12:21.210  4060  4060 I DhunCross: wait dur=88032 left=76716 f=5000 ready=false state=1
+12-25 11:12:21.610  4060  4060 I DhunCross: wait dur=88032 left=76309 f=5000 ready=false state=1
+12-25 11:12:22.011  4060  4060 I DhunCross: wait dur=88032 left=75911 f=5000 ready=false state=1
+12-25 11:12:22.412  4060  4060 I DhunCross: wait dur=88032 left=75506 f=5000 ready=false state=1
+12-25 11:12:22.811  4060  4060 I DhunCross: wait dur=88032 left=75107 f=5000 ready=false state=1
+12-25 11:12:23.017  4060  4060 I DhunPlay: heard Lantern 13330 of 88033 skipped=false
+12-25 11:12:23.242  4060  4060 I DhunCross: wait dur=70000 left=56000 f=5000 ready=false state=1
+12-25 11:12:23.662  4060  4060 I DhunCross: wait dur=70000 left=55710 f=5000 ready=false state=1
+12-25 11:12:24.063  4060  4060 I DhunCross: wait dur=70000 left=55312 f=5000 ready=false state=1
+12-25 11:12:24.464  4060  4060 I DhunCross: wait dur=70000 left=54903 f=5000 ready=false state=1
+12-25 11:12:24.865  4060  4060 I DhunCross: wait dur=70000 left=54508 f=5000 ready=false state=1
+12-25 11:12:25.265  4060  4060 I DhunCross: wait dur=70000 left=54101 f=5000 ready=false state=1
+12-25 11:12:25.665  4060  4060 I DhunCross: wait dur=70000 left=53707 f=5000 ready=false state=1
+12-25 11:12:26.065  4060  4060 I DhunCross: wait dur=70000 left=53308 f=5000 ready=false state=1
+12-25 11:12:26.497  4060  4060 I DhunCross: wait dur=70000 left=52909 f=5000 ready=false state=1
+12-25 11:12:26.897  4060  4060 I DhunCross: wait dur=70000 left=52472 f=5000 ready=false state=1
+12-25 11:12:27.298  4060  4060 I DhunCross: wait dur=70000 left=52067 f=5000 ready=false state=1
+12-25 11:12:27.760  4060  4060 I DhunCross: wait dur=70000 left=51607 f=5000 ready=false state=1
+12-25 11:12:28.172  4060  4060 I DhunCross: wait dur=70000 left=51196 f=5000 ready=false state=1
+12-25 11:12:28.572  4060  4060 I DhunCross: wait dur=70000 left=50800 f=5000 ready=false state=1
+12-25 11:12:28.974  4060  4060 I DhunCross: wait dur=70000 left=50398 f=5000 ready=false state=1
+12-25 11:12:29.374  4060  4060 I DhunCross: wait dur=70000 left=50000 f=5000 ready=false state=1
+12-25 11:12:29.774  4060  4060 I DhunCross: wait dur=70000 left=49596 f=5000 ready=false state=1
+12-25 11:12:30.176  4060  4060 I DhunCross: wait dur=70000 left=49198 f=5000 ready=false state=1
+12-25 11:12:30.576  4060  4060 I DhunCross: wait dur=70000 left=48792 f=5000 ready=false state=1
+12-25 11:12:30.976  4060  4060 I DhunCross: wait dur=70000 left=48392 f=5000 ready=false state=1
+12-25 11:12:31.377  4060  4060 I DhunCross: wait dur=70000 left=47993 f=5000 ready=false state=1
+12-25 11:12:31.777  4060  4060 I DhunCross: wait dur=70000 left=47590 f=5000 ready=false state=1
+12-25 11:12:32.178  4060  4060 I DhunCross: wait dur=70000 left=47194 f=5000 ready=false state=1
+12-25 11:12:32.593  4060  4060 I DhunCross: wait dur=70000 left=46774 f=5000 ready=false state=1
+12-25 11:12:32.993  4060  4060 I DhunCross: wait dur=70000 left=46374 f=5000 ready=false state=1
+12-25 11:12:33.394  4060  4060 I DhunCross: wait dur=70000 left=45985 f=5000 ready=false state=1
+12-25 11:12:33.651  4060  4060 I DhunPlay: heard Words Inside 10449 of 70000 skipped=false
+12-25 11:12:33.817  4060  4060 I DhunCross: wait dur=116035 left=116035 f=5000 ready=false state=1
+12-25 11:12:34.217  4060  4060 I DhunCross: wait dur=116035 left=115841 f=5000 ready=false state=1
+12-25 11:12:34.617  4060  4060 I DhunCross: wait dur=116035 left=115447 f=5000 ready=false state=1
+12-25 11:12:35.017  4060  4060 I DhunCross: wait dur=116035 left=115045 f=5000 ready=false state=1
+12-25 11:12:35.417  4060  4060 I DhunCross: wait dur=116035 left=114651 f=5000 ready=false state=1
+12-25 11:12:35.817  4060  4060 I DhunCross: wait dur=116035 left=114250 f=5000 ready=false state=1
+12-25 11:12:36.239  4060  4060 I DhunCross: wait dur=116035 left=113849 f=5000 ready=false state=1
+12-25 11:12:36.640  4060  4060 I DhunCross: wait dur=116035 left=113426 f=5000 ready=false state=1
+12-25 11:12:37.041  4060  4060 I DhunCross: wait dur=116035 left=113024 f=5000 ready=false state=1
+12-25 11:12:37.442  4060  4060 I DhunCross: wait dur=116035 left=112628 f=5000 ready=false state=1
+12-25 11:12:37.843  4060  4060 I DhunCross: wait dur=116035 left=112220 f=5000 ready=false state=1
+12-25 11:12:38.244  4060  4060 I DhunCross: wait dur=116035 left=111824 f=5000 ready=false state=1
+12-25 11:12:38.644  4060  4060 I DhunCross: wait dur=116035 left=111425 f=5000 ready=false state=1
+12-25 11:12:39.045  4060  4060 I DhunCross: wait dur=116035 left=111018 f=5000 ready=false state=1
+12-25 11:12:39.446  4060  4060 I DhunCross: wait dur=116035 left=110619 f=5000 ready=false state=1
+12-25 11:12:39.847  4060  4060 I DhunCross: wait dur=116035 left=110218 f=5000 ready=false state=1
+12-25 11:12:40.248  4060  4060 I DhunCross: wait dur=116035 left=109817 f=5000 ready=false state=1
+12-25 11:12:40.649  4060  4060 I DhunCross: wait dur=116035 left=109420 f=5000 ready=false state=1
+12-25 11:12:41.048  4060  4060 I DhunCross: wait dur=116035 left=109020 f=5000 ready=false state=1
+12-25 11:12:41.449  4060  4060 I DhunCross: wait dur=116035 left=108619 f=5000 ready=false state=1
+12-25 11:12:41.850  4060  4060 I DhunCross: wait dur=116035 left=108219 f=5000 ready=false state=1
+12-25 11:12:42.251  4060  4060 I DhunCross: wait dur=116035 left=107818 f=5000 ready=false state=1
+12-25 11:12:42.651  4060  4060 I DhunCross: wait dur=116035 left=107413 f=5000 ready=false state=1
+12-25 11:12:43.052  4060  4060 I DhunCross: wait dur=116035 left=107019 f=5000 ready=false state=1
+12-25 11:12:43.452  4060  4060 I DhunCross: wait dur=116035 left=106611 f=5000 ready=false state=1
+12-25 11:12:43.853  4060  4060 I DhunCross: wait dur=116035 left=106209 f=5000 ready=false state=1
+12-25 11:12:44.254  4060  4060 I DhunCross: wait dur=116035 left=105814 f=5000 ready=false state=1
+12-25 11:12:44.655  4060  4060 I DhunCross: wait dur=116035 left=105411 f=5000 ready=false state=1
+12-25 11:12:45.056  4060  4060 I DhunCross: wait dur=116035 left=105014 f=5000 ready=false state=1
+12-25 11:12:45.457  4060  4060 I DhunCross: wait dur=116035 left=104609 f=5000 ready=false state=1
+12-25 11:12:45.857  4060  4060 I DhunCross: wait dur=116035 left=104212 f=5000 ready=false state=1
+12-25 11:12:46.258  4060  4060 I DhunCross: wait dur=116035 left=103808 f=5000 ready=false state=1
+12-25 11:12:46.659  4060  4060 I DhunCross: wait dur=116035 left=103408 f=5000 ready=false state=1
+12-25 11:12:47.060  4060  4060 I DhunCross: wait dur=116035 left=103010 f=5000 ready=false state=1
+12-25 11:12:47.460  4060  4060 I DhunCross: wait dur=116035 left=102604 f=5000 ready=false state=1
+12-25 11:12:47.860  4060  4060 I DhunCross: wait dur=116035 left=102209 f=5000 ready=false state=1
+12-25 11:12:48.260  4060  4060 I DhunCross: wait dur=116035 left=101811 f=5000 ready=false state=1
+12-25 11:12:48.661  4060  4060 I DhunCross: wait dur=116035 left=101409 f=5000 ready=false state=1
+12-25 11:12:49.062  4060  4060 I DhunCross: wait dur=116035 left=101009 f=5000 ready=false state=1
+12-25 11:12:49.463  4060  4060 I DhunCross: wait dur=116035 left=100604 f=5000 ready=false state=1
+12-25 11:12:49.864  4060  4060 I DhunCross: wait dur=116035 left=100201 f=5000 ready=false state=1
+12-25 11:12:50.264  4060  4060 I DhunCross: wait dur=116035 left=99801 f=5000 ready=false state=1
+12-25 11:12:50.665  4060  4060 I DhunCross: wait dur=116035 left=99407 f=5000 ready=false state=1
+12-25 11:12:51.065  4060  4060 I DhunCross: wait dur=116035 left=99006 f=5000 ready=false state=1
+12-25 11:12:51.465  4060  4060 I DhunCross: wait dur=116035 left=98603 f=5000 ready=false state=1
+12-25 11:12:51.869  4060  4060 I DhunCross: wait dur=116035 left=98221 f=5000 ready=false state=1
+12-25 11:12:52.270  4060  4060 I DhunCross: wait dur=116035 left=97797 f=5000 ready=false state=1
+12-25 11:12:52.671  4060  4060 I DhunCross: wait dur=116035 left=97397 f=5000 ready=false state=1
+12-25 11:12:53.072  4060  4060 I DhunCross: wait dur=116035 left=96998 f=5000 ready=false state=1
+12-25 11:12:53.472  4060  4060 I DhunCross: wait dur=116035 left=96605 f=5000 ready=false state=1
+12-25 11:12:53.872  4060  4060 I DhunCross: wait dur=116035 left=96195 f=5000 ready=false state=1
+12-25 11:12:54.281  4060  4060 I DhunCross: wait dur=116035 left=95781 f=5000 ready=false state=1
+12-25 11:12:54.768  4060  4060 I DhunCross: wait dur=116035 left=95303 f=5000 ready=false state=1
+12-25 11:12:55.264  4060  4060 I DhunCross: wait dur=116035 left=94799 f=5000 ready=false state=1
+12-25 11:12:55.697  4060  4060 I DhunCross: wait dur=116035 left=94365 f=5000 ready=false state=1
+12-25 11:12:56.179  4060  4060 I DhunCross: wait dur=116035 left=93892 f=5000 ready=false state=1
+12-25 11:12:56.682  4060  4060 I DhunCross: wait dur=116035 left=93387 f=5000 ready=false state=1
+12-25 11:12:57.156  4060  4060 I DhunCross: wait dur=116035 left=92911 f=5000 ready=false state=1
+12-25 11:12:57.681  4060  4060 I DhunCross: wait dur=116035 left=92384 f=5000 ready=false state=1
+12-25 11:12:58.380  4060  4060 I DhunCross: wait dur=116035 left=91685 f=5000 ready=false state=1
+12-25 11:12:58.780  4060  4060 I DhunCross: wait dur=116035 left=91291 f=5000 ready=false state=1
+12-25 11:12:59.180  4060  4060 I DhunCross: wait dur=116035 left=90886 f=5000 ready=false state=1
+12-25 11:12:59.581  4060  4060 I DhunCross: wait dur=116035 left=90490 f=5000 ready=false state=1
+12-25 11:12:59.982  4060  4060 I DhunCross: wait dur=116035 left=90087 f=5000 ready=false state=1
+12-25 11:13:00.383  4060  4060 I DhunCross: wait dur=116035 left=89680 f=5000 ready=false state=1
+12-25 11:13:00.783  4060  4060 I DhunCross: wait dur=116035 left=89282 f=5000 ready=false state=1
+12-25 11:13:01.184  4060  4060 I DhunCross: wait dur=116035 left=88879 f=5000 ready=false state=1

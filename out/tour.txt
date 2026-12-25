@@ -1,0 +1,25 @@
+== three blends in a row with Enhance and equaliser on
+shot enhance
+shot eq
+SESSION ['state=PlaybackState {state=PLAYING(3), position=6887'] ['description=Loud Room, Test Artist Five, Noise']
+SESSION ['state=PlaybackState {state=PLAYING(3), position=6367'] ['description=Night Market, Test Artist Three, Platforms']
+SESSION ['state=PlaybackState {state=PLAYING(3), position=7093'] ['description=Old Rip, Test Ripper, TagTest']
+shot visual_after
+== close and open again mid-blend
+SESSION ['state=PlaybackState {state=PLAYING(3), position=4939'] ['description=Orchid, Test Artist Four, Still']
+shot reopened
+== lyrics
+shot lyrics
+shot lyrics_30
+SESSION ['state=PlaybackState {state=PLAYING(3), position=40000'] ['description=Words Inside, Test Singer, Demo']
+shot lyrics_tapped
+shot lyrics_options
+shot lyrics_later
+shot lyrics_edit
+shot lyrics_none
+shot lyrics_search
+shot lyrics_other
+shot lyrics_dark
+shot lyrics_offline
+shot cover_again
+shot settings

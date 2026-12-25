@@ -1,0 +1,8 @@
+--------- beginning of main
+12-25 11:09:24.612  3986  4022 I System.out: LYRIC Yellow / Coldplay: 4 found; Yellow-Coldplay 1.00 strong=true timed=true diff=1s, Yellow-Coldplay 0.91 strong=true timed=true diff=4s, Yellow-Coldplay 0.91 strong=true timed=true diff=5s
+12-25 11:09:24.870  3986  4022 I System.out: LYRIC Tum Hi Ho / Arijit Singh: 10 found; Tum Hi Ho-Arijit Singh 1.00 strong=true timed=true diff=0s, tum hi ho-arijit singh 1.00 strong=true timed=true diff=-1s, Tum Hi Ho-Arijit Singh 1.00 strong=true timed=true diff=2s
+12-25 11:09:25.086  3986  4022 I System.out: LYRIC Channa Mereya / Arijit Singh: 5 found; channa mereya-Arijit Singh 1.00 strong=true timed=true diff=1s, Channa Mereya-Arijit Singh 1.00 strong=true timed=true diff=0s, Channa Mereya-Arijit Singh 1.00 strong=true timed=true diff=-3s
+12-25 11:09:25.540  3986  4022 I System.out: LYRIC Mayabini / Zubeen Garg: 12 found; Mayabini-Zubeen Garg 0.79 strong=false timed=false diff=11s, Mayabini-Zubeen Garg 0.70 strong=false timed=false diff=27s, Mayabini-Zubeen Garg, Kalpana 0.70 strong=false timed=true diff=27s
+12-25 11:09:25.780  3986  4022 I System.out: LYRIC Ya Ali / Zubeen Garg: 14 found; Ya Ali-Pritam, Zubeen Garg 0.91 strong=true timed=true diff=4s, Ya Ali (From "Gangster")-Zubeen Garg 0.91 strong=true timed=true diff=7s, Ya Ali-Pritam, Zubeen Garg 0.91 strong=true timed=true diff=6s
+12-25 11:09:26.007  3986  4022 I System.out: LYRIC 01 - Arijit Singh - Tum Hi Ho (320 kbps) / Unknown artist: 14 found; Tum Hi Ho-Arijit Singh 1.00 strong=true timed=true diff=-1s, Tum Hi Ho-Arijit Singh 1.00 strong=true timed=true diff=0s, Tum Hi Ho-Arijit Singh 1.00 strong=true timed=true diff=1s
+12-25 11:09:26.392  3986  4022 I System.out: LYRIC Zzqx Vvk Nonsense / Qqrrt: 0 found; 
