@@ -126,6 +126,7 @@ class MainActivity : ComponentActivity() {
             Shared.openFull = i.getBooleanExtra("full", true)
             vm.playerOpen = true
         }
+        if (i.getBooleanExtra("quiz", false)) { vm.playerOpen = false; vm.quizOpen = true }
         if (i.getBooleanExtra("player", false)) vm.playerOpen = true
         if (i.getBooleanExtra("float", false)) window.decorView.postDelayed({ if (Floating.show()) moveTaskToBack(true) }, 1500)
     }
@@ -188,6 +189,7 @@ private fun Root(vm: Vm, dark: Boolean) {
             }
         }
         AnimatedVisibility(vm.playerOpen && vm.now != null, enter = slideInVertically { it }, exit = slideOutVertically { it }) { NowPlaying(vm) }
+        AnimatedVisibility(vm.quizOpen, enter = slideInVertically { it }, exit = slideOutVertically { it }) { QuizScreen(vm) }
         SnackbarHost(snack, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 150.dp))
     }
     vm.menuFor?.let { SongMenu(vm, it) }

@@ -94,9 +94,21 @@ fun HomeScreen(vm: Vm) {
                 }
             }
         }
+        if (remember(vm.songs) { quizSongs(vm.songs).size } >= 4) item {
+            Row(
+                Modifier.padding(start = 20.dp, end = 20.dp, top = 24.dp).fillMaxWidth().clip(soft(12.dp)).background(c.tertiaryContainer).clickable { vm.quizOpen = true }.padding(16.dp),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                Icon(Ic.Game, null, tint = c.onTertiaryContainer)
+                Column {
+                    Text("Guess the song", style = MaterialTheme.typography.titleMedium, color = c.onTertiaryContainer)
+                    Text("Hear a clip and pick the right title", style = MaterialTheme.typography.bodySmall, color = c.onTertiaryContainer)
+                }
+            }
+        }
         if (needs > 0) item {
             Row(
-                Modifier.padding(start = 20.dp, end = 20.dp, top = 24.dp).fillMaxWidth().clip(soft(12.dp)).background(c.secondaryContainer).clickable { vm.openFix() }.padding(16.dp),
+                Modifier.padding(start = 20.dp, end = 20.dp, top = 10.dp).fillMaxWidth().clip(soft(12.dp)).background(c.secondaryContainer).clickable { vm.openFix() }.padding(16.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 Icon(Ic.Fix, null, tint = c.onSecondaryContainer)

@@ -94,6 +94,7 @@ object Shared {
     fun rollShape() { val (k, seed) = rollShape(shape, kotlin.random.Random); changeShape(k, seed) }
     fun changeSurprise(on: Boolean) { shapeSurprise = on; prefs.edit().putBoolean("shape_surprise", on).apply() }
     fun changeSmall(on: Boolean) { floatSmall = on; prefs.edit().putBoolean("float_small", on).apply() }
+    var quizBest: Int get() = prefs.getInt("quiz_best", 0); set(v) = prefs.edit().putInt("quiz_best", v).apply()
     var floatX: Int get() = prefs.getInt("float_x", 40); set(v) = prefs.edit().putInt("float_x", v).apply()
     var floatY: Int get() = prefs.getInt("float_y", 260); set(v) = prefs.edit().putInt("float_y", v).apply()
 

@@ -314,4 +314,48 @@ class BrainTest {
         assertEquals(6, r.minutesByHour[18])
         assertEquals(setOf("X", "Y"), r.artists.map { it.name }.toSet())
     }
+
+    private fun named(t: String, a: String = "Someone", len: Long = 200_000) = Song("/m/$t-$a.mp3", t, a, "", durationMs = len)
+
+    @Test fun quizQuestionsAreFair() {
+        val all = (1..40).map { named("Tune ${"abcdefghijklmnopqrstuvwxyz"[it % 26]}${it * 7}x", "Singer ${it % 6}") } +
+            named("Yellow") + named("Yellow (Live)") + named("Track 01") + named("AUD-20230101-WA0004") + named("Tiny", len = 9_000) + named("01")
+        assertTrue(quizSongs(all).none { it.title in listOf("Track 01", "AUD-20230101-WA0004", "Tiny", "01") })
+        repeat(60) { seed ->
+            val qs = questions(all, all, kotlin.random.Random(seed), { it.artist })
+            assertEquals(QUIZ_LENGTH, qs.size); assertEquals(QUIZ_LENGTH, qs.map { it.song }.toSet().size)
+            for (q in qs) {
+                assertEquals(QUIZ_CHOICES, q.options.toSet().size); assertTrue(q.song in q.options)
+                for (a in q.options) for (b in q.options) assertTrue(a == b || !tooAlike(a, b))
+            }
+        }
+        assertTrue(questions(all.take(2), all.take(2), kotlin.random.Random(1)).isEmpty())
+        assertEquals(3, questions(all.take(4), all.take(4), kotlin.random.Random(1)).first().options.size.coerceAtMost(3))
+    }
+
+    @Test fun quizScoring() {
+        assertEquals(100, quizPoints(1f)); assertEquals(50, quizPoints(0f))
+        assertEquals(0, dropped(0.9f, 5)); assertEquals(3, dropped(0.05f, 5)); assertEquals(1, dropped(0.05f, 3))
+    }
+
+    @Test fun quizClipAvoidsSinging() {
+        val rate = 16000; val r = kotlin.random.Random(3)
+        // Two seconds of silence, a band playing throughout, and a voice in the middle of the stereo picture at the given times.
+        fun make(sings: (Float) -> Boolean): Pair<FloatArray, FloatArray> {
+            val n = rate * 50; val m = FloatArray(n); val s = FloatArray(n)
+            for (i in 2 * rate until n) {
+                val t = i / rate.toFloat()
+                m[i] = 0.2f * kotlin.math.sin(2 * Math.PI * 80 * t).toFloat() + 0.05f * (r.nextFloat() - 0.5f)
+                s[i] = 0.1f * kotlin.math.sin(2 * Math.PI * 900 * t).toFloat(); m[i] += s[i]
+                if (sings(t)) m[i] += 0.25f * kotlin.math.sin(2 * Math.PI * 500 * t).toFloat()
+            }
+            return m to s
+        }
+        val (a, sa) = make { it > 20 }
+        assertTrue("intro ${clipStart(a, sa, rate)}", clipStart(a, sa, rate) in 1.5f..8f)
+        val (b, sb) = make { it < 25 || it > 40 }
+        assertTrue("break ${clipStart(b, sb, rate)}", clipStart(b, sb, rate) in 24.5f..28.5f)
+        assertTrue("mono ${clipStart(b, null, rate)}", clipStart(b, null, rate) in 24.5f..28.5f)
+        assertEquals(0f, clipStart(FloatArray(rate * 50), null, rate)); assertEquals(0f, clipStart(FloatArray(100), null, rate))
+    }
 }

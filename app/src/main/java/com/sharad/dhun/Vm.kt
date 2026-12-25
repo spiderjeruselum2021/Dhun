@@ -71,6 +71,7 @@ class Vm(app: Application) : AndroidViewModel(app) {
     // navigation
     val stack = mutableStateListOf<Screen>(Screen.Home)
     var playerOpen by mutableStateOf(false)
+    var quizOpen by mutableStateOf(false)
     var message by mutableStateOf<String?>(null)
     fun go(s: Screen) { playerOpen = false; if (stack.last() != s) stack += s }
     fun tab(s: Screen) { playerOpen = false; stack.clear(); stack += s }
@@ -586,6 +587,10 @@ class Vm(app: Application) : AndroidViewModel(app) {
 
     fun toggleShuffle() { controller?.let { Shared.toggleShuffle(it) } }
     fun cycleRepeat() { controller?.let { Shared.cycleRepeat(it) } }
+
+    /** Pauses the music for the game. True if something was playing. */
+    fun hush(): Boolean { stopPreview(); val was = controller?.isPlaying == true; controller?.pause(); return was }
+    fun resume() { controller?.play() }
 
     fun toggle() {
         val c = controller ?: return

@@ -37,21 +37,33 @@ go=lambda x,w=6:(sh('am start -n com.sharad.dhun/.MainActivity '+x),time.sleep(w
 W=0
 go('--es viz Edges --es colours Neon'); sh('input tap 925 636'); time.sleep(3); shot('full_edges')
 W=''
-sh('am force-stop com.sharad.dhun'); go('--es screen settings',8); sh('input swipe 500 1600 500 900 300'); time.sleep(1); shot('shape_settings')
-back(); tap('Home'); tap('Play',wait=3)
-for q,z in (('Blob','Edges'),('Flower','Kaleido'),('Drop','Ripples'),('Disc','Swirl')):
-    go(f'--es shape {q} --es viz {z} --es colours Neon --ez full false --ez float true',6); shot('shape_'+q.lower())
-D=2.625
-def press(dx,dy,w=1.5,r=104,x0=40,y0=388):   # the Disc's middle is known, so its buttons are too
-    c=(r*1.06+4)*D; sh(f'input tap {int(x0+c+dx*D)} {int(y0+c+dy*D)}'); time.sleep(w)
-press(-17,47); press(51,47,3); shot('shape_repeat_and_panel'); press(51,47,3); shot('shape_panel_closed'); press(0,1); shot('shape_paused'); press(0,1)
-press(16,82); shot('shape_small'); press(0,34,r=48); shot('shape_large_again')
-c=(104*1.06+4)*D; sh(f'input swipe {int(40+c)} {int(388+c-46*D)} {int(40+c)+200} {int(388+c-46*D)+900} 700'); time.sleep(1); shot('shape_dragged')
-go('',3); go('--es shape Disc --ez float true',6); shot('shape_reopened'); press(0,-83,x0=240,y0=1288); shot('shape_closed')
-for i in range(1): go('--es shape Cloud --es viz Aurora --es colours Neon --ez full false --ez float true',12); shot('shape_cloud')
-print('GPU',sh('dumpsys gfxinfo com.sharad.dhun | grep -iE "Total GPU|GPU Cache|percentile" | head -8'),flush=True)
-go('--es viz Aurora',8); shot('shape_full_aurora'); back()
-go('--es screen home',3)
+sh('input keyevent 4'); time.sleep(1); back()
+sh('input swipe 500 1600 500 700 300'); time.sleep(1.5); shot('quiz_home')
+if not tap('Guess the song',wait=3): go('--ez quiz true',3)
+shot('quiz_menu')
+def xy(s):
+    n=find(s); a,b,c,d=n[2]; return (a+c)//2,(b+d)//2,(c-a)//2
+wx,wy,wr=xy('Wheel'); print('WHEEL',wx,wy,wr,flush=True)
+r=int(wr*0.72)
+def tapat(dx,dy,w=1): sh(f'input tap {int(wx+dx)} {int(wy+dy)}'); time.sleep(w)
+def turn(): sh(f'input swipe {wx-int(r*.35)} {wy-int(r*.9)} {wx+int(r*.9)} {wy+int(r*.1)} 500'); time.sleep(.4)
+sh(f'input swipe {wx-int(r*.3)} {wy-r} {wx+int(r*.3)} {wy-r+40} 400'); time.sleep(.5); shot('quiz_wheel_menu')
+go('--ez quiz true',1); tap('Start',wait=4); shot('quiz_ask')
+turn(); shot('quiz_turned'); time.sleep(4); shot('quiz_dropping')
+tapat(0,wr*.8); shot('quiz_paused'); tapat(0,0,2); shot('quiz_carry_on')
+time.sleep(5); shot('quiz_time_up'); time.sleep(5); shot('quiz_next')
+tapat(0,0,.8); shot('quiz_answer'); print('SESSION',re.findall(r'state=PlaybackState \{state=\w+',sh('dumpsys media_session'))[:3],flush=True)
+for i in range(16):
+    tapat(0,0,1.2)
+    if i%2: tapat(0,0,1.5)
+    if i in (3,6): shot('quiz_more')
+shot('quiz_late')
+for i in range(8): tapat(wr*.8,0,1.6)
+shot('quiz_over'); 
+tap('Listen to',wait=4); shot('quiz_listen')
+go('--es look "Night city" --ez quiz true',3); tap('Start',wait=3); shot('quiz_look')
+sh('cmd uimode night yes'); time.sleep(4); shot('quiz_dark'); back(); time.sleep(1); back(); shot('quiz_left')
+sh('cmd uimode night no'); go('--es screen home',3)
 tap('Settings',wait=2); shot('settings'); back()
 b=[n for n in nodes() if n[1]=='Next song']
 if b: a=b[0][2]; sh(f'input tap 300 {(a[1]+a[3])//2}'); time.sleep(3); shot('player_dark')
