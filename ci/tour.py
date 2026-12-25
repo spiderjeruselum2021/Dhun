@@ -1,5 +1,7 @@
 import subprocess as sp, time, re, html
-def sh(c): return sp.run(['adb','shell',c],capture_output=True,text=True).stdout
+def sh(c):
+    try: return sp.run(['adb','shell',c],capture_output=True,text=True,timeout=60).stdout
+    except sp.TimeoutExpired: print('TIMED OUT',c,flush=True); return ''
 W=''
 def nodes():
     for _ in range(4):
@@ -37,7 +39,7 @@ go('--es viz Edges --es colours Neon'); sh('input tap 925 636'); time.sleep(3); 
 W=''
 sh('am force-stop com.sharad.dhun'); go('--es screen settings',8); sh('input swipe 500 1600 500 900 300'); time.sleep(1); shot('shape_settings')
 back(); tap('Home'); tap('Play',wait=3)
-for q,z in (('Cat','Falling'),('Splat','Pools'),('Star','Fire'),('Robot','Glitch'),('Bunny','Plasma'),('Cloud','Aurora'),('Classic','Bars'),('Disc','Swirl')):
+for q,z in (('Cat','Falling'),('Splat','Pools'),('Star','Fire'),('Robot','Glitch'),('Bunny','Plasma'),('Classic','Bars'),('Disc','Swirl')):
     go(f'--es shape {q} --es viz {z} --es colours Neon --ez full false --ez float true',6); shot('shape_'+q.lower())
 D=2.625
 def press(dx,dy,w=1.5,r=104,x0=40,y0=260):   # the Disc's middle is known, so its buttons are too
@@ -47,6 +49,9 @@ press(16,82); shot('shape_small'); press(0,34,r=48); shot('shape_large_again')
 c=(104*1.06+4)*D; sh(f'input swipe {int(40+c)} {int(260+c-46*D)} {int(40+c)+200} {int(260+c-46*D)+900} 700'); time.sleep(1); shot('shape_dragged')
 press(-16,82,x0=240,y0=1160); shot('shape_rolled')
 go('',3); go('--es shape Disc --ez float true',6); shot('shape_reopened'); press(0,-83,x0=240,y0=1160); shot('shape_closed')
+for i in range(3): go('--es shape Cloud --es viz Aurora --es colours Neon --ez full false --ez float true',12); shot('shape_cloud')
+print('GPU',sh('dumpsys gfxinfo com.sharad.dhun | grep -iE "Total GPU|GPU Cache|percentile" | head -8'),flush=True)
+go('--es viz Aurora',8); shot('shape_full_aurora'); back()
 go('--es screen home',3)
 tap('Settings',wait=2); shot('settings'); back()
 b=[n for n in nodes() if n[1]=='Next song']

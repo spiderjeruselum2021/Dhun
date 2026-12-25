@@ -678,7 +678,10 @@ private class Engine {
                     val tall = h * (0.16f + 0.42f * l * v.gain)
                     val low = mix(colours, (veil * 0.28f + 0.12f * t).coerceIn(0f, 1f))
                     val high = mix(colours, (0.55f + veil * 0.2f).coerceAtMost(1f))
-                    drawRect(Brush.verticalGradient(0f to Color.Transparent, 0.45f to high.copy(alpha = 0.10f + 0.28f * l), 0.93f to low.copy(alpha = 0.28f + 0.6f * l), 1f to Color.Transparent, startY = foot - tall, endY = foot), Offset(i * sw - sw * 0.5f, foot - tall), Size(sw * 1.5f, tall))
+val at = androidx.compose.ui.unit.IntOffset((i * sw - sw * 0.5f).roundToInt(), (foot - tall).roundToInt())
+                    val span = androidx.compose.ui.unit.IntSize((sw * 1.5f).roundToInt().coerceAtLeast(1), tall.roundToInt().coerceAtLeast(1))
+                    drawImage(veilTop, dstOffset = at, dstSize = span, alpha = (0.10f + 0.28f * l).coerceIn(0f, 1f), colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(high))
+                    drawImage(veilFoot, dstOffset = at, dstSize = span, alpha = (0.28f + 0.6f * l).coerceIn(0f, 1f), colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(low))
                 }
             }
             VizStyle.Lasers -> {
@@ -986,3 +989,12 @@ private fun HueBar(label: String, value: Float, set: (Float) -> Unit) {
         }
     }
 }
+
+/** One white strip that fades in and out, tinted for each strip of the aurora. Making new gradients for every strip of every frame fills up graphics memory. */
+private fun veil(level: (Float) -> Float): androidx.compose.ui.graphics.ImageBitmap {
+    val b = android.graphics.Bitmap.createBitmap(2, 128, android.graphics.Bitmap.Config.ARGB_8888)
+    for (y in 0 until 128) { val c = (255 * level(y / 127f).coerceIn(0f, 1f)).toInt() shl 24 or 0xFFFFFF; b.setPixel(0, y, c); b.setPixel(1, y, c) }
+    return b.asImageBitmap()
+}
+private val veilTop by lazy { veil { if (it < 0.45f) it / 0.45f else (0.93f - it) / 0.48f } }
+private val veilFoot by lazy { veil { if (it < 0.93f) (it - 0.45f) / 0.48f else (1 - it) / 0.07f } }
