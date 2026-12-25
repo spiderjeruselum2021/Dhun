@@ -1,0 +1,89 @@
+package com.sharad.dhun
+
+import android.content.Intent
+import android.net.Uri
+import android.view.TextureView
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.media3.common.C
+import androidx.media3.common.MediaItem
+import androidx.media3.common.PlaybackException
+import androidx.media3.common.Player
+import androidx.media3.common.VideoSize
+import androidx.media3.exoplayer.ExoPlayer
+
+/** Plays the chosen video round and round, silently, at its own quality. [beat] is how strongly the music is hitting, from 0 to 1. */
+@Composable
+fun ClipView(playing: Boolean, beat: () -> Float) {
+    val ctx = LocalContext.current
+    val uri = Shared.clip ?: return
+    var shape by remember(uri) { mutableFloatStateOf(0f) }
+    var broken by remember(uri) { mutableStateOf(false) }
+    val player = remember(uri) {
+        ExoPlayer.Builder(ctx).build().apply {
+            // Without its sound track the video can't interrupt the music.
+            trackSelectionParameters = trackSelectionParameters.buildUpon().setTrackTypeDisabled(C.TRACK_TYPE_AUDIO, true).build()
+            repeatMode = Player.REPEAT_MODE_ONE
+            addListener(object : Player.Listener {
+                override fun onVideoSizeChanged(v: VideoSize) { if (v.height > 0) shape = v.width * v.pixelWidthHeightRatio / v.height }
+                override fun onPlayerError(error: PlaybackException) { broken = true }
+            })
+            setMediaItem(MediaItem.fromUri(Uri.parse(uri)))
+            prepare()
+        }
+    }
+    DisposableEffect(player) { onDispose { player.release() } }
+    LaunchedEffect(player, playing) { player.playWhenReady = playing }
+    if (broken) return Note("Dhun can't open this video. It may have been moved or deleted. Choose another one in Visuals.")
+    BoxWithConstraints(Modifier.fillMaxSize().clipToBounds(), contentAlignment = Alignment.Center) {
+        val room = maxWidth / maxHeight
+        // Until its size is known the video stays hidden, so it is never seen stretched.
+        val wide = if (shape <= 0f) maxWidth else if ((shape > room) == Shared.clipWhole) maxWidth else maxHeight * shape
+        val high = if (shape <= 0f) maxHeight else wide / shape
+        AndroidView({ TextureView(it).also { t -> t.isOpaque = false; player.setVideoTextureView(t) } }, Modifier.requiredSize(wide, high).graphicsLayer {
+            val s = if (Shared.clipRain) 1f + 0.025f * beat() else 1f
+            scaleX = s; scaleY = s; alpha = if (shape <= 0f) 0f else 1f
+        })
+    }
+}
+
+@Composable
+fun Note(text: String) = Box(Modifier.fillMaxSize().padding(18.dp), contentAlignment = Alignment.Center) {
+    Text(text, style = MaterialTheme.typography.titleMedium, color = Color.White, textAlign = TextAlign.Center)
+}
+
+/** The choices for "Your video" in the Visuals sheet. */
+@Composable
+fun ClipOptions() {
+    val ctx = LocalContext.current
+    val pick = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { u ->
+        if (u != null) {
+            // Lets Dhun open the same video again after a restart, and gives up the last one.
+            Shared.clip?.let { old -> if (old != u.toString()) runCatching { ctx.contentResolver.releasePersistableUriPermission(Uri.parse(old), Intent.FLAG_GRANT_READ_URI_PERMISSION) } }
+            runCatching { ctx.contentResolver.takePersistableUriPermission(u, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
+            Shared.changeClip(u.toString())
+        }
+    }
+    Column(Modifier.padding(horizontal = 24.dp, vertical = 6.dp)) {
+        Text("Plays any video from this device while your music plays. It keeps its full quality, stays silent and never leaves the device.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Button({ runCatching { pick.launch(arrayOf("video/*")) } }, Modifier.padding(top = 8.dp)) { Text(if (Shared.clip == null) "Choose a video" else "Choose another video") }
+    }
+    @Composable fun row(text: String, on: Boolean, set: (Boolean) -> Unit) = Row(Modifier.fillMaxWidth().clickable { set(!on) }.padding(horizontal = 24.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(text, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge); Switch(on, set)
+    }
+    row("Rain and light that follow the music", Shared.clipRain) { Shared.changeClipRain(it) }
+    row("Show the whole picture", Shared.clipWhole) { Shared.changeClipWhole(it) }
+}

@@ -25,6 +25,15 @@ object Shared {
     /** A new random shape every time the floating player opens. */
     var shapeSurprise by mutableStateOf(true); private set
     /** Keeps the full-screen visual exactly as it is until unlocked. */
+    /** The video chosen for the "Your video" visual. It is played from where it is, never copied or sent anywhere. */
+    var clip by mutableStateOf<String?>(null); private set
+    /** Rain and light drawn over the video. */
+    var clipRain by mutableStateOf(true); private set
+    /** Shows all of the video, with bars beside it if need be, instead of filling the space. */
+    var clipWhole by mutableStateOf(false); private set
+    fun changeClip(uri: String?) { clip = uri; prefs.edit().putString("clip", uri).apply() }
+    fun changeClipRain(on: Boolean) { clipRain = on; prefs.edit().putBoolean("clip_rain", on).apply() }
+    fun changeClipWhole(on: Boolean) { clipWhole = on; prefs.edit().putBoolean("clip_whole", on).apply() }
     var vizLocked by mutableStateOf(false)
     var original: List<String> = emptyList()
     /** Read by the sound thread. */
@@ -85,6 +94,7 @@ object Shared {
         shapeSeed = prefs.getInt("shape_seed", 1)
         dockBottom = prefs.getBoolean("dock_bottom", false)
         shapeSurprise = prefs.getBoolean("shape_surprise", true)
+        clip = prefs.getString("clip", null); clipRain = prefs.getBoolean("clip_rain", true); clipWhole = prefs.getBoolean("clip_whole", false)
         amber = prefs.getBoolean("amber", false)
     }
 

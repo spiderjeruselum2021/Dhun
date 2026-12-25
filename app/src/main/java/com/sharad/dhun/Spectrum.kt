@@ -148,7 +148,7 @@ fun waveStart(s: FloatArray, room: Int): Int {
 enum class VizStyle(val label: String) { Bars("Bars"), Mirror("Mirror bars"), Wave("Wave"), Ring("Ring"), Swirl("Swirl"), Fire("Fire"),
     Blocks("Blocks"), Ridges("Mountains"), Stars("Stars"), Tunnel("Tunnel"), Fountain("Fountain"), Kaleido("Kaleidoscope"), Ripples("Ripples"), Plasma("Plasma"),
     Edges("Edge burst"), Pools("Colour pools"), City("Neon city"), Glitch("Glitch"), Chrome("Liquid chrome"), Rain("Data rain"), Aurora("Aurora"), Lasers("Lasers"),
-    Falling("Falling") }
+    Falling("Falling"), Neon("Neon rain"), Video("Your video") }
 
 enum class VizAuto(val label: String) { Off("Never"), Song("Every song"), Half("Every 30 seconds") }
 
@@ -193,7 +193,7 @@ data class Viz(
 fun rollViz(v: Viz, r: kotlin.random.Random): Viz {
     val low = r.nextFloat() * 360
     return v.copy(
-        style = VizStyle.entries.filter { it != v.style }.random(r),
+        style = VizStyle.entries.filter { it != v.style && it != VizStyle.Video }.random(r),
         colours = VizColours.entries.random(r),
         hueLow = low, hueHigh = (low + 60 + r.nextFloat() * 240) % 360,
         bars = r.nextInt(12, 57), gain = 0.75f + r.nextFloat() * 0.75f, fall = 0.7f + r.nextFloat() * 2.5f, caps = r.nextFloat() < 0.65f,

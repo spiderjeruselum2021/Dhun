@@ -46,3 +46,6 @@ ffmpeg -loglevel error -y -i music/Demo/3.mp3 -map 0:a -map_metadata -1 -af "ade
 ffmpeg -loglevel error -y -i music/Demo/5.mp3 -map 0:a -map_metadata -1 -t 80 "music/Demo/Downloads/Lantern (1).mp3" </dev/null
 ffmpeg -loglevel error -y -i music/Demo/6.mp3 -map 0:a -map_metadata -1 -b:a 96k "music/Demo/Downloads/Night Market.mp3" </dev/null
 ls -R music/Demo
+# A made-up video for the "Your video" visual, tall, with a sound track that must not be heard
+mkdir -p music/Movies
+ffmpeg -loglevel error -y -f lavfi -i "gradients=s=360x640:r=30:d=8:speed=0.05:c0=0x201040:c1=0xe04080:c2=0x20c0d0:n=3,drawgrid=w=60:h=60:c=white@0.4,drawbox=x=0:y=0:w=20:h=20:c=yellow:t=fill,drawbox=x=340:y=620:w=20:h=20:c=yellow:t=fill" -f lavfi -i "sine=1000:d=8" -c:v libx264 -pix_fmt yuv420p -c:a aac -shortest music/Movies/clip.mp4 </dev/null

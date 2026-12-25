@@ -32,6 +32,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalView
@@ -131,6 +132,15 @@ private class Engine {
     private val shifts = FloatArray(24)
     private var sinceGlitch = 0f
     private val blobs = Array(7) { FloatArray(3) }
+    private var street: Street? = null
+    private var backdrop: Bitmap? = null
+    private var backdropFor = 0
+    private val dancer = Dancer()
+    private val pen = CanvasPen()
+    private var mirror: Bitmap? = null
+    private val from = android.graphics.Rect()
+    private val onto = android.graphics.RectF()
+    private var tint = IntArray(3)
 
     fun step(dt: Float, playing: Boolean, v: Viz, colours: List<Color>, shape: Float) {
         time += dt
@@ -182,6 +192,7 @@ private class Engine {
             VizStyle.Pools -> pool(v, colours, shape)
             VizStyle.Chrome -> chrome(v, colours, shape)
             VizStyle.Falling -> fall(v, colours, shape)
+            VizStyle.Neon -> dancer.step(dt, playing, beat, (v.fall / 1.6f).coerceIn(0.75f, 1.3f))
             VizStyle.Glitch -> {
                 sinceGlitch += dt
                 for (i in shifts.indices) shifts[i] *= max(0f, 1 - dt * 7)
@@ -475,6 +486,65 @@ private class Engine {
         soft!!.setPixels(softPx, 0, w, 0, 0, w, h)
     }
 
+    /** The street and its towers are kept as a picture, so each frame only draws what moves. */
+    private fun DrawScope.neon(v: Viz, colours: List<Color>) {
+        val w = size.width; val h = size.height
+        if (w < 8 || h < 8) return
+        for (i in 0..2) tint[i] = colours[i].toArgb()
+        val s = streetFor(w, h)
+        val key = tint.contentHashCode()
+        val pic = backdrop?.takeIf { backdropFor == key && it.width == w.toInt() && it.height == h.toInt() } ?: Bitmap.createBitmap(w.toInt(), h.toInt(), Bitmap.Config.ARGB_8888).also { pen.on = android.graphics.Canvas(it); s.still(pen, tint); backdrop = it; backdropFor = key }
+        val on = drawContext.canvas.nativeCanvas
+        on.drawBitmap(pic, 0f, 0f, null)
+        pen.on = on
+        val hit = (levels.bass * v.gain).coerceIn(0f, 1f)
+        s.lights(pen, tint, { levels.bar[(it * (levels.size - 1)).toInt()] * v.gain }, time)
+        s.rain(pen, tint, time, levels.loud, near = false)
+        // Her reflection is a small copy, upside down and rippling
+        val mw = 300; val k = mw / (s.size * 1.3f); val mh = (s.size * 0.62f * k).toInt().coerceAtLeast(8)
+        val m = mirror?.takeIf { it.width == mw && it.height == mh } ?: Bitmap.createBitmap(mw, mh, Bitmap.Config.ARGB_8888).also { mirror = it }
+        m.eraseColor(0)
+        pen.on = android.graphics.Canvas(m); dancer.draw(pen, mw / 2f, mh.toFloat(), s.size * k, tint, hit)
+        val rows = 56; val deep = min(h - s.floor, mh / k / 1.2f)
+        paint.style = Paint.Style.FILL
+        for (i in 0 until rows) {
+            val a = i / rows.toFloat(); val b = (i + 1f) / rows
+            val hi = (mh - b * deep * 1.2f * k).toInt().coerceAtLeast(0); val lo = (mh - a * deep * 1.2f * k).toInt()
+            if (lo <= hi) continue
+            val off = sin(i * 0.42f - time * 4.5f) * s.size * (0.003f + 0.012f * a) * (1 + 0.8f * kick)
+            from.set(0, hi, mw, lo)
+            onto.set(w / 2 - mw / 2f / k + off, s.floor + a * deep, w / 2 + mw / 2f / k + off, s.floor + b * deep + 0.6f)
+            paint.alpha = (125 * (1 - a)).toInt()
+            // Drawn from the bottom of the strip up, which turns it over
+            on.save(); on.scale(1f, -1f, 0f, onto.centerY()); on.drawBitmap(m, from, onto, paint); on.restore()
+        }
+        paint.alpha = 255
+        pen.on = on
+        dancer.draw(pen, w / 2, s.floor, s.size, tint, hit)
+        s.splash(pen, tint, dancer.feet(), kick)
+        s.rain(pen, tint, time, levels.loud, near = true)
+    }
+
+    private fun streetFor(w: Float, h: Float) = street?.takeIf { it.w == w && it.h == h } ?: Street(w, h).also { street = it; backdrop = null }
+
+    /** Rain and coloured light for the owner's own video. */
+    private fun DrawScope.shower(v: Viz, colours: List<Color>) {
+        val w = size.width; val h = size.height
+        if (w < 8 || h < 8) return
+        for (i in 0..2) tint[i] = colours[i].toArgb()
+        pen.on = drawContext.canvas.nativeCanvas
+        val hit = (levels.bass * v.gain).coerceIn(0f, 1f)
+        val s = streetFor(w, h)
+        for (i in 0..5) {
+            val l = (levels.bar[i * (levels.size - 1) / 5] * v.gain).coerceIn(0f, 1f)
+            val a = (150 * (0.10f + 0.75f * l)).toInt() shl 24
+            pen.glow(if (i % 2 == 0) 0f else w, h * (0.12f + 0.38f * (i / 2)), w * (0.16f + 0.16f * l), h * 0.26f, (tint[i % 3] and 0xFFFFFF) or a)
+        }
+        pen.glow(w / 2, h, w * 0.7f, h * (0.05f + 0.10f * hit), (tint[1] and 0xFFFFFF) or ((120 * hit).toInt() shl 24))
+        s.rain(pen, tint, time, levels.loud, near = false, rings = false)
+        s.rain(pen, tint, time, levels.loud, near = true)
+    }
+
     fun DrawScope.paintOn(v: Viz, colours: List<Color>) {
         val w = size.width
         val h = size.height
@@ -540,6 +610,8 @@ private class Engine {
             VizStyle.Plasma -> plasma?.let { drawImage(it.asImageBitmap(), dstSize = IntSize(w.toInt(), h.toInt()), filterQuality = FilterQuality.Low) }
             VizStyle.Pools, VizStyle.Chrome -> soft?.let { drawImage(it.asImageBitmap(), dstSize = IntSize(w.toInt(), h.toInt()), filterQuality = FilterQuality.Medium) }
             VizStyle.Falling -> soft?.let { drawImage(it.asImageBitmap(), dstSize = IntSize(w.toInt(), h.toInt()), filterQuality = FilterQuality.None) }
+            VizStyle.Neon -> neon(v, colours)
+            VizStyle.Video -> if (Shared.clipRain || Shared.clip == null) shower(v, colours)
             VizStyle.Edges -> {
                 val deep = min(w, h) * 0.34f
                 // A glow on all four sides that breathes with the bass.
@@ -838,10 +910,12 @@ fun Visual(song: Song?, cover: Color?, viz: Viz, isPlaying: Boolean, modifier: M
         }
     }
     Box(modifier.background(Color(0xFF080A1C)).semantics { contentDescription = "${viz.style.label} moving with the music" }, contentAlignment = Alignment.Center) {
+        if (viz.style == VizStyle.Video) ClipView(isPlaying) { if (frame >= 0) engine.kick else 0f }
         Canvas(Modifier.fillMaxSize()) {
             if (size.width > 0) shape = size.height / size.width
             if (frame >= 0) with(engine) { paintOn(v, colours) }
         }
+        if (viz.style == VizStyle.Video && Shared.clip == null) Note("Choose a video in Visuals")
         if (viz.style == VizStyle.Edges) BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             Box(Modifier.size(minOf(maxWidth, maxHeight) * 0.36f).clip(RoundedCornerShape(12))) { Cover(song, Modifier.fillMaxSize(), 0.dp) }
         }
@@ -851,7 +925,37 @@ fun Visual(song: Song?, cover: Color?, viz: Viz, isPlaying: Boolean, modifier: M
     }
 }
 
-fun nextStyle(v: Viz, by: Int): Viz = v.copy(style = VizStyle.entries[(v.style.ordinal + by).mod(VizStyle.entries.size)])
+/** "Your video" is passed over until a video has been chosen. */
+fun nextStyle(v: Viz, by: Int): Viz {
+    val all = VizStyle.entries.filter { it != VizStyle.Video || Shared.clip != null }
+    return v.copy(style = all[(all.indexOf(v.style).coerceAtLeast(0) + by).mod(all.size)])
+}
+
+/** Draws [Street] and [Dancer] on an Android canvas. */
+private class CanvasPen : Pen {
+    lateinit var on: android.graphics.Canvas
+    private val path = android.graphics.Path()
+    private val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply { strokeCap = Paint.Cap.ROUND; strokeJoin = Paint.Join.ROUND }
+    private val spot = android.graphics.RectF()
+
+    private fun trace(p: FloatArray, n: Int) { path.rewind(); path.moveTo(p[0], p[1]); for (i in 1 until n) path.lineTo(p[i * 2], p[i * 2 + 1]) }
+    override fun fill(p: FloatArray, n: Int, argb: Int) { trace(p, n); path.close(); paint.style = Paint.Style.FILL; paint.color = argb; on.drawPath(path, paint) }
+    override fun line(p: FloatArray, n: Int, width: Float, argb: Int) {
+        paint.style = Paint.Style.STROKE; paint.strokeWidth = width; paint.color = argb
+        if (n == 2) on.drawLine(p[0], p[1], p[2], p[3], paint) else { trace(p, n); on.drawPath(path, paint) }
+    }
+    override fun glow(x: Float, y: Float, rx: Float, ry: Float, argb: Int) { paint.style = Paint.Style.FILL; paint.color = argb; spot.set(x - rx, y - ry, x + rx, y + ry); on.drawBitmap(blur, null, spot, paint) }
+    override fun fade(x: Float, y: Float, w: Float, h: Float, top: Int, bottom: Int) { paint.style = Paint.Style.FILL; paint.color = -1; paint.shader = android.graphics.LinearGradient(0f, y, 0f, y + h, top, bottom, android.graphics.Shader.TileMode.CLAMP); on.drawRect(x, y, x + w, y + h, paint); paint.shader = null }
+
+    private companion object {
+        /** One soft spot, coloured and stretched as needed, so no new gradients are made while it moves. */
+        val blur: Bitmap by lazy {
+            val n = 128; val b = Bitmap.createBitmap(n, n, Bitmap.Config.ALPHA_8); val px = ByteArray(n * n)
+            for (y in 0 until n) for (x in 0 until n) { val r = kotlin.math.hypot(x - 63.5f, y - 63.5f) / 63.5f; px[y * n + x] = (255 * (1 - r).coerceAtLeast(0f).let { it * it * (1.6f - 0.6f * it) }).toInt().toByte() }
+            b.copyPixelsFromBuffer(ByteBuffer.wrap(px)); b
+        }
+    }
+}
 
 /** Sideways swipe changes the style. */
 fun Modifier.swipeStyles(vm: Vm): Modifier = pointerInput("swipe") {
@@ -948,6 +1052,7 @@ fun VisualSheet(vm: Vm, song: Song, cover: Color?, full: () -> Unit, close: () -
                     Switch(v.on, { vm.changeViz(v.copy(on = it)) })
                 }
             }
+            if (v.style == VizStyle.Video) item { ClipOptions() }
             item {
                 Text("Colours", Modifier.padding(start = 24.dp, top = 8.dp, bottom = 4.dp), style = MaterialTheme.typography.titleSmall)
                 FlowRow(Modifier.padding(horizontal = 24.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -963,9 +1068,9 @@ fun VisualSheet(vm: Vm, song: Song, cover: Color?, full: () -> Unit, close: () -
                 HueBar("Loud colour", v.hueHigh) { vm.changeViz(vm.viz.copy(hueHigh = it)) }
             }
             if (v.style == VizStyle.Falling) item { Knob("Pixels", v.bars.toFloat(), 8f..64f, "Large, chunky", "Small, fine") { vm.changeViz(vm.viz.copy(bars = it.roundToInt())) } }
-            if (v.style !in listOf(VizStyle.Falling, VizStyle.Wave, VizStyle.Swirl, VizStyle.Stars, VizStyle.Kaleido, VizStyle.Ripples, VizStyle.Plasma, VizStyle.Pools, VizStyle.Chrome, VizStyle.Rain, VizStyle.Aurora, VizStyle.Lasers)) item { Knob("Number of bars", v.bars.toFloat(), 8f..64f, "Few, wide", "Many, thin") { vm.changeViz(vm.viz.copy(bars = it.roundToInt())) } }
+            if (v.style !in listOf(VizStyle.Neon, VizStyle.Video, VizStyle.Falling, VizStyle.Wave, VizStyle.Swirl, VizStyle.Stars, VizStyle.Kaleido, VizStyle.Ripples, VizStyle.Plasma, VizStyle.Pools, VizStyle.Chrome, VizStyle.Rain, VizStyle.Aurora, VizStyle.Lasers)) item { Knob("Number of bars", v.bars.toFloat(), 8f..64f, "Few, wide", "Many, thin") { vm.changeViz(vm.viz.copy(bars = it.roundToInt())) } }
             item { Knob("Strength", v.gain, 0.5f..1.8f, "Gentle", "Strong") { vm.changeViz(vm.viz.copy(gain = it)) } }
-            if (v.style != VizStyle.Wave && v.style != VizStyle.Plasma) item { Knob("Speed", v.fall, 0.5f..4f, "Slow, floating", "Quick, snappy") { vm.changeViz(vm.viz.copy(fall = it)) } }
+            if (v.style != VizStyle.Wave && v.style != VizStyle.Plasma && v.style != VizStyle.Video) item { Knob("Speed", v.fall, 0.5f..4f, "Slow, floating", "Quick, snappy") { vm.changeViz(vm.viz.copy(fall = it)) } }
             if (v.style in listOf(VizStyle.Bars, VizStyle.Mirror, VizStyle.Ring, VizStyle.Blocks, VizStyle.Edges)) item {
                 Row(Modifier.fillMaxWidth().clickable { vm.changeViz(v.copy(caps = !v.caps)) }.padding(horizontal = 24.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text("Falling caps above the bars", Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)

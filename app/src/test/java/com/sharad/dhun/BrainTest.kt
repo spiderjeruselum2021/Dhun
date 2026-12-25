@@ -173,7 +173,7 @@ class BrainTest {
     @Test fun rollingAlwaysChangesStyleAndKeepsDelay() {
         val r = kotlin.random.Random(1); var v = Viz(on = true, delay = 0.3f, auto = VizAuto.Song); val seen = HashSet<VizStyle>()
         repeat(300) { val x = rollViz(v, r); assertTrue(x.style != v.style); assertEquals(0.3f, x.delay); assertTrue(x.on && x.auto == VizAuto.Song && x.bars in 8..64); assertEquals(x, Viz.load(x.save())); seen += x.style; v = x }
-        assertEquals(VizStyle.entries.size, seen.size)
+        assertEquals(VizStyle.entries.toSet() - VizStyle.Video, seen)
         // settings saved by the previous version still load
         assertEquals(Viz(true, VizStyle.Ring), Viz.load("true|Ring|Classic|200.0|330.0|28|1.0|1.6|true|0.0"))
     }
@@ -448,5 +448,23 @@ class BrainTest {
         val prints = songs.associate { it.path to IntArray(460) { r.nextInt(1 shl 24) } }
         val t = System.nanoTime(); findDuplicates(songs, emptyList(), prints = prints); val ms = (System.nanoTime() - t) / 1_000_000
         println("4000 songs in $ms ms"); assertTrue("$ms", ms < 15_000)
+    }
+
+    @Test fun dancerKeepsTogether() {
+        // Thighs and shins never stretch, and she never leaves the picture, at any moment of the routine
+        val pen = object : Pen {
+            var least = 9f; var most = -9f; var high = 9f; var low = -9f
+            fun see(p: FloatArray, n: Int) { for (i in 0 until n) { assertTrue(p[i * 2].isFinite() && p[i * 2 + 1].isFinite()); least = minOf(least, p[i * 2]); most = maxOf(most, p[i * 2]); high = minOf(high, p[i * 2 + 1]); low = maxOf(low, p[i * 2 + 1]) } }
+            override fun fill(p: FloatArray, n: Int, argb: Int) = see(p, n)
+            override fun line(p: FloatArray, n: Int, width: Float, argb: Int) = see(p, n)
+            override fun glow(x: Float, y: Float, rx: Float, ry: Float, argb: Int) {}
+            override fun fade(x: Float, y: Float, w: Float, h: Float, top: Int, bottom: Int) {}
+        }
+        val d = Dancer(); var t = 0f; val r = kotlin.random.Random(2)
+        for (i in 0 until 3000) { d.step(if (i % 400 == 0) 0.1f else 1 / 60f, i % 900 < 800, i % 31 == 0 || r.nextInt(50) == 0); t += 1 / 60f; d.draw(pen, 0f, 0f, 1000f, intArrayOf(-1, -1, -1), 0.5f) }
+        assertTrue(d.beats > 40)
+        for (i in 0..640) for ((k, l) in d.limbs(i / 40f).withIndex()) assertTrue("limb $k $l", l < 0.26f)
+        println("reach ${pen.least} ${pen.most} ${pen.high} ${pen.low}")
+        assertTrue(pen.least > -600f && pen.most < 600f && pen.high > -1350f && pen.low < 60f)
     }
 }
