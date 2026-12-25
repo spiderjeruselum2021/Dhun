@@ -142,9 +142,11 @@ private class FloatWindow(private val service: Context, private val player: Play
 
     private fun drag(dx: Int, dy: Int) {
         held = true
+        val x = homeX; val y = homeY
         homeX = params.x + dx; homeY = params.y + dy
         place()
-        homeX = params.x; homeY = params.y
+        // The ticker only ever sits at an edge, so moving it doesn't change where the other skins go.
+        if (Shared.shape == FloatShape.Ticker) { homeX = x; homeY = y } else { homeX = params.x; homeY = params.y }
     }
 
     /** The finger has let go. The ticker snaps to whichever edge is nearer. */

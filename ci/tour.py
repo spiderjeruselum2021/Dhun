@@ -21,6 +21,8 @@ W='--windows'
 for q in ALL:
     go(f'--es shape {q} --ez float true',4.5); shot('skin_'+q.lower())
     if q in ('Metal','HiFi','Glass','Vinyl','Paper','Hud'): frames(q+' playing')
+    if q=='Metal': sh('input tap 653 668'); time.sleep(1); shot('skin_metal_seek')
+    if q=='Invisible': time.sleep(1); sh('input tap 200 460'); time.sleep(1)
     if q!='Ticker' and tap('More controls',wait=1.5): shot('skin_'+q.lower()+'_more')
     if q=='Metal':
         tap('Amber display',wait=1); shot('skin_metal_amber'); tap('Green display',wait=1); tap('Show equaliser',wait=1.5); shot('skin_metal_eq')
@@ -34,7 +36,9 @@ tap('More controls',wait=1.5); shot('low_tray'); tap('Fewer controls',wait=1.5);
 sh('input swipe 500 1800 300 700 700'); time.sleep(1)
 tap('Pause',wait=5); shot('paused_cassette'); frames('Cassette paused')
 for q in ('Vinyl','HiFi','Metal','Glass'): go(f'--es shape {q} --ez float true',5); shot('paused_'+q.lower()); frames(q+' paused')
-go('--es shape Vinyl --ez float true',4.5); tap('Play',wait=2); tap('More controls',wait=1.5); tap('Smaller',wait=1.5); shot('small_vinyl')
+go('--es shape Vinyl --ez float true',4.5); tap('Play',wait=3); shot('vinyl_started'); print('FRAMES VINYL PLAYS WHEN ITS LABEL IS TOUCHED',bool(find('Pause')),flush=True)
+go('--es shape HiFi --ez float true',4.5); sh('input keyevent 223'); time.sleep(2); frames('HiFi playing, screen off'); sh('input keyevent 224; wm dismiss-keyguard'); time.sleep(3); shot('screen_on_again'); frames('HiFi playing, screen on again')
+go('--es shape Vinyl --ez float true',4.5); tap('More controls',wait=1.5); tap('Smaller',wait=1.5); shot('small_vinyl')
 for q in ('Metal','HiFi','Cassette','Handheld'): go(f'--es shape {q} --ez float true',4.5); shot('small_'+q.lower())
 tap('More controls',wait=1.5); tap('Larger',wait=1.5); tap('Random skin',wait=2); shot('skin_random'); tap('Close floating player',wait=2); shot('skin_closed')
 W=''; mark('floating')

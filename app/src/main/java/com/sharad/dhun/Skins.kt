@@ -370,9 +370,9 @@ private class DotText(text: String) {
         }
     }
 
-    /** Text wider than [room] rests a moment, then scrolls round. */
-    fun draw(scope: DrawScope, at: Offset, room: Float, step: Float, colour: Color, time: Float, glow: Float = 0f, round: Boolean = true) {
-        if (born < 0) born = time
+    /** Text wider than [room] rests a moment, then scrolls round. When it isn't [moving] it shows its beginning. */
+    fun draw(scope: DrawScope, at: Offset, room: Float, step: Float, colour: Color, time: Float, glow: Float = 0f, round: Boolean = true, moving: Boolean = true) {
+        if (born < 0 || !moving) born = time
         val columns = (room / step).toInt()
         val loop = width + (if (plain) 12 else 36)
         val pace = with(scope) { 34.dp.toPx() } / step
@@ -479,7 +479,7 @@ private fun Metal(s: Skin) {
             val on = Size(w * 0.78f, cell * 0.72f)
             onDrawBehind {
                 s.beat.frame
-                if (dots.plain) dots.draw(this, Offset(10 * u, 11 * u), 276 * u, 3 * u, light, s.beat.time, 0.16f) else dots.draw(this, Offset(10 * u, 7 * u), 276 * u, 1.3f * u, light, s.beat.time, 0.12f)
+                if (dots.plain) dots.draw(this, Offset(10 * u, 11 * u), 276 * u, 3 * u, light, s.beat.time, 0.16f, moving = s.playing) else dots.draw(this, Offset(10 * u, 7 * u), 276 * u, 1.3f * u, light, s.beat.time, 0.12f, moving = s.playing)
                 for (i in 0 until bars) for (k in 0 until 8) drawRect(if (s.beat.levels.bar[i] * 8 <= k + 0.4f) dim else if (k > 6) Color(0xFFFF5A36) else if (k > 4) Color(0xFFFFD23D) else light, Offset(10 * u + i * w, size.height - 9 * u - (k + 1) * cell), on)
                 digits.draw(this, Offset(size.width - 10 * u - digits.width * step, size.height - 10 * u - 7 * step), 90 * u, step, light, 0f, 0.16f)
             }
@@ -775,11 +775,12 @@ private fun Vinyl(s: Skin) {
                     val clear = Color.Transparent; val shine = Color(0x4DFFFFFF); val faint = Color(0x21FFFFFF)
                     drawCircle(Brush.sweepGradient(0f to clear, 0.06f to clear, 0.125f to shine, 0.19f to clear, 0.30f to clear, 0.36f to faint, 0.42f to clear, 0.56f to clear, 0.625f to shine, 0.69f to clear, 0.80f to clear, 0.86f to faint, 0.92f to clear, 1f to clear))
                 })
-                Hit(s.playLabel, Modifier.align(Alignment.Center).size(80.dp).clip(CircleShape).background(Color(0xFF1B1B1D)), s.play) {
-                    Box(Modifier.size(76.dp).graphicsLayer { s.beat.frame; rotationZ = (s.beat.spin * 200f) % 360f }.clip(CircleShape)) { Cover(s.song, Modifier.fillMaxSize(), 0.dp) }
-                    if (!s.playing) { Box(Modifier.matchParentSize().background(Color(0x80000000))); Icon(Ic.Play, null, Modifier.size(38.dp), tint = Color.White) }
-                    else Box(Modifier.size(9.dp).clip(CircleShape).background(Color(0xFFDADDE2)).padding(2.5.dp).clip(CircleShape).background(Color(0xFF2A2B2E)))
-                }
+            }
+            // Beside the handle and not inside it, because the handle keeps every touch it gets.
+            Hit(s.playLabel, Modifier.padding(59.dp).size(80.dp).clip(CircleShape).background(Color(0xFF1B1B1D)), s.play) {
+                Box(Modifier.size(76.dp).graphicsLayer { s.beat.frame; rotationZ = (s.beat.spin * 200f) % 360f }.clip(CircleShape)) { Cover(s.song, Modifier.fillMaxSize(), 0.dp) }
+                if (!s.playing) { Box(Modifier.matchParentSize().background(Color(0x80000000))); Icon(Ic.Play, null, Modifier.size(38.dp), tint = Color.White) }
+                else Box(Modifier.size(9.dp).clip(CircleShape).background(Color(0xFFDADDE2)).padding(2.5.dp).clip(CircleShape).background(Color(0xFF2A2B2E)))
             }
             Box(Modifier.fillMaxSize().live {
                 val u = 1.dp.toPx()
@@ -926,7 +927,7 @@ private fun Handheld(s: Skin) {
                 onDrawBehind {
                     s.beat.frame
                     val cols = 96
-                    if (dots.plain) dots.draw(this, Offset(4 * step, 4 * step), 88 * step, step * 1.25f, dark, s.beat.time, round = false) else dots.draw(this, Offset(4 * step, 1.5f * step), 88 * step, step * 0.62f, dark, s.beat.time, round = false)
+                    if (dots.plain) dots.draw(this, Offset(4 * step, 4 * step), 88 * step, step * 1.25f, dark, s.beat.time, round = false, moving = s.playing) else dots.draw(this, Offset(4 * step, 1.5f * step), 88 * step, step * 0.62f, dark, s.beat.time, round = false, moving = s.playing)
                     val floor = size.height - 7 * step
                     // The creature hops to the beat on the left. The equaliser is on the right.
                     val lift = (4 * s.beat.hop * (2 - s.beat.hop) * 2).roundToInt()
