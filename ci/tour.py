@@ -38,7 +38,7 @@ W=0
 go('--es viz Edges --es colours Neon'); sh('input tap 925 636'); time.sleep(3); shot('full_edges')
 W=''
 sh('input keyevent 4'); time.sleep(1); back()
-turn=lambda r:(sh(f'settings put system accelerometer_rotation 0; settings put system user_rotation {r}'),time.sleep(4))
+turn=lambda r:(sh(f'wm user-rotation lock {r}'),time.sleep(4))
 def round_(tag,full=True):
     go('--es screen home',3); shot(tag+'_home')
     go('--es screen library',3); shot(tag+'_library')
