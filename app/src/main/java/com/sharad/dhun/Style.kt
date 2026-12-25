@@ -8,7 +8,7 @@ import kotlin.random.Random
 
 /* How Dhun looks. The colour maths has no Android code, so readability can be unit tested. */
 
-enum class LookFont(val label: String) { Anek("Anek"), Cyber("Cyber"), Round("Round"), Slab("Slab"), Phone("Phone") }
+enum class LookFont(val label: String) { Anek("Anek"), Cyber("Cyber"), Round("Round"), Slab("Slab"), Phone("Device") }
 enum class LookCover(val label: String) { Soft("Rounded"), Circle("Circles"), Square("Square") }
 enum class LookBack(val label: String) { Plain("Plain"), Glow("Glow"), Grid("Grid"), Dots("Dots"), Waves("Waves") }
 

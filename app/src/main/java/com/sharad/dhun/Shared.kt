@@ -85,6 +85,7 @@ object Shared {
         shapeSeed = prefs.getInt("shape_seed", 1)
         dockBottom = prefs.getBoolean("dock_bottom", false)
         shapeSurprise = prefs.getBoolean("shape_surprise", true)
+        amber = prefs.getBoolean("amber", false)
     }
 
     fun changeViz(v: Viz) { viz = v; prefs.edit().putString("viz", v.save()).apply() }
@@ -98,8 +99,10 @@ object Shared {
     /** Which edge the ticker sits on. */
     var dockBottom by mutableStateOf(false); private set
     fun changeDock(bottom: Boolean) { dockBottom = bottom; prefs.edit().putBoolean("dock_bottom", bottom).apply() }
+    /** The brushed metal skin's display is green or amber. */
+    var amber by mutableStateOf(false); private set
+    fun changeAmber(on: Boolean) { amber = on; prefs.edit().putBoolean("amber", on).apply() }
     /** Counts taps on the floating player's text, for the skin that hides its buttons. */
-    var onlySkin by mutableStateOf<String?>(null)
     var floatTaps by mutableStateOf(0)
     var quizBest: Int get() = prefs.getInt("quiz_best", 0); set(v) = prefs.edit().putInt("quiz_best", v).apply()
     var floatX: Int get() = prefs.getInt("float_x", 40); set(v) = prefs.edit().putInt("float_x", v).apply()

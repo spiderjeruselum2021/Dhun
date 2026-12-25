@@ -92,7 +92,6 @@ import androidx.compose.ui.unit.dp
 import androidx.core.graphics.drawable.toBitmap
 import androidx.core.view.WindowCompat
 import androidx.media3.common.Player
-import androidx.palette.graphics.Palette
 import coil.imageLoader
 import coil.request.ImageRequest
 import coil.request.SuccessResult
@@ -131,7 +130,6 @@ class MainActivity : ComponentActivity() {
         if (applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE == 0 || i == null) return
         i.getStringExtra("look")?.let { n -> Look.ready.firstOrNull { it.first == n }?.let { Shared.changeLook(it.second) } ?: Shared.changeLook(rollLook(Shared.look, kotlin.random.Random(n.hashCode()))) }
         i.getStringExtra("shape")?.let { Shared.changeSurprise(false); Shared.changeShape(FloatShape.valueOf(it), i.getIntExtra("seed", 8)) }
-        i.getStringExtra("only")?.let { Shared.onlySkin = it }
         i.getStringExtra("theme")?.let { vm.setThemeMode(it) }
         i.getStringExtra("screen")?.let { n -> vm.quizOpen = false; vm.tab(when (n) { "library" -> Screen.Library; "stats" -> Screen.Stats; "look" -> Screen.Look; "settings" -> Screen.Settings; "discover" -> Screen.Discover; "fix" -> Screen.Fix; else -> Screen.Home }) }
         i.getStringExtra("viz")?.let { n ->
@@ -290,7 +288,7 @@ private fun NowPlaying(vm: Vm) {
         val r = ctx.imageLoader.execute(ImageRequest.Builder(ctx).data(song.art).size(120).allowHardware(false).build())
         tint = (r as? SuccessResult)?.let { ok ->
             withContext(Dispatchers.Default) {
-                val p = Palette.from(ok.drawable.toBitmap()).generate()
+                val p = coverPalette(ok.drawable.toBitmap())
                 (p.vibrantSwatch ?: p.mutedSwatch ?: p.dominantSwatch)?.let { Color(it.rgb) }
             }
         }
@@ -351,9 +349,9 @@ private fun NowPlaying(vm: Vm) {
                 }
                 if (queueToo) Column(Modifier.width(across * 0.29f).fillMaxHeight().padding(vertical = 12.dp).clip(soft(14.dp)).background(c.surfaceContainerLow).padding(top = 14.dp)) { QueueList(vm) }
             }
-        } else Column(Modifier.widthIn(max = 640.dp).fillMaxHeight().align(Alignment.TopCenter)) {
+        } else Column(Modifier.widthIn(max = 720.dp).fillMaxHeight().align(Alignment.TopCenter)) {
             bar()
-            Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) { art(Modifier.widthIn(max = if (across >= 600.dp) 600.dp else 420.dp).fillMaxWidth()) }
+            Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) { art(Modifier.widthIn(max = if (across >= 600.dp) 720.dp else 420.dp).fillMaxWidth()) }
             Spacer(Modifier.height(22.dp))
             Titles(vm, song)
             SeekBar(vm)

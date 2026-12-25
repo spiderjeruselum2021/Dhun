@@ -368,4 +368,14 @@ class BrainTest {
         assertEquals(0f, meter(0f)); assertEquals(1f, meter(1f)); assertTrue(meter(0.1f) in 0.3f..0.6f)
         assertEquals(12, FloatShape.entries.count { it.skin })
     }
+
+    @Test fun dotLetters() {
+        assertEquals("Cafe - \"Naive\" it's", plainLetters("Caf\u00e9 \u2013 \u201cNa\u00efve\u201d it\u2019s"))
+        assertEquals(null, dotColumns("\u09ae\u09be\u09af\u09bc\u09be\u09ac\u09bf\u09a8\u09c0"))
+        assertEquals(null, dotColumns("Tum Hi Ho \u0924\u0941\u092e"))
+        assertEquals(listOf(0x01, 0x01, 0x7f, 0x01, 0x01), dotColumns("T")!!.toList())
+        // One empty column between letters, and narrow letters stay narrow
+        assertEquals(5 + 1 + 3, dotColumns("Ti")!!.size)
+        for (c in ' '..'~') assertTrue("$c", dotColumns("$c")!!.isNotEmpty() && dotColumns("$c")!!.all { it in 0..127 })
+    }
 }

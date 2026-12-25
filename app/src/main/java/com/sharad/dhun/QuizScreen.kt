@@ -50,6 +50,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
@@ -302,6 +303,7 @@ private fun ColumnScope.AskPage(g: Game) {
     val c = MaterialTheme.colorScheme
     val q = g.q ?: return
     val open = g.stage == Stage.Reveal
+    val dark = c.surface.luminance() < 0.5f
     Bar("${g.at + 1} of ${g.list.size}", "${g.score}")
     // Time left
     Box(Modifier.fillMaxWidth().height(6.dp).background(c.surfaceContainerHigh)) { Box(Modifier.fillMaxWidth(g.left).fillMaxHeight().background(if (g.left < 0.3f) c.error else c.tertiary)) }
@@ -327,8 +329,9 @@ private fun ColumnScope.AskPage(g: Game) {
             Line(
                 quizTitle(s), !open && g.sel == i && !out, Modifier.weight(1f).alpha(show),
                 mark = if (correct) Ic.Check else if (wrong) Ic.Close else null,
-                fill = if (correct) c.tertiaryContainer else if (wrong) c.errorContainer else null,
-                ink = if (correct) c.onTertiaryContainer else if (wrong) c.onErrorContainer else null,
+                // Green and red whatever the look, so right and wrong are never two shades of the same colour.
+                fill = if (correct) (if (dark) Color(0xFF1F6B3A) else Color(0xFFBFEBC9)) else if (wrong) (if (dark) Color(0xFF7D2B2B) else Color(0xFFFFD5CF)) else null,
+                ink = if (correct) (if (dark) Color.White else Color(0xFF0B3D1C)) else if (wrong) (if (dark) Color.White else Color(0xFF5C1410)) else null,
             ) { if (open) g.next() else { g.sel = i; g.choose(s) } }
         }
     }
@@ -337,7 +340,7 @@ private fun ColumnScope.AskPage(g: Game) {
 @Composable
 private fun ColumnScope.OverPage(g: Game, rows: List<Pair<String, () -> Unit>>) {
     val c = MaterialTheme.colorScheme
-    Bar("Game over", "Best ${Shared.quizBest}")
+    Bar("Game over", if (Shared.quizBest > 0) "Best ${Shared.quizBest}" else "")
     Column(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 16.dp, vertical = if (isShort()) 4.dp else 16.dp), verticalArrangement = Arrangement.Center) {
         Text("${g.score} points", style = MaterialTheme.typography.displaySmall, color = c.onSurface)
         Text("${g.right.size} of ${g.list.size} right" + if (g.record) ". That's your best score yet." else ".", Modifier.padding(top = 4.dp), style = MaterialTheme.typography.bodyLarge, color = c.onSurfaceVariant)
