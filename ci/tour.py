@@ -34,11 +34,11 @@ a=b[0][2]; sh(f'input tap 300 {(a[1]+a[3])//2}'); time.sleep(3); shot('player')
 go=lambda x,w=6:(sh('am start -n com.sharad.dhun/.MainActivity '+x),time.sleep(w))
 W=0
 go('--es viz Edges --es colours Neon'); sh('input tap 925 636'); time.sleep(3); shot('full_edges')
-for t,c in (('Pools','Marigold'),('Pools','Neon'),('City','Cyber'),('Glitch','Cyber'),('Chrome','Steel'),('Rain','Classic'),('Aurora','Polar'),('Lasers','Neon')):
+for t,c in (('Pools','Neon'),('Chrome','Steel'),('Chrome','Neon'),('Rain','Classic')):
     go(f'--es viz {t} --es colours {c}',7); shot('full_'+t.lower())
 W=''
 sh('am force-stop com.sharad.dhun'); go('--es screen look',8); shot('look_screen')
-for n in ('Night city','Candy','Forest','Newsprint','Vinyl','Synthwave','roll1','roll2'):
+for n in ('Deep sea','roll3'):
     th='dark' if n in('Night city','Synthwave','roll2') else 'light'
     go(f"--es look '{n}' --es theme {th} --es screen home",4); shot('look_'+n.replace(' ','_')+'_home')
     go('--es screen library',3); shot('look_'+n.replace(' ','_')+'_lib')

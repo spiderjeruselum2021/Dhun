@@ -302,38 +302,45 @@ private class Engine {
             }
             // A soft light runs along the line where two pools touch.
             val seam = (second / (first + 1e-9f)).let { it * it * it } * (0.10f + 0.28f * levels.bass)
-            val shade = 0.72f + 0.28f * min(1f, first * 1.5f)
+            val near = kotlin.math.sqrt(kotlin.math.sqrt(first))
+            val shade = 0.62f + 0.475f * near / (near + 0.45f)
             val k = shade / (sum + 1e-9f)
             softPx[y * w + x] = Color((r * k + seam).coerceIn(0f, 1f), (g * k + seam).coerceIn(0f, 1f), (b * k + seam).coerceIn(0f, 1f)).toArgb()
         }
         soft!!.setPixels(softPx, 0, w, 0, 0, w, h)
     }
 
-    /** Molten metal: the blobs form a surface, and its slope decides which part of an imaginary studio it reflects. */
+    /** Molten metal: slow folds in a surface, whose slope decides which part of an imaginary studio it reflects. */
     private fun chrome(v: Viz, colours: List<Color>, shape: Float) {
-        val w = 104
+        val w = 88
         val h = canvas(w, shape)
-        wander(w, h, v)
-        val reach = w * w * 0.05f
+        val bass = levels.bass * v.gain
+        val mid = levels.bar[levels.size / 3]
+        val high = levels.bar[levels.size * 3 / 4]
+        val q = time * 0.22f * (0.6f + v.fall / 3) + travel * 0.35f
+        val z = 3.2f / w
         for (y in 0 until h) for (x in 0 until w) {
-            var f = 0f
-            for (p in blobs) { val dx = x - p[0]; val dy = y - p[1]; f += p[2] * reach / (dx * dx + dy * dy + reach * 0.5f) }
-            field[y * w + x] = kotlin.math.sqrt(f) + 0.05f * sin(x * 0.13f + time) * sin(y * 0.11f - time * 0.8f)
+            val a = x * z
+            val b = y * z
+            val p = a + 0.55f * sin(b * 1.3f + q * 1.1f) + 0.30f * sin(b * 2.7f - q * 0.8f + a)
+            val r = b + 0.55f * sin(a * 1.5f - q * 0.9f) + 0.30f * sin(a * 2.3f + q * 1.2f + b)
+            field[y * w + x] = sin(p * 1.7f + q) + 0.8f * sin(r * 1.9f - q * 0.7f) + (0.25f + 0.5f * mid) * sin((p + r) * 2.3f + q * 1.7f) + 0.22f * high * sin(p * 5 + r * 3 - q * 3)
         }
+        fun bump(t: Float, at: Float, sharp: Float) = kotlin.math.exp(-((t - at) * sharp).let { it * it })
         val table = IntArray(256) { i ->
             val t = i / 255f
-            // Dark floor, bright horizon, dim sky, and a second glint: what makes metal look like metal.
-            val shine = (0.10f + 0.55f * kotlin.math.abs(sin(t * 7.5f)) + 0.9f * kotlin.math.exp(-((t - 0.56f) * 13).let { it * it }) + 0.5f * kotlin.math.exp(-((t - 0.86f) * 20).let { it * it })).coerceIn(0f, 1f)
-            val tint = mix(colours, t)
-            (if (shine < 0.6f) lerp(Color(0xFF05060F), lerp(tint, Color(0xFF8E99B3), 0.35f), shine / 0.6f) else lerp(lerp(tint, Color(0xFF8E99B3), 0.35f), Color.White, (shine - 0.6f) / 0.4f)).toArgb()
+            // Dark floor, a thin bright horizon, then a sky that brightens: what makes metal look like metal.
+            val base = if (t > 0.5f) 0.10f + 0.95f * Math.pow(((t - 0.5) / 0.38).coerceIn(0.0, 1.0), 0.8).toFloat() else 0.05f + 0.45f * Math.pow(((t - 0.05) / 0.42).coerceIn(0.0, 1.0), 1.6).toFloat()
+            val shine = (base + 0.85f * bump(t, 0.475f, 22f) + 0.25f * bump(t, 0.2f, 22f)).coerceIn(0f, 1f)
+            val metal = lerp(mix(colours, t), Color(0xFF8E99B3), 0.38f)
+            (if (shine < 0.65f) lerp(Color(0xFF05060F), metal, shine / 0.65f) else lerp(metal, Color.White, (shine - 0.65f) / 0.35f)).toArgb()
         }
-        val depth = 3.4f + 2.2f * levels.bass
+        val k = (0.115f + 0.10f * min(1f, bass)) * 4 * w / 3.2f / 2
         for (y in 0 until h) for (x in 0 until w) {
-            val i = y * w + x
-            val nx = field[y * w + min(w - 1, x + 1)] - field[y * w + max(0, x - 1)]
-            val ny = field[min(h - 1, y + 1) * w + x] - field[max(0, y - 1) * w + x]
-            val u = 0.5f + (ny * 0.8f + nx * 0.45f) * depth + field[i] * 0.16f + 0.05f * sin(time * 0.5f)
-            softPx[i] = table[((u - kotlin.math.floor(u)) * 255).toInt().coerceIn(0, 255)]
+            val nx = (field[y * w + min(w - 1, x + 1)] - field[y * w + max(0, x - 1)]) * k
+            val ny = (field[min(h - 1, y + 1) * w + x] - field[max(0, y - 1) * w + x]) * k
+            val u = 0.5f + 0.5f * (ny * 0.85f + nx * 0.5f) / kotlin.math.sqrt(1 + nx * nx + ny * ny)
+            softPx[y * w + x] = table[(u * 255).toInt().coerceIn(0, 255)]
         }
         soft!!.setPixels(softPx, 0, w, 0, 0, w, h)
     }
@@ -505,7 +512,7 @@ private class Engine {
                 drawRect(Brush.verticalGradient(listOf(Color.Transparent, colours[2].copy(alpha = 0.10f), Color.Transparent), band, band + h * 0.12f), Offset(0f, band), Size(w, h * 0.12f))
             }
             VizStyle.Rain -> {
-                val cols = 26
+                val cols = 21
                 val cell = w / cols
                 val rows = (h / cell).toInt() + 1
                 val tail = 15
@@ -519,15 +526,15 @@ private class Engine {
                             val row = head - k
                             if (row !in 0 until rows) continue
                             val fade = (1 - k / tail.toFloat())
-                            val ink = if (k == 0) Color.White else mix(colours, 0.15f + 0.85f * fade * (0.35f + l))
-                            val alpha = fade * (0.30f + 0.75f * l).coerceAtMost(1f)
+                            val ink = if (k == 0) Color.White else mix(colours, 0.15f + 0.85f * fade * (0.6f + l * 0.6f))
+                            val alpha = fade * (0.55f + 0.75f * l).coerceAtMost(1f)
                             // Little made-up characters, built from strokes.
                             val seed = c * 57 + row * 13 + if (k < 3) (time * 9).toInt() else 0
                             val x = c * cell + cell * 0.18f; val y = row * cell + cell * 0.14f; val u = cell * 0.16f
                             for (q in 0 until 4) {
                                 val a = dot(seed, q)
-                                if (q % 2 == 0) drawRect(ink, Offset(x, y + u * (a * 4).toInt()), Size(u * (2 + (a * 17 % 2)), u * 0.62f), alpha)
-                                else drawRect(ink, Offset(x + u * (a * 3.4f).toInt(), y + u * (a * 7 % 2)), Size(u * 0.62f, u * (1.6f + a * 13 % 2)), alpha)
+                                if (q % 2 == 0) drawRect(ink, Offset(x, y + u * (a * 4).toInt()), Size(u * (2 + (a * 17 % 2)), u * 0.8f), alpha)
+                                else drawRect(ink, Offset(x + u * (a * 3.4f).toInt(), y + u * (a * 7 % 2)), Size(u * 0.8f, u * (1.6f + a * 13 % 2)), alpha)
                             }
                         }
                     }
