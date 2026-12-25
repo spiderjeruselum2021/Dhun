@@ -72,4 +72,4 @@ go('--es screen home',3); turn(1); round_('tabside'); skins_page('tabside',700,7
 go('--ez quiz true',3); shot('tabside_quiz'); go('--es screen home',3)
 go('--es shape Metal --ez float true',4.5); shot('tabside_metal')
 go('--es screen home',3); turn(0); sh('wm size reset; wm density reset'); time.sleep(6); mark('tablet')
-go('--es screen home',3); stress(12); go('--es screen home',3); shot('end_alive'); mark('end')
+go('--es screen home',3); stress(25); go('--es screen home',3); shot('end_alive'); mark('end')
