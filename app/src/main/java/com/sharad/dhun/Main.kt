@@ -314,7 +314,9 @@ private fun NowPlaying(vm: Vm) {
         }
     }
     val art: @Composable (Modifier) -> Unit = { m ->
-        if (vm.viz.on) Visual(song, tint, vm.viz, vm.playing, m.aspectRatio(1f).clip(soft(14.dp)).swipeStyles(vm).clickable(onClickLabel = "Full screen visuals") { full = true })
+        // Only one visual at a time: this one rests while a bigger or a sample one is in front of it
+        if (vm.viz.on && (full || showVisuals)) Box(m.aspectRatio(1f).clip(soft(14.dp)).background(Color(0xFF080A1C)))
+        else if (vm.viz.on) Visual(song, tint, vm.viz, vm.playing, m.aspectRatio(1f).clip(soft(14.dp)).swipeStyles(vm).clickable(onClickLabel = "Full screen visuals") { full = true })
         else Cover(song, m, 14.dp)
     }
     val tools: @Composable (Boolean) -> Unit = { queueShown ->

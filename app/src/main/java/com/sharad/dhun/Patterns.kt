@@ -990,7 +990,7 @@ class Trail {
     private val points = 120; private val most = 72; private val size = (points + 1) * 2
     private val rings = Array(most) { FloatArray(size) }; private val ink = IntArray(most); private val light = FloatArray(most)
     private var first = 0; private var count = 0; private var since = 1f
-    private val xy = FloatArray(12 * points); private val colours = IntArray(6 * points)
+    private val xy = FloatArray(36 * points); private val colours = IntArray(18 * points)
 
     /** Points are measured from the middle, in shares of the shorter side. */
     fun step(dt: Float, zoom: Float, turn: Float, dx: Float, dy: Float, fade: Float, colour: Int, radius: Float, wave: (Int) -> Float, spin: Float) {
@@ -1001,20 +1001,26 @@ class Trail {
         if (since > 1 / 36f || count == 0) { since = 0f; if (count == most) { first = (first + 1) % most; count-- }; count++ }
         // The newest ring follows the sound until the next one takes over
         val at = (first + count - 1) % most; val r = rings[at]; ink[at] = colour; light[at] = 1f
-        for (i in 0..points) { val a = TAU * i / points + spin; val q = radius * (1 + wave(i)); r[i * 2] = cos(a) * q; r[i * 2 + 1] = sin(a) * q }
+        for (i in 0..points) { val a = TAU * i / points + spin; val q = radius * (1 + (wave((i + points - 1) % points) + 2 * wave(i) + wave((i + 1) % points)) / 4); r[i * 2] = cos(a) * q; r[i * 2 + 1] = sin(a) * q }
     }
 
     fun draw(e: Easel) {
-        val u = min(e.w, e.h); val cx = e.w / 2; val cy = e.h / 2
+        val u = min(e.w, e.h); val cx = e.w / 2; val cy = e.h / 2; val thin = max(1.2f, u * 0.0022f)
+        fun quad(n: Int, ax: Float, ay: Float, bx: Float, by: Float, x: Float, y: Float, dx: Float, dy: Float, c: Int, d: Int): Int {
+            if ((ax < 0 && bx < 0 && x < 0 && dx < 0) || (ay < 0 && by < 0 && y < 0 && dy < 0) || (ax > e.w && bx > e.w && x > e.w && dx > e.w) || (ay > e.h && by > e.h && y > e.h && dy > e.h)) return n
+            val j = n / 2; colours[j] = c; colours[j + 1] = c; colours[j + 2] = d; colours[j + 3] = c; colours[j + 4] = d; colours[j + 5] = d
+            xy[n] = ax; xy[n + 1] = ay; xy[n + 2] = bx; xy[n + 3] = by; xy[n + 4] = x; xy[n + 5] = y; xy[n + 6] = ax; xy[n + 7] = ay; xy[n + 8] = x; xy[n + 9] = y; xy[n + 10] = dx; xy[n + 11] = dy
+            return n + 12
+        }
         for (k in 0 until count - 1) {
             val ka = (first + k) % most; val kb = (first + k + 1) % most; val a = rings[ka]; val b = rings[kb]
-            // Every other ring a little darker, so the smoke keeps its fine lines
-            val ca = fade(blend(DARK, ink[ka], if (ka % 2 == 0) 1f else 0.72f), light[ka]); val cb = fade(blend(DARK, ink[kb], if (kb % 2 == 0) 1f else 0.72f), light[kb]); var n = 0
+            // A faint veil between two rings, and each ring as a soft line of its own
+            val ca = fade(ink[ka], light[ka] * 0.13f); val cb = fade(ink[kb], light[kb] * 0.13f); val c = fade(ink[ka], light[ka] * 0.95f); val none = ink[ka] and 0xFFFFFF; val wide = thin * (0.8f + 1.4f * (1 - light[ka])); var n = 0
             for (i in 0 until points) {
-                val x0 = cx + a[i * 2] * u; val y0 = cy + a[i * 2 + 1] * u; val x1 = cx + a[i * 2 + 2] * u; val y1 = cy + a[i * 2 + 3] * u; val x2 = cx + b[i * 2 + 2] * u; val y2 = cy + b[i * 2 + 3] * u; val x3 = cx + b[i * 2] * u; val y3 = cy + b[i * 2 + 1] * u
-                if ((x0 < 0 && x1 < 0 && x2 < 0 && x3 < 0) || (y0 < 0 && y1 < 0 && y2 < 0 && y3 < 0) || (x0 > e.w && x1 > e.w && x2 > e.w && x3 > e.w) || (y0 > e.h && y1 > e.h && y2 > e.h && y3 > e.h)) continue
-                val j = n / 2; colours[j] = ca; colours[j + 1] = ca; colours[j + 2] = cb; colours[j + 3] = ca; colours[j + 4] = cb; colours[j + 5] = cb
-                xy[n] = x0; xy[n + 1] = y0; xy[n + 2] = x1; xy[n + 3] = y1; xy[n + 4] = x2; xy[n + 5] = y2; xy[n + 6] = x0; xy[n + 7] = y0; xy[n + 8] = x2; xy[n + 9] = y2; xy[n + 10] = x3; xy[n + 11] = y3; n += 12
+                val x0 = cx + a[i * 2] * u; val y0 = cy + a[i * 2 + 1] * u; val x1 = cx + a[i * 2 + 2] * u; val y1 = cy + a[i * 2 + 3] * u
+                n = quad(n, x0, y0, x1, y1, cx + b[i * 2 + 2] * u, cy + b[i * 2 + 3] * u, cx + b[i * 2] * u, cy + b[i * 2 + 1] * u, ca, cb)
+                val r0 = hypot(x0 - cx, y0 - cy) + 1e-3f; val r1 = hypot(x1 - cx, y1 - cy) + 1e-3f; val f0 = wide / r0; val f1 = wide / r1; val px = (x0 - cx) * f0; val py = (y0 - cy) * f0; val qx = (x1 - cx) * f1; val qy = (y1 - cy) * f1
+                n = quad(n, x0 - px, y0 - py, x1 - qx, y1 - qy, x1, y1, x0, y0, none, c); n = quad(n, x0, y0, x1, y1, x1 + qx, y1 + qy, x0 + px, y0 + py, c, none)
             }
             if (n > 0) e.mesh(xy, n, colours)
         }

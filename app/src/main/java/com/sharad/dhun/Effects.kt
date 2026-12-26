@@ -243,16 +243,16 @@ half4 main(float2 xy) {
 uniform float2 root[5];
 uniform float2 rate;
 half4 main(float2 xy) {
-    float k = 3.0 / min(size.x, size.y); float2 z = (xy - size / 2.0) * k; float n = 0.0; float last = 1.0; float near = 9.0; float sum = 0.0;
+    float k = 3.0 / min(size.x, size.y); float2 z = (xy - size / 2.0) * k; float n = 0.0; float near = 9.0; float sum = 0.0;
     for (int i = 0; i < 48; i++) {
         float2 q = float2(0.0); near = 9.0;
         for (int j = 0; j < 5; j++) { float2 v = z - root[j]; float m = max(dot(v, v), 1e-12); near = min(near, m); q += float2(v.x, -v.y) / m; }
         if (near < 1e-5) break;
         float m = max(dot(q, q), 1e-12); float2 w = float2(q.x, -q.y) / m; z -= float2(w.x * rate.x - w.y * rate.y, w.x * rate.y + w.y * rate.x);
-        last = near; n += 1.0; sum += exp(-sqrt(near) * 6.0);
+        n += 1.0; sum += 1.0 - exp(-sqrt(near) * 6.0);
     }
     float who = 0.0; float best = 9.0; for (int j = 0; j < 5; j++) { float2 v = z - root[j]; float m = dot(v, v); if (m < best) { best = m; who = float(j); } }
-    float smooth1 = n - clamp(log(max(near, 1e-14) / 1e-5) / log(max(near, 1e-14) / max(last, 1e-9) + 1e-9), 0.0, 1.0); float l = level(who / 5.0 + 0.08);
+    float smooth1 = sum * 1.6; float l = level(who / 5.0 + 0.08);
     float ring = 0.5 + 0.5 * cos(smooth1 * 1.3 - t * 1.2); float light = (0.95 - 0.055 * smooth1) * (0.35 + 0.65 * l) * (0.72 + 0.36 * ring) + 0.18 * kick * exp(-smooth1 * 0.2);
     float2 h = (xy - size / 2.0) * k; float spot = 9.0; for (int j = 0; j < 5; j++) { spot = min(spot, length(h - root[j])); }
     float3 c = shade(who / 4.0, max(0.03, light)); return done(c + exp(-spot * 26.0) * (0.6 + 0.8 * kick), xy);
