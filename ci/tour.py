@@ -1,49 +1,25 @@
 exec(open('ci/tools.py').read())
-t0=time.time(); mark=lambda n:print('AT',n,int(time.time()-t0),'s',flush=True)
-pic=lambda n,x,w=2:(sh(f'am start -n com.sharad.dhun/.SkinPictures {x}'),time.sleep(w),shot(n))
-def round_(tag):
-    go('--es screen home',3); shot(tag+'_home')
-    go('--es screen library',3); shot(tag+'_library')
-    if tap('Categories',wait=2): shot(tag+'_categories')
-    go('--es screen stats',3); shot(tag+'_stats')
-    go('--es screen settings',3); shot(tag+'_settings')
-    go('--es screen look',3); shot(tag+'_look')
-    go('--es viz Pools --es colours Neon --ez full false',4); shot(tag+'_player'); back()
-def skins_page(tag,x,a,b,n):
-    go('--es screen settings',3)
-    for i in range(n): sh(f'input swipe {x} {a} {x} {b} 400'); time.sleep(1.5); shot(f'{tag}_skins{i+1}')
+import os
+def host(c): return sp.run(c,shell=True,capture_output=True,text=True).stdout
+pid=host("pgrep -f qemu-system | sort -n | tail -1").strip()
+print(host(f"sudo sysctl -w kernel.core_pattern=/mnt/core.%p; sudo chmod 777 /mnt; sudo prlimit --pid {pid} --core=unlimited; prlimit --pid {pid} --core; df -h /mnt | tail -1; readlink /proc/{pid}/exe"),flush=True)
+exe=host(f"sudo readlink /proc/{pid}/exe").strip() or host('find /usr/local/lib/android/sdk/emulator/qemu -name "qemu-system-x86_64-headless"').strip(); print('EXE',exe,flush=True)
+def check(tag):
+    if alive(): return True
+    print('DEAD AT',tag,flush=True); time.sleep(20)
+    print(host("sudo dmesg | grep -iE 'segfault|trap|oom|general protection|qemu' | tail -5; ls -la /mnt/core* | head"),flush=True)
+    host("sudo apt-get install -yq gdb"); c=host("ls -t /mnt/core* | head -1").strip()
+    print('TRACE',host(f"sudo gdb -batch -ex 'info threads' -ex 'bt 30' {exe} {c} 2>&1 | grep -vE 'warning|^\\[New' | tail -90 | cut -c1-200"),flush=True); return False
+
 start()
-lg=open('out/stream.txt','w'); sp.Popen(['adb','logcat','-v','time','*:E','dhun:I'],stdout=lg)
-sh('input keyevent 127'); go('--es viz Neon --es colours Cyber --ez full false',6); shot('neon_paused'); sh('input keyevent 126')
-sh('wm size 924x1480; wm density 140'); time.sleep(8); turn(1); turn(0)
-round_('tabup'); skins_page('tabup',400,1200,700,1)
-for q in ('Ticker','HiFi','Vinyl'): go(f'--es shape {q} --ez float true',4.5); shot('tabup_'+q.lower())
-go('--es screen home',3); turn(1); round_('tabside'); skins_page('tabside',700,750,250,1)
-go('--ez quiz true',3); shot('tabside_quiz'); go('--es screen home',3)
-go('--es shape Metal --ez float true',4.5); shot('tabside_metal')
-go('--es screen home',3); turn(0); sh('wm size reset; wm density reset'); time.sleep(6); mark('tablet')
-# Mathematics and physics
-for p in 'Koch Mandelbrot Einstein Chladni Tesla Mirrorball Dancefloor Crowd Groove'.split(): go(f'--es viz {p} --es colours Cyber',5); shot('maths_'+p)
-back()
-# The dancer, and a video of the owner's own
-F='file:///sdcard/Movies/clip.mp4'
-go('--es viz Neon --es colours Cyber --ez full false',4); shot('viz_neon'); go('--es viz Neon --es colours Cyber',4); sh('input tap 925 636'); time.sleep(2); shot('viz_neon_full'); frames('neon full screen')
-back(); go('--es viz Video --es colours Cyber --ez full false',4); shot('viz_video_none')
-if tap('Visuals',wait=3):
-    sh('input swipe 500 1500 500 1100 300'); time.sleep(1)
-    if tap('Choose a video',wait=5): (tap('clip.mp4',wait=4) or back()); shot('viz_video_picked')
-    back()
-go(f'--es clip {F} --ez full false --es viz Video --es colours Cyber',5); shot('viz_video_changed')
-go('--es viz Video --es colours Cyber',4); shot('viz_video_full'); back()
-go('--es viz Bars --es shape Star --ez full false --ez float true',5); go('--es screen home',2)
-sh('wm size reset; wm density reset'); time.sleep(6); turn(0)
-go('--es screen library',4); tap('Find duplicates',wait=25); shot('dup_names'); tap('Listen',wait=2)
-for i in range(30):
-    if not find('Listening to compare'): break
-    time.sleep(3)
-shot('dup_sound')
-for i in range(3): sh('input swipe 500 1700 500 700 400'); time.sleep(1); shot(f'dup_sound{i+2}')
-go('--es screen settings',3)
-for i in range(6): sh('input swipe 500 1800 500 300 200'); time.sleep(.6)
-shot('about')
-go('--es screen home',3); stress(12); go('--es screen home',3); shot('end_alive'); mark('end')
+n=0
+def cycle(label,extra,times,p='Pools'):
+    global n
+    for i in range(times):
+        go(f'--es viz {p} --es colours Neon --ez full false '+extra,4); back(); time.sleep(1); go('--es screen look',1.5); n+=1
+        if not check(f'{label} {p} {i}'): raise SystemExit
+    print('SURVIVED',label,p,times,flush=True)
+cycle('bars','',8,'Bars')
+cycle('full sharpness','--ez sharp true',20)
+cycle('automatic','--ez sharp false',25)
+print('END',n,flush=True)
