@@ -152,11 +152,13 @@ half4 main(float2 xy) {
     float2 c = float2(cam.x - (p.x * turn.y + p.y * turn.x), cam.y + p.x * turn.x - p.y * turn.y);
     float a = c.x - 0.25; float q = a * a + c.y * c.y;
     if (q * (q + a) <= 0.25 * c.y * c.y || (c.x + 1.0) * (c.x + 1.0) + c.y * c.y <= 0.0625) return done(inside(c), xy);
-    float2 z = float2(0.0); float2 d = float2(0.0); float r = 0.0; float n = 0.0;
+    float2 z = float2(0.0); float2 d = float2(0.0); float r = 0.0; float n = 0.0; float2 mark = float2(9.0); float next = 8.0;
     for (int i = 0; i < 160; i++) {
         if (n >= top || r > 256.0) break;
         d = 2.0 * float2(z.x * d.x - z.y * d.y, z.x * d.y + z.y * d.x) + float2(1.0, 0.0);
         z = float2(z.x * z.x - z.y * z.y, 2.0 * z.x * z.y) + c; r = dot(z, z); n += 1.0;
+        // A point that comes back to where it was will go round for ever
+        float2 v = z - mark; if (dot(v, v) < 1e-11) break; if (n >= next) { mark = z; next *= 1.6; }
     }
     if (r <= 256.0) return done(inside(c), xy);
     float deep = sqrt(max(0.0, n + 1.0 - log(log(r) / 2.0) * 1.4427)); float l = level(fract(deep * 0.16));
@@ -229,8 +231,8 @@ uniform float2 turn;
 uniform float zoom;
 half4 main(float2 xy) {
     float k = 2.0 * zoom / min(size.x, size.y); float2 p = (xy - size / 2.0) * k; float2 z = float2(p.x * turn.x - p.y * turn.y, p.x * turn.y + p.y * turn.x);
-    float d = 1.0; float r = dot(z, z); float n = 0.0; float trap = 9.0;
-    for (int i = 0; i < 130; i++) { if (r > 256.0) break; d = 2.0 * sqrt(r) * d; z = float2(z.x * z.x - z.y * z.y, 2.0 * z.x * z.y) + c; r = dot(z, z); trap = min(trap, r); n += 1.0; }
+    float d = 1.0; float r = dot(z, z); float n = 0.0; float trap = 9.0; float2 mark = float2(9.0); float next = 8.0;
+    for (int i = 0; i < 130; i++) { if (r > 256.0) break; d = 2.0 * sqrt(r) * d; z = float2(z.x * z.x - z.y * z.y, 2.0 * z.x * z.y) + c; r = dot(z, z); trap = min(trap, r); n += 1.0; float2 v = z - mark; if (dot(v, v) < 1e-10) break; if (n >= next) { mark = z; next *= 1.6; } }
     float glow = sqrt(trap); float3 core = shade(pong(glow * 3.0 - t * 0.25), 0.10 + 0.55 * level(fract(glow * 1.7)) + 0.1 * kick);
     if (r <= 256.0) return done(core, xy);
     float deep = max(0.0, n + 1.0 - log(log(r) / 2.0) * 1.4427); float s = sqrt(deep); float l = level(fract(s * 0.2));

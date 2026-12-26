@@ -147,6 +147,7 @@ private class Engine {
     private var pace = 0.02f
     private var slowFor = 0f
     private var paced: VizStyle? = null
+    private var stuck = 0
 
     fun step(dt: Float, playing: Boolean, v: Viz, colours: List<Color>, shape: Float) {
         time += dt
@@ -154,6 +155,9 @@ private class Engine {
         if (v.style != paced) { paced = v.style; pace = 0.02f; slowFor = 0f; easel.share = 1f }
         if (easel.sharp && !Shared.alwaysSharp && v.style in SHARP && easel.share > 0.3f) {
             pace += (dt - pace) * 0.1f; slowFor = if (pace > 0.030f) slowFor + dt else 0f
+            // Two very slow frames in a row are reason enough
+            stuck = if (dt > 0.095f) stuck + 1 else 0
+            if (stuck >= 2) { stuck = 0; slowFor = 2f }
             if (slowFor > 1.2f) { slowFor = 0f; pace = 0.02f; easel.share *= 0.72f; android.util.Log.i("dhun", "visual: ${v.style} at ${(easel.share * 100).toInt()}%") }
         }
         if (levels.size != v.bars) levels = Levels(v.bars)
