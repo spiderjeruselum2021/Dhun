@@ -765,7 +765,7 @@ class Patterns(private val rnd: Random = Random.Default) {
                 if (up) p(cx + across, cy + along) else p(cx + along, cy + across)
             }
             val l = m.level(fract(q * 2)); val run = (1 - fract(q * 1.5f - m.t * 0.16f)).pow(4); val c = pong(q * 2.4f - m.t * 0.2f)
-            if (run > 0.25f || l > 0.5f) halo(gap * 0.95f, fade(tone(c), 0.20f + 0.35f * run + 0.12f * m.kick))
+            if (run > 0.25f || l > 0.5f) halo(gap * 0.62f, fade(tone(c), 0.20f + 0.35f * run + 0.12f * m.kick))
             // Square ends, so that a corner between two pieces has no notch
             val fat = gap * (0.26f + 0.30f * l + 0.12f * run); val o1 = fat / 2 / gap; val z = n - 2
             xy[0] += (xy[0] - xy[2]) * o1; xy[1] += (xy[1] - xy[3]) * o1; xy[z] += (xy[z] - xy[z - 2]) * o1; xy[z + 1] += (xy[z + 1] - xy[z - 1]) * o1
