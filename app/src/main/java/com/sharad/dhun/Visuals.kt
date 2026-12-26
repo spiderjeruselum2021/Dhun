@@ -142,6 +142,9 @@ private class Engine {
     private val from = android.graphics.Rect()
     private val onto = android.graphics.RectF()
     private var tint = IntArray(3)
+    private val patterns by lazy { Patterns() }
+    private val easel by lazy { CanvasEasel() }
+    private val mood = Mood()
 
     fun step(dt: Float, playing: Boolean, v: Viz, colours: List<Color>, shape: Float) {
         time += dt
@@ -166,6 +169,12 @@ private class Engine {
         if (beat) { kick = 1f; sinceBeat = 0f }
         calm += (bass - calm) * min(1f, dt * 3)
         travel += dt * (0.12f + 1.1f * bass * v.gain)
+        if (beat) mood.beats++
+        if (v.style.maths) mood.apply {
+            this.dt = dt; time += dt; bars = levels.bar; gain = v.gain; kick = this@Engine.kick
+            this.bass = min(1f, bass * v.gain); mid = level(0.45f); high = level(0.8f); loud = min(1f, levels.loud * v.gain)
+            t += dt * (v.fall / 1.6f).coerceIn(0.4f, 2.2f) * (if (playing) 0.35f + 1.5f * loud else 0.12f)
+        }
         when (v.style) {
             VizStyle.Ridges -> {
                 sinceRow += dt
@@ -551,7 +560,11 @@ private class Engine {
         val w = size.width
         val h = size.height
         val n = levels.size
-        when (v.style) {
+        if (v.style.maths) {
+            for (i in 0..2) tint[i] = colours[i].toArgb()
+            easel.on = drawContext.canvas.nativeCanvas; easel.w = w; easel.h = h
+            patterns.draw(v.style, easel, mood, tint)
+        } else when (v.style) {
             VizStyle.Bars -> {
                 val gap = w * 0.22f / n
                 val bw = (w - gap * (n + 1)) / n
@@ -960,6 +973,32 @@ private class CanvasPen : Pen {
     }
 }
 
+/** Draws [Patterns] on an Android canvas. */
+private class CanvasEasel : Easel {
+    lateinit var on: android.graphics.Canvas
+    override var w = 0f
+    override var h = 0f
+    override var add = false
+        set(v) { field = v; val mode = if (v) android.graphics.BlendMode.PLUS else android.graphics.BlendMode.SRC_OVER; paint.blendMode = mode; plain.blendMode = mode }
+    private val path = android.graphics.Path()
+    private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { strokeCap = Paint.Cap.ROUND; strokeJoin = Paint.Join.ROUND }
+    private val plain = Paint(Paint.FILTER_BITMAP_FLAG).apply { color = -1 }
+    private var small: Bitmap? = null
+    private val all = android.graphics.RectF()
+
+    private fun trace(p: FloatArray, n: Int, closed: Boolean) { path.rewind(); path.moveTo(p[0], p[1]); for (i in 2 until n step 2) path.lineTo(p[i], p[i + 1]); if (closed) path.close() }
+    private fun line(wide: Float, colour: Int) { paint.style = Paint.Style.STROKE; paint.strokeWidth = wide; paint.color = colour }
+    override fun dots(xy: FloatArray, n: Int, wide: Float, colour: Int) { line(wide, colour); on.drawPoints(xy, 0, n, paint) }
+    override fun lines(xy: FloatArray, n: Int, wide: Float, colour: Int) { line(wide, colour); on.drawLines(xy, 0, n, paint) }
+    override fun curve(xy: FloatArray, n: Int, wide: Float, colour: Int, closed: Boolean) { line(wide, colour); trace(xy, n, closed); on.drawPath(path, paint) }
+    override fun fill(xy: FloatArray, n: Int, colour: Int) { paint.style = Paint.Style.FILL; paint.color = colour; trace(xy, n, true); on.drawPath(path, paint) }
+    override fun mesh(xy: FloatArray, n: Int, colours: IntArray) = on.drawVertices(android.graphics.Canvas.VertexMode.TRIANGLES, n, xy, 0, null, 0, colours, 0, null, 0, 0, plain)
+    override fun picture(px: IntArray, w: Int, h: Int) {
+        val b = small?.takeIf { it.width == w && it.height == h } ?: Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888).also { small = it }
+        b.setPixels(px, 0, w, 0, 0, w, h); all.set(0f, 0f, this.w, this.h); on.drawBitmap(b, null, all, plain)
+    }
+}
+
 /** Sideways swipe changes the style. */
 fun Modifier.swipeStyles(vm: Vm): Modifier = pointerInput("swipe") {
     var total = 0f
@@ -1048,7 +1087,11 @@ fun VisualSheet(vm: Vm, song: Song, cover: Color?, full: () -> Unit, close: () -
         LazyColumn(Modifier.fillMaxWidth().weight(1f), contentPadding = PaddingValues(bottom = 28.dp)) {
             item {
                 FlowRow(Modifier.padding(horizontal = 24.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    VizStyle.entries.forEach { s -> FilterChip(v.style == s, { vm.changeViz(v.copy(style = s, on = true)) }, { Text(s.label) }) }
+                    VizStyle.entries.filter { !it.maths }.forEach { s -> FilterChip(v.style == s, { vm.changeViz(v.copy(style = s, on = true)) }, { Text(s.label) }) }
+                }
+                Text("Mathematical patterns", Modifier.padding(start = 24.dp, top = 8.dp, bottom = 4.dp), style = MaterialTheme.typography.titleSmall)
+                FlowRow(Modifier.padding(horizontal = 24.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    VizStyle.entries.filter { it.maths }.forEach { s -> FilterChip(v.style == s, { vm.changeViz(v.copy(style = s, on = true)) }, { Text(s.label) }) }
                 }
                 Row(Modifier.fillMaxWidth().clickable { vm.changeViz(v.copy(on = !v.on)) }.padding(horizontal = 24.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text("Show in the player instead of the cover", Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
@@ -1071,7 +1114,7 @@ fun VisualSheet(vm: Vm, song: Song, cover: Color?, full: () -> Unit, close: () -
                 HueBar("Loud colour", v.hueHigh) { vm.changeViz(vm.viz.copy(hueHigh = it)) }
             }
             if (v.style == VizStyle.Falling) item { Knob("Pixels", v.bars.toFloat(), 8f..64f, "Large, chunky", "Small, fine") { vm.changeViz(vm.viz.copy(bars = it.roundToInt())) } }
-            if (v.style !in listOf(VizStyle.Neon, VizStyle.Video, VizStyle.Falling, VizStyle.Wave, VizStyle.Swirl, VizStyle.Stars, VizStyle.Kaleido, VizStyle.Ripples, VizStyle.Plasma, VizStyle.Pools, VizStyle.Chrome, VizStyle.Rain, VizStyle.Aurora, VizStyle.Lasers)) item { Knob("Number of bars", v.bars.toFloat(), 8f..64f, "Few, wide", "Many, thin") { vm.changeViz(vm.viz.copy(bars = it.roundToInt())) } }
+            if (!v.style.maths && v.style !in listOf(VizStyle.Neon, VizStyle.Video, VizStyle.Falling, VizStyle.Wave, VizStyle.Swirl, VizStyle.Stars, VizStyle.Kaleido, VizStyle.Ripples, VizStyle.Plasma, VizStyle.Pools, VizStyle.Chrome, VizStyle.Rain, VizStyle.Aurora, VizStyle.Lasers)) item { Knob("Number of bars", v.bars.toFloat(), 8f..64f, "Few, wide", "Many, thin") { vm.changeViz(vm.viz.copy(bars = it.roundToInt())) } }
             item { Knob("Strength", v.gain, 0.5f..1.8f, "Gentle", "Strong") { vm.changeViz(vm.viz.copy(gain = it)) } }
             if (v.style != VizStyle.Wave && v.style != VizStyle.Plasma && v.style != VizStyle.Video) item { Knob("Speed", v.fall, 0.5f..4f, "Slow, floating", "Quick, snappy") { vm.changeViz(vm.viz.copy(fall = it)) } }
             if (v.style in listOf(VizStyle.Bars, VizStyle.Mirror, VizStyle.Ring, VizStyle.Blocks, VizStyle.Edges)) item {

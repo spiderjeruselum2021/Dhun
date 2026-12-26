@@ -145,10 +145,15 @@ fun waveStart(s: FloatArray, room: Int): Int {
     return 0
 }
 
-enum class VizStyle(val label: String) { Bars("Bars"), Mirror("Mirror bars"), Wave("Wave"), Ring("Ring"), Swirl("Swirl"), Fire("Fire"),
+/** [maths] marks the mathematical patterns, which live in Patterns.kt. */
+enum class VizStyle(val label: String, val maths: Boolean = false) { Bars("Bars"), Mirror("Mirror bars"), Wave("Wave"), Ring("Ring"), Swirl("Swirl"), Fire("Fire"),
     Blocks("Blocks"), Ridges("Mountains"), Stars("Stars"), Tunnel("Tunnel"), Fountain("Fountain"), Kaleido("Kaleidoscope"), Ripples("Ripples"), Plasma("Plasma"),
     Edges("Edge burst"), Pools("Colour pools"), City("Neon city"), Glitch("Glitch"), Chrome("Liquid chrome"), Rain("Data rain"), Aurora("Aurora"), Lasers("Lasers"),
-    Falling("Falling"), Neon("Neon rain"), Video("Your video") }
+    Falling("Falling"), Neon("Neon rain"), Video("Your video"),
+    Pythagoras("Pythagoras squares", true), Fibonacci("Fibonacci seeds", true), Euclid("Euclid circles", true), Newton("Newton light", true), Euler("Euler spring", true),
+    Gauss("Gauss hills", true), Fourier("Fourier wheels", true), Riemann("Riemann zeros", true), Sierpinski("Sierpiński triangles", true), Cantor("Cantor rings", true),
+    Pascal("Pascal numbers", true), Koch("Koch curves", true), Mandelbrot("Mandelbrot dive", true), Lorenz("Lorenz butterfly", true), Voronoi("Voronoi cells", true),
+    Hilbert("Hilbert maze", true), Penrose("Penrose tiles", true), Lissajous("Lissajous loops", true), Conway("Conway life", true), Turing("Turing skin", true) }
 
 enum class VizAuto(val label: String) { Off("Never"), Song("Every song"), Half("Every 30 seconds") }
 
