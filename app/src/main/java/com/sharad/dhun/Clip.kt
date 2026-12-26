@@ -27,7 +27,11 @@ import androidx.media3.exoplayer.ExoPlayer
 
 /** The dancer in the rain comes with Dhun. She dances forwards and then back, so the loop has no visible join. */
 @Composable
-fun NeonView(playing: Boolean, beat: () -> Float) = ClipView("android.resource://${LocalContext.current.packageName}/${R.raw.neon_rain}", playing, false, beat)
+fun NeonView(playing: Boolean, beat: () -> Float) = Box(Modifier.fillMaxSize()) {
+    // Her first pose stands behind the video, so she is there at once, and also when nothing is playing
+    androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(R.drawable.neon_rain_still), null, Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
+    ClipView("android.resource://${LocalContext.current.packageName}/${R.raw.neon_rain}", playing, false, beat)
+}
 
 /** Plays a video round and round, silently, at its own quality. [whole] shows all of it, otherwise it fills the space. [beat] is how strongly the music is hitting, from 0 to 1. */
 @Composable
@@ -54,6 +58,8 @@ fun ClipView(uri: String, playing: Boolean, whole: Boolean, beat: () -> Float) {
     val seen by androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle.currentStateFlow.collectAsState()
     val awake = seen.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED)
     LaunchedEffect(player, playing, awake) { player.playWhenReady = playing && awake }
+    // While the music rests, the first picture is asked for again once the view has its final size
+    LaunchedEffect(player, shape) { if (shape > 0f && !player.playWhenReady) { kotlinx.coroutines.delay(200); if (!player.playWhenReady) player.seekTo(player.currentPosition) } }
     if (broken) return Note("Dhun can't open this video. It may have been moved or deleted. Choose another one in Visuals.")
     BoxWithConstraints(Modifier.fillMaxSize().clipToBounds(), contentAlignment = Alignment.Center) {
         val room = maxWidth / maxHeight
