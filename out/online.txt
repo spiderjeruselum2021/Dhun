@@ -1,0 +1,22 @@
+--------- beginning of main
+12-26 10:19:55.538  4201  4215 I System.out: MATCH 1.00 Tum Hi Ho (From "Aashiqui 2") | Arijit Singh | Best of Arijit Singh | 261974 | Apple Music
+12-26 10:19:55.538  4201  4215 I System.out: MATCH 1.00 Tum Hi Ho (From "Aashiqui 2") | Arijit Singh | Best of Arijit Singh - Revisited | 261974 | Apple Music
+12-26 10:19:55.538  4201  4215 I System.out: MATCH 1.00 Tum Hi Ho (From "Aashiqui 2") | Arijit Singh | Arijit Singh: Love Songs | 261974 | Apple Music
+12-26 10:19:58.790  4201  4215 I System.out: FIND Jag Soona Soona Lage | Vishal-Shekhar | Because you play Arijit Singh | deezer
+12-26 10:19:58.790  4201  4215 I System.out: FIND Snowman | Sia | Because you play Coldplay | deezer
+12-26 10:19:58.790  4201  4215 I System.out: FIND Dil Tu Hi Bataa | Alisha Chinai | More from Zubeen Garg | deezer
+12-26 10:19:58.790  4201  4215 I System.out: FIND O Re Piya | Rahat Fateh Ali Khan | Because you play Arijit Singh | deezer
+12-26 10:19:58.790  4201  4215 I System.out: FIND Ho Ho Ho | Sia | Because you play Coldplay | deezer
+12-26 10:19:58.790  4201  4215 I System.out: FIND MON BOHAGI MON | Zubeen Garg  | More from Zubeen Garg | deezer
+12-26 10:19:58.790  4201  4215 I System.out: FIND Teri Ore | Pritam | Because you play Arijit Singh | deezer
+12-26 10:19:58.790  4201  4215 I System.out: FIND Snowflake | Sia | Because you play Coldplay | deezer
+12-26 10:19:58.790  4201  4215 I System.out: FIND Ya Ali | Pritam | More from Zubeen Garg | deezer
+12-26 10:19:58.790  4201  4215 I System.out: FIND Rishte Naate | Pritam | Because you play Arijit Singh | deezer
+12-26 10:19:58.790  4201  4215 I System.out: FIND Underneath the Mistletoe | Sia | Because you play Coldplay | deezer
+12-26 10:19:58.790  4201  4215 I System.out: FIND Pakhi Pakhi Ei Mon | Zubeen Garg  | More from Zubeen Garg | deezer
+12-26 10:19:58.790  4201  4215 I System.out: FIND Khwab Dekhe (Sexy Lady) | Pritam | Because you play Arijit Singh | deezer
+12-26 10:19:58.790  4201  4215 I System.out: FIND Merry Christmas | Ed Sheeran | Because you play Coldplay | deezer
+12-26 10:19:58.790  4201  4215 I System.out: FIND Marjaani | Pritam | Because you play Arijit Singh | deezer
+12-26 10:19:58.790  4201  4215 I System.out: FIND Under the Tree (from “That Christmas”) | Ed Sheeran | Because you play Coldplay | deezer
+12-26 10:19:59.385  4201  4215 I System.out: MATCH quality low64.mp3 Quality(loud=-25.015245, cutoff=11015)
+12-26 10:19:59.842  4201  4215 I System.out: MATCH quality yt128.m4a Quality(loud=-24.446898, cutoff=16218)

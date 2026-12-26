@@ -1,0 +1,300 @@
+12-26 10:24:13.924  1055  1082 W droid.bluetooth: ApkAssets: Deleting an ApkAssets object '<empty> and /data/app/~~OVbNOgL9xDLLV0eX6SsqNA==/com.sharad.dhun-F_t9mY_tIErrAdEEYarF0g==/base.apk' with 1 weak references
+12-26 10:24:15.978   556   974 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=com.sharad.dhun/.MainActivity (has extras)} with LAUNCH_SINGLE_TASK from uid 2000 (BAL_ALLOW_PERMISSION) result code=3
+12-26 10:24:16.004   901   941 D WindowManagerShell: onActivityRestartAttempt: ComponentInfo{com.sharad.dhun/com.sharad.dhun.MainActivity}
+12-26 10:24:16.185  4285  4285 I ExoPlayerImpl: Init e5f4ce4 [AndroidXMedia3/1.5.1] [emu64xa, sdk_gphone64_x86_64, Google, 35]
+12-26 10:24:16.206  4285  5577 I MediaCodec: [c2.goldfish.h264.decoder] setting surface generation to 4387862
+12-26 10:24:16.218  4285  4285 I ExoPlayerImpl: Release 41567da [AndroidXMedia3/1.5.1] [emu64xa, sdk_gphone64_x86_64, Google, 35] [media3.common, media3.session, media3.exoplayer, media3.decoder, media3.datasource, media3.extractor]
+12-26 10:24:16.220  4285  5570 D MediaCodec: keep callback message for reclaim
+12-26 10:24:16.222  4285  5577 I MediaCodec: [c2.goldfish.h264.decoder] connecting to the same surface. Nothing to do.
+12-26 10:24:16.222  4285  5577 D CCodecBufferChannel: [c2.goldfish.h264.decoder#994] MediaCodec discarded an unknown buffer
+12-26 10:24:16.222  4285  5577 D CCodecBufferChannel: [c2.goldfish.h264.decoder#994] MediaCodec discarded an unknown buffer
+12-26 10:24:16.222  4285  5577 D CCodecBufferChannel: [c2.goldfish.h264.decoder#994] MediaCodec discarded an unknown buffer
+12-26 10:24:16.222  4285  5577 D CCodecBufferChannel: [c2.goldfish.h264.decoder#994] MediaCodec discarded an unknown buffer
+12-26 10:24:16.355  4285  5605 I DMCodecAdapterFactory: Creating an asynchronous MediaCodec adapter for track type video
+12-26 10:24:16.378  4285  5608 I MediaCodec: MediaCodec will operate in async mode
+12-26 10:24:16.378  4285  5608 I MediaCodec: [c2.goldfish.h264.decoder] setting surface generation to 4387863
+12-26 10:24:16.383  4285  5605 D MediaCodec: keep callback message for reclaim
+12-26 10:24:16.796  4285  4285 I dhun    : clip: first picture
+12-26 10:24:16.844  4285  4290 I com.sharad.dhun: Background concurrent mark compact GC freed 2064KB AllocSpace bytes, 413(27MB) LOS objects, 37% free, 39MB/63MB, paused 249us,4.008ms total 172.618ms
+12-26 10:24:18.599  4285  4285 I ExoPlayerImpl: Init 67381f2 [AndroidXMedia3/1.5.1] [emu64xa, sdk_gphone64_x86_64, Google, 35]
+12-26 10:24:18.629  4285  5608 I MediaCodec: [c2.goldfish.h264.decoder] setting surface generation to 4387864
+12-26 10:24:18.636  4285  4285 I ExoPlayerImpl: Release e5f4ce4 [AndroidXMedia3/1.5.1] [emu64xa, sdk_gphone64_x86_64, Google, 35] [media3.common, media3.session, media3.exoplayer, media3.decoder, media3.datasource, media3.extractor]
+12-26 10:24:18.644  4285  5605 D MediaCodec: keep callback message for reclaim
+12-26 10:24:18.645  4285  5608 W MessageQueue: Handler (android.media.MediaCodec$EventHandler) {efaff84} sending message to a Handler on a dead thread
+12-26 10:24:18.645  4285  5608 W MessageQueue: java.lang.IllegalStateException: Handler (android.media.MediaCodec$EventHandler) {efaff84} sending message to a Handler on a dead thread
+12-26 10:24:18.645  4285  5608 W MessageQueue: 	at android.media.MediaCodec.postEventFromNative(MediaCodec.java:5706)
+12-26 10:24:18.645  4285  5608 W MessageQueue: Handler (android.media.MediaCodec$EventHandler) {efaff84} sending message to a Handler on a dead thread
+12-26 10:24:18.645  4285  5608 W MessageQueue: java.lang.IllegalStateException: Handler (android.media.MediaCodec$EventHandler) {efaff84} sending message to a Handler on a dead thread
+12-26 10:24:18.645  4285  5608 W MessageQueue: 	at android.media.MediaCodec.postEventFromNative(MediaCodec.java:5706)
+12-26 10:24:18.645  4285  5608 W MessageQueue: Handler (android.media.MediaCodec$EventHandler) {efaff84} sending message to a Handler on a dead thread
+12-26 10:24:18.645  4285  5608 W MessageQueue: java.lang.IllegalStateException: Handler (android.media.MediaCodec$EventHandler) {efaff84} sending message to a Handler on a dead thread
+12-26 10:24:18.645  4285  5608 W MessageQueue: 	at android.media.MediaCodec.postEventFromNative(MediaCodec.java:5706)
+12-26 10:24:18.645  4285  5608 I MediaCodec: [c2.goldfish.h264.decoder] connecting to the same surface. Nothing to do.
+12-26 10:24:18.645  4285  5608 D CCodecBufferChannel: [c2.goldfish.h264.decoder#14] MediaCodec discarded an unknown buffer
+12-26 10:24:18.645  4285  5608 D CCodecBufferChannel: [c2.goldfish.h264.decoder#14] MediaCodec discarded an unknown buffer
+12-26 10:24:18.645  4285  5608 D CCodecBufferChannel: [c2.goldfish.h264.decoder#14] MediaCodec discarded an unknown buffer
+12-26 10:24:18.645  4285  5608 D CCodecBufferChannel: [c2.goldfish.h264.decoder#14] MediaCodec discarded an unknown buffer
+12-26 10:24:18.772  4285  5621 I DMCodecAdapterFactory: Creating an asynchronous MediaCodec adapter for track type video
+12-26 10:24:18.800  4285  5624 I MediaCodec: MediaCodec will operate in async mode
+12-26 10:24:18.803  4285  5624 I MediaCodec: [c2.goldfish.h264.decoder] setting surface generation to 4387865
+12-26 10:24:18.809  4285  5621 D MediaCodec: keep callback message for reclaim
+12-26 10:24:19.056  4285  4285 E FrameTracker: force finish cuj, time out: J<IME_INSETS_SHOW_ANIMATION::0@1@com.sharad.dhun>
+12-26 10:24:19.154  4285  4285 I dhun    : clip: first picture
+12-26 10:24:19.558  4285  4290 I com.sharad.dhun: Background concurrent mark compact GC freed 1712KB AllocSpace bytes, 411(27MB) LOS objects, 37% free, 39MB/63MB, paused 175us,3.426ms total 238.074ms
+12-26 10:24:21.162   556   974 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=com.sharad.dhun/.MainActivity (has extras)} with LAUNCH_SINGLE_TASK from uid 2000 (BAL_ALLOW_PERMISSION) result code=3
+12-26 10:24:21.222   901   941 D WindowManagerShell: onActivityRestartAttempt: ComponentInfo{com.sharad.dhun/com.sharad.dhun.MainActivity}
+12-26 10:24:21.420  4285  4285 I ExoPlayerImpl: Init 4641b3f [AndroidXMedia3/1.5.1] [emu64xa, sdk_gphone64_x86_64, Google, 35]
+12-26 10:24:21.472  4285  5624 I MediaCodec: [c2.goldfish.h264.decoder] setting surface generation to 4387866
+12-26 10:24:21.477  4285  4285 I ExoPlayerImpl: Release 67381f2 [AndroidXMedia3/1.5.1] [emu64xa, sdk_gphone64_x86_64, Google, 35] [media3.common, media3.session, media3.exoplayer, media3.decoder, media3.datasource, media3.extractor]
+12-26 10:24:21.489  4285  5621 D MediaCodec: keep callback message for reclaim
+12-26 10:24:21.522  4285  5624 I MediaCodec: [c2.goldfish.h264.decoder] connecting to the same surface. Nothing to do.
+12-26 10:24:21.522  4285  5624 D CCodecBufferChannel: [c2.goldfish.h264.decoder#352] MediaCodec discarded an unknown buffer
+12-26 10:24:21.522  4285  5624 D CCodecBufferChannel: [c2.goldfish.h264.decoder#352] MediaCodec discarded an unknown buffer
+12-26 10:24:21.522  4285  5624 D CCodecBufferChannel: [c2.goldfish.h264.decoder#352] MediaCodec discarded an unknown buffer
+12-26 10:24:21.522  4285  5624 D CCodecBufferChannel: [c2.goldfish.h264.decoder#352] MediaCodec discarded an unknown buffer
+12-26 10:24:21.523  4285  5624 W MessageQueue: Handler (android.media.MediaCodec$EventHandler) {84e0393} sending message to a Handler on a dead thread
+12-26 10:24:21.523  4285  5624 W MessageQueue: java.lang.IllegalStateException: Handler (android.media.MediaCodec$EventHandler) {84e0393} sending message to a Handler on a dead thread
+12-26 10:24:21.523  4285  5624 W MessageQueue: 	at android.media.MediaCodec.postEventFromNative(MediaCodec.java:5706)
+12-26 10:24:21.523  4285  5624 W MessageQueue: Handler (android.media.MediaCodec$EventHandler) {84e0393} sending message to a Handler on a dead thread
+12-26 10:24:21.523  4285  5624 W MessageQueue: java.lang.IllegalStateException: Handler (android.media.MediaCodec$EventHandler) {84e0393} sending message to a Handler on a dead thread
+12-26 10:24:21.523  4285  5624 W MessageQueue: 	at android.media.MediaCodec.postEventFromNative(MediaCodec.java:5706)
+12-26 10:24:21.523  4285  5624 W MessageQueue: Handler (android.media.MediaCodec$EventHandler) {84e0393} sending message to a Handler on a dead thread
+12-26 10:24:21.523  4285  5624 W MessageQueue: java.lang.IllegalStateException: Handler (android.media.MediaCodec$EventHandler) {84e0393} sending message to a Handler on a dead thread
+12-26 10:24:21.523  4285  5624 W MessageQueue: 	at android.media.MediaCodec.postEventFromNative(MediaCodec.java:5706)
+12-26 10:24:21.523  4285  5624 W MessageQueue: Handler (android.media.MediaCodec$EventHandler) {84e0393} sending message to a Handler on a dead thread
+12-26 10:24:21.523  4285  5624 W MessageQueue: java.lang.IllegalStateException: Handler (android.media.MediaCodec$EventHandler) {84e0393} sending message to a Handler on a dead thread
+12-26 10:24:21.523  4285  5624 W MessageQueue: 	at android.media.MediaCodec.postEventFromNative(MediaCodec.java:5706)
+12-26 10:24:21.604  4285  5636 I DMCodecAdapterFactory: Creating an asynchronous MediaCodec adapter for track type video
+12-26 10:24:21.611  4285  5639 I MediaCodec: MediaCodec will operate in async mode
+12-26 10:24:21.612  4285  5639 I MediaCodec: [c2.goldfish.h264.decoder] setting surface generation to 4387867
+12-26 10:24:21.631  4285  5636 D MediaCodec: keep callback message for reclaim
+12-26 10:24:21.964  4285  4285 I dhun    : clip: first picture
+12-26 10:24:22.448  4285  4290 I com.sharad.dhun: Background concurrent mark compact GC freed 1728KB AllocSpace bytes, 414(27MB) LOS objects, 37% free, 39MB/63MB, paused 216us,25.338ms total 407.253ms
+12-26 10:24:23.712  4285  4285 I ExoPlayerImpl: Init cab8326 [AndroidXMedia3/1.5.1] [emu64xa, sdk_gphone64_x86_64, Google, 35]
+12-26 10:24:23.762  4285  5639 I MediaCodec: [c2.goldfish.h264.decoder] setting surface generation to 4387868
+12-26 10:24:23.788  4285  4285 I ExoPlayerImpl: Release 4641b3f [AndroidXMedia3/1.5.1] [emu64xa, sdk_gphone64_x86_64, Google, 35] [media3.common, media3.session, media3.exoplayer, media3.decoder, media3.datasource, media3.extractor]
+12-26 10:24:23.790  4285  5639 D CCodecBufferChannel: [c2.goldfish.h264.decoder#655] MediaCodec discarded an unknown buffer
+12-26 10:24:23.790  4285  5636 D MediaCodec: keep callback message for reclaim
+12-26 10:24:23.792  4285  5639 W MessageQueue: Handler (android.media.MediaCodec$EventHandler) {c55b598} sending message to a Handler on a dead thread
+12-26 10:24:23.792  4285  5639 W MessageQueue: java.lang.IllegalStateException: Handler (android.media.MediaCodec$EventHandler) {c55b598} sending message to a Handler on a dead thread
+12-26 10:24:23.792  4285  5639 W MessageQueue: 	at android.media.MediaCodec.postEventFromNative(MediaCodec.java:5706)
+12-26 10:24:23.792  4285  5639 W MessageQueue: Handler (android.media.MediaCodec$EventHandler) {c55b598} sending message to a Handler on a dead thread
+12-26 10:24:23.792  4285  5639 W MessageQueue: java.lang.IllegalStateException: Handler (android.media.MediaCodec$EventHandler) {c55b598} sending message to a Handler on a dead thread
+12-26 10:24:23.792  4285  5639 W MessageQueue: 	at android.media.MediaCodec.postEventFromNative(MediaCodec.java:5706)
+12-26 10:24:23.792  4285  5639 W MessageQueue: Handler (android.media.MediaCodec$EventHandler) {c55b598} sending message to a Handler on a dead thread
+12-26 10:24:23.792  4285  5639 W MessageQueue: java.lang.IllegalStateException: Handler (android.media.MediaCodec$EventHandler) {c55b598} sending message to a Handler on a dead thread
+12-26 10:24:23.792  4285  5639 W MessageQueue: 	at android.media.MediaCodec.postEventFromNative(MediaCodec.java:5706)
+12-26 10:24:23.792  4285  5639 I MediaCodec: [c2.goldfish.h264.decoder] connecting to the same surface. Nothing to do.
+12-26 10:24:23.792  4285  5639 D CCodecBufferChannel: [c2.goldfish.h264.decoder#655] MediaCodec discarded an unknown buffer
+12-26 10:24:23.792  4285  5639 D CCodecBufferChannel: [c2.goldfish.h264.decoder#655] MediaCodec discarded an unknown buffer
+12-26 10:24:23.792  4285  5639 D CCodecBufferChannel: [c2.goldfish.h264.decoder#655] MediaCodec discarded an unknown buffer
+12-26 10:24:23.792  4285  5639 D CCodecBufferChannel: [c2.goldfish.h264.decoder#655] MediaCodec discarded an unknown buffer
+12-26 10:24:23.893  4285  5651 I DMCodecAdapterFactory: Creating an asynchronous MediaCodec adapter for track type video
+12-26 10:24:23.920  4285  5654 I MediaCodec: MediaCodec will operate in async mode
+12-26 10:24:23.922  4285  5654 I MediaCodec: [c2.goldfish.h264.decoder] setting surface generation to 4387869
+12-26 10:24:23.923  4285  5651 D MediaCodec: keep callback message for reclaim
+12-26 10:24:24.365  4285  4285 I dhun    : clip: first picture
+12-26 10:24:24.463  4285  4290 I com.sharad.dhun: Background concurrent mark compact GC freed 1580KB AllocSpace bytes, 411(27MB) LOS objects, 37% free, 39MB/63MB, paused 166us,50.177ms total 321.303ms
+12-26 10:24:26.250   556  1870 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=com.sharad.dhun/.MainActivity (has extras)} with LAUNCH_SINGLE_TASK from uid 2000 (BAL_ALLOW_PERMISSION) result code=3
+12-26 10:24:26.252   901   941 D WindowManagerShell: onActivityRestartAttempt: ComponentInfo{com.sharad.dhun/com.sharad.dhun.MainActivity}
+12-26 10:24:26.416  4285  4285 I ExoPlayerImpl: Init c7b8aa3 [AndroidXMedia3/1.5.1] [emu64xa, sdk_gphone64_x86_64, Google, 35]
+12-26 10:24:26.483  4285  5654 I MediaCodec: [c2.goldfish.h264.decoder] setting surface generation to 4387870
+12-26 10:24:26.486  4285  4285 I ExoPlayerImpl: Release cab8326 [AndroidXMedia3/1.5.1] [emu64xa, sdk_gphone64_x86_64, Google, 35] [media3.common, media3.session, media3.exoplayer, media3.decoder, media3.datasource, media3.extractor]
+12-26 10:24:26.487  4285  5651 D MediaCodec: keep callback message for reclaim
+12-26 10:24:26.488  4285  5654 I MediaCodec: [c2.goldfish.h264.decoder] connecting to the same surface. Nothing to do.
+12-26 10:24:26.488  4285  5654 D CCodecBufferChannel: [c2.goldfish.h264.decoder#983] MediaCodec discarded an unknown buffer
+12-26 10:24:26.488  4285  5654 D CCodecBufferChannel: [c2.goldfish.h264.decoder#983] MediaCodec discarded an unknown buffer
+12-26 10:24:26.488  4285  5654 D CCodecBufferChannel: [c2.goldfish.h264.decoder#983] MediaCodec discarded an unknown buffer
+12-26 10:24:26.488  4285  5654 D CCodecBufferChannel: [c2.goldfish.h264.decoder#983] MediaCodec discarded an unknown buffer
+12-26 10:24:26.490  4285  5654 W MessageQueue: Handler (android.media.MediaCodec$EventHandler) {d09d9b7} sending message to a Handler on a dead thread
+12-26 10:24:26.490  4285  5654 W MessageQueue: java.lang.IllegalStateException: Handler (android.media.MediaCodec$EventHandler) {d09d9b7} sending message to a Handler on a dead thread
+12-26 10:24:26.490  4285  5654 W MessageQueue: 	at android.media.MediaCodec.postEventFromNative(MediaCodec.java:5706)
+12-26 10:24:26.490  4285  5654 W MessageQueue: Handler (android.media.MediaCodec$EventHandler) {d09d9b7} sending message to a Handler on a dead thread
+12-26 10:24:26.490  4285  5654 W MessageQueue: java.lang.IllegalStateException: Handler (android.media.MediaCodec$EventHandler) {d09d9b7} sending message to a Handler on a dead thread
+12-26 10:24:26.490  4285  5654 W MessageQueue: 	at android.media.MediaCodec.postEventFromNative(MediaCodec.java:5706)
+12-26 10:24:26.491  4285  5654 W MessageQueue: Handler (android.media.MediaCodec$EventHandler) {d09d9b7} sending message to a Handler on a dead thread
+12-26 10:24:26.491  4285  5654 W MessageQueue: java.lang.IllegalStateException: Handler (android.media.MediaCodec$EventHandler) {d09d9b7} sending message to a Handler on a dead thread
+12-26 10:24:26.491  4285  5654 W MessageQueue: 	at android.media.MediaCodec.postEventFromNative(MediaCodec.java:5706)
+12-26 10:24:26.491  4285  5654 W MessageQueue: Handler (android.media.MediaCodec$EventHandler) {d09d9b7} sending message to a Handler on a dead thread
+12-26 10:24:26.491  4285  5654 W MessageQueue: java.lang.IllegalStateException: Handler (android.media.MediaCodec$EventHandler) {d09d9b7} sending message to a Handler on a dead thread
+12-26 10:24:26.491  4285  5654 W MessageQueue: 	at android.media.MediaCodec.postEventFromNative(MediaCodec.java:5706)
+12-26 10:24:26.582  4285  5666 I DMCodecAdapterFactory: Creating an asynchronous MediaCodec adapter for track type video
+12-26 10:24:26.611  4285  5669 I MediaCodec: MediaCodec will operate in async mode
+12-26 10:24:26.613  4285  5669 I MediaCodec: [c2.goldfish.h264.decoder] setting surface generation to 4387871
+12-26 10:24:26.618  4285  5666 D MediaCodec: keep callback message for reclaim
+12-26 10:24:27.121  4285  4285 E FrameTracker: force finish cuj, time out: J<IME_INSETS_HIDE_ANIMATION::1@1@com.sharad.dhun>
+12-26 10:24:27.121  4285  4285 I dhun    : clip: first picture
+12-26 10:24:27.414  4285  4290 I com.sharad.dhun: Background concurrent mark compact GC freed 1816KB AllocSpace bytes, 411(27MB) LOS objects, 37% free, 39MB/63MB, paused 194us,27.820ms total 412.123ms
+12-26 10:24:28.541  4285  4285 I ExoPlayerImpl: Init 92b7d1a [AndroidXMedia3/1.5.1] [emu64xa, sdk_gphone64_x86_64, Google, 35]
+12-26 10:24:28.604  4285  5669 I MediaCodec: [c2.goldfish.h264.decoder] setting surface generation to 4387872
+12-26 10:24:28.706  4285  4285 I ExoPlayerImpl: Release c7b8aa3 [AndroidXMedia3/1.5.1] [emu64xa, sdk_gphone64_x86_64, Google, 35] [media3.common, media3.session, media3.exoplayer, media3.decoder, media3.datasource, media3.extractor]
+12-26 10:24:28.707  4285  5669 D CCodecBufferChannel: [c2.goldfish.h264.decoder#539] MediaCodec discarded an unknown buffer
+12-26 10:24:28.707  4285  5669 D CCodecBufferChannel: [c2.goldfish.h264.decoder#539] MediaCodec discarded an unknown buffer
+12-26 10:24:28.708  4285  5666 D MediaCodec: keep callback message for reclaim
+12-26 10:24:28.709  4285  5669 I MediaCodec: [c2.goldfish.h264.decoder] connecting to the same surface. Nothing to do.
+12-26 10:24:28.709  4285  5669 D CCodecBufferChannel: [c2.goldfish.h264.decoder#539] MediaCodec discarded an unknown buffer
+12-26 10:24:28.709  4285  5669 D CCodecBufferChannel: [c2.goldfish.h264.decoder#539] MediaCodec discarded an unknown buffer
+12-26 10:24:28.709  4285  5669 D CCodecBufferChannel: [c2.goldfish.h264.decoder#539] MediaCodec discarded an unknown buffer
+12-26 10:24:28.709  4285  5669 D CCodecBufferChannel: [c2.goldfish.h264.decoder#539] MediaCodec discarded an unknown buffer
+12-26 10:24:28.749  4285  5669 W MessageQueue: Handler (android.media.MediaCodec$EventHandler) {376366c} sending message to a Handler on a dead thread
+12-26 10:24:28.749  4285  5669 W MessageQueue: java.lang.IllegalStateException: Handler (android.media.MediaCodec$EventHandler) {376366c} sending message to a Handler on a dead thread
+12-26 10:24:28.749  4285  5669 W MessageQueue: 	at android.media.MediaCodec.postEventFromNative(MediaCodec.java:5706)
+12-26 10:24:28.754  4285  5669 W MessageQueue: Handler (android.media.MediaCodec$EventHandler) {376366c} sending message to a Handler on a dead thread
+12-26 10:24:28.754  4285  5669 W MessageQueue: java.lang.IllegalStateException: Handler (android.media.MediaCodec$EventHandler) {376366c} sending message to a Handler on a dead thread
+12-26 10:24:28.754  4285  5669 W MessageQueue: 	at android.media.MediaCodec.postEventFromNative(MediaCodec.java:5706)
+12-26 10:24:28.754  4285  5669 W MessageQueue: Handler (android.media.MediaCodec$EventHandler) {376366c} sending message to a Handler on a dead thread
+12-26 10:24:28.754  4285  5669 W MessageQueue: java.lang.IllegalStateException: Handler (android.media.MediaCodec$EventHandler) {376366c} sending message to a Handler on a dead thread
+12-26 10:24:28.754  4285  5669 W MessageQueue: 	at android.media.MediaCodec.postEventFromNative(MediaCodec.java:5706)
+12-26 10:24:28.754  4285  5669 W MessageQueue: Handler (android.media.MediaCodec$EventHandler) {376366c} sending message to a Handler on a dead thread
+12-26 10:24:28.754  4285  5669 W MessageQueue: java.lang.IllegalStateException: Handler (android.media.MediaCodec$EventHandler) {376366c} sending message to a Handler on a dead thread
+12-26 10:24:28.754  4285  5669 W MessageQueue: 	at android.media.MediaCodec.postEventFromNative(MediaCodec.java:5706)
+12-26 10:24:28.826  4285  5681 I DMCodecAdapterFactory: Creating an asynchronous MediaCodec adapter for track type video
+12-26 10:24:28.842  4285  5684 I MediaCodec: MediaCodec will operate in async mode
+12-26 10:24:28.846  4285  5684 I MediaCodec: [c2.goldfish.h264.decoder] setting surface generation to 4387873
+12-26 10:24:28.846  4285  5681 D MediaCodec: keep callback message for reclaim
+12-26 10:24:29.353  4285  4285 I dhun    : clip: first picture
+12-26 10:24:29.443  4285  4290 I com.sharad.dhun: Background concurrent mark compact GC freed 1580KB AllocSpace bytes, 411(27MB) LOS objects, 37% free, 39MB/63MB, paused 542us,14.873ms total 247.371ms
+12-26 10:24:29.886  4285  4285 E FrameTracker: force finish cuj, time out: J<IME_INSETS_SHOW_ANIMATION::0@1@com.sharad.dhun>
+12-26 10:24:31.111   556  2199 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=com.sharad.dhun/.MainActivity (has extras)} with LAUNCH_SINGLE_TASK from uid 2000 (BAL_ALLOW_PERMISSION) result code=3
+12-26 10:24:31.115   901   941 D WindowManagerShell: onActivityRestartAttempt: ComponentInfo{com.sharad.dhun/com.sharad.dhun.MainActivity}
+12-26 10:24:31.277  4285  4285 I ExoPlayerImpl: Init f7819f4 [AndroidXMedia3/1.5.1] [emu64xa, sdk_gphone64_x86_64, Google, 35]
+12-26 10:24:31.322  4285  5684 I MediaCodec: [c2.goldfish.h264.decoder] setting surface generation to 4387874
+12-26 10:24:31.325  4285  4285 I ExoPlayerImpl: Release 92b7d1a [AndroidXMedia3/1.5.1] [emu64xa, sdk_gphone64_x86_64, Google, 35] [media3.common, media3.session, media3.exoplayer, media3.decoder, media3.datasource, media3.extractor]
+12-26 10:24:31.326  4285  5681 D MediaCodec: keep callback message for reclaim
+12-26 10:24:31.328  4285  5684 I MediaCodec: [c2.goldfish.h264.decoder] connecting to the same surface. Nothing to do.
+12-26 10:24:31.328  4285  5684 D CCodecBufferChannel: [c2.goldfish.h264.decoder#983] MediaCodec discarded an unknown buffer
+12-26 10:24:31.328  4285  5684 D CCodecBufferChannel: [c2.goldfish.h264.decoder#983] MediaCodec discarded an unknown buffer
+12-26 10:24:31.328  4285  5684 D CCodecBufferChannel: [c2.goldfish.h264.decoder#983] MediaCodec discarded an unknown buffer
+12-26 10:24:31.328  4285  5684 D CCodecBufferChannel: [c2.goldfish.h264.decoder#983] MediaCodec discarded an unknown buffer
+12-26 10:24:31.330  4285  5684 W MessageQueue: Handler (android.media.MediaCodec$EventHandler) {7666138} sending message to a Handler on a dead thread
+12-26 10:24:31.330  4285  5684 W MessageQueue: java.lang.IllegalStateException: Handler (android.media.MediaCodec$EventHandler) {7666138} sending message to a Handler on a dead thread
+12-26 10:24:31.330  4285  5684 W MessageQueue: 	at android.media.MediaCodec.postEventFromNative(MediaCodec.java:5706)
+12-26 10:24:31.331  4285  5684 W MessageQueue: Handler (android.media.MediaCodec$EventHandler) {7666138} sending message to a Handler on a dead thread
+12-26 10:24:31.331  4285  5684 W MessageQueue: java.lang.IllegalStateException: Handler (android.media.MediaCodec$EventHandler) {7666138} sending message to a Handler on a dead thread
+12-26 10:24:31.331  4285  5684 W MessageQueue: 	at android.media.MediaCodec.postEventFromNative(MediaCodec.java:5706)
+12-26 10:24:31.331  4285  5684 W MessageQueue: Handler (android.media.MediaCodec$EventHandler) {7666138} sending message to a Handler on a dead thread
+12-26 10:24:31.331  4285  5684 W MessageQueue: java.lang.IllegalStateException: Handler (android.media.MediaCodec$EventHandler) {7666138} sending message to a Handler on a dead thread
+12-26 10:24:31.331  4285  5684 W MessageQueue: 	at android.media.MediaCodec.postEventFromNative(MediaCodec.java:5706)
+12-26 10:24:31.332  4285  5684 W MessageQueue: Handler (android.media.MediaCodec$EventHandler) {7666138} sending message to a Handler on a dead thread
+12-26 10:24:31.332  4285  5684 W MessageQueue: java.lang.IllegalStateException: Handler (android.media.MediaCodec$EventHandler) {7666138} sending message to a Handler on a dead thread
+12-26 10:24:31.332  4285  5684 W MessageQueue: 	at android.media.MediaCodec.postEventFromNative(MediaCodec.java:5706)
+12-26 10:24:31.467  4285  5696 I DMCodecAdapterFactory: Creating an asynchronous MediaCodec adapter for track type video
+12-26 10:24:31.478  4285  5699 I MediaCodec: MediaCodec will operate in async mode
+12-26 10:24:31.480  4285  5699 I MediaCodec: [c2.goldfish.h264.decoder] setting surface generation to 4387875
+12-26 10:24:31.481  4285  5696 D MediaCodec: keep callback message for reclaim
+12-26 10:24:31.863  4285  4285 I dhun    : clip: first picture
+12-26 10:24:32.558  4285  4285 E FrameTracker: force finish cuj, time out: J<IME_INSETS_HIDE_ANIMATION::1@1@com.sharad.dhun>
+12-26 10:24:32.621  4285  4290 I com.sharad.dhun: Background concurrent mark compact GC freed 1916KB AllocSpace bytes, 411(27MB) LOS objects, 37% free, 40MB/64MB, paused 251us,23.659ms total 548.768ms
+12-26 10:24:33.526  4285  4285 I ExoPlayerImpl: Init c6732ef [AndroidXMedia3/1.5.1] [emu64xa, sdk_gphone64_x86_64, Google, 35]
+12-26 10:24:33.554  4285  5699 I MediaCodec: [c2.goldfish.h264.decoder] setting surface generation to 4387876
+12-26 10:24:33.557  4285  4285 I ExoPlayerImpl: Release f7819f4 [AndroidXMedia3/1.5.1] [emu64xa, sdk_gphone64_x86_64, Google, 35] [media3.common, media3.session, media3.exoplayer, media3.decoder, media3.datasource, media3.extractor]
+12-26 10:24:33.558  4285  5696 D MediaCodec: keep callback message for reclaim
+12-26 10:24:33.559  4285  5699 I MediaCodec: [c2.goldfish.h264.decoder] connecting to the same surface. Nothing to do.
+12-26 10:24:33.559  4285  5699 D CCodecBufferChannel: [c2.goldfish.h264.decoder#220] MediaCodec discarded an unknown buffer
+12-26 10:24:33.559  4285  5699 D CCodecBufferChannel: [c2.goldfish.h264.decoder#220] MediaCodec discarded an unknown buffer
+12-26 10:24:33.559  4285  5699 D CCodecBufferChannel: [c2.goldfish.h264.decoder#220] MediaCodec discarded an unknown buffer
+12-26 10:24:33.559  4285  5699 D CCodecBufferChannel: [c2.goldfish.h264.decoder#220] MediaCodec discarded an unknown buffer
+12-26 10:24:33.664  4285  5711 I DMCodecAdapterFactory: Creating an asynchronous MediaCodec adapter for track type video
+12-26 10:24:33.685  4285  5714 I MediaCodec: MediaCodec will operate in async mode
+12-26 10:24:33.686  4285  5714 I MediaCodec: [c2.goldfish.h264.decoder] setting surface generation to 4387877
+12-26 10:24:33.697  4285  5711 D MediaCodec: keep callback message for reclaim
+12-26 10:24:34.042  4285  4285 I dhun    : clip: first picture
+12-26 10:24:34.583  4285  4290 I com.sharad.dhun: Background concurrent mark compact GC freed 1700KB AllocSpace bytes, 411(27MB) LOS objects, 37% free, 40MB/64MB, paused 249us,5.859ms total 362.338ms
+12-26 10:24:34.621  4285  4285 E FrameTracker: force finish cuj, time out: J<IME_INSETS_SHOW_ANIMATION::0@1@com.sharad.dhun>
+12-26 10:24:36.105   556  1870 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=com.sharad.dhun/.MainActivity (has extras)} with LAUNCH_SINGLE_TASK from uid 2000 (BAL_ALLOW_PERMISSION) result code=3
+12-26 10:24:36.107   901   941 D WindowManagerShell: onActivityRestartAttempt: ComponentInfo{com.sharad.dhun/com.sharad.dhun.MainActivity}
+12-26 10:24:36.323  4285  4285 I ExoPlayerImpl: Init 9ed471c [AndroidXMedia3/1.5.1] [emu64xa, sdk_gphone64_x86_64, Google, 35]
+12-26 10:24:36.370  4285  5714 I MediaCodec: [c2.goldfish.h264.decoder] setting surface generation to 4387878
+12-26 10:24:36.373  4285  4285 I ExoPlayerImpl: Release c6732ef [AndroidXMedia3/1.5.1] [emu64xa, sdk_gphone64_x86_64, Google, 35] [media3.common, media3.session, media3.exoplayer, media3.decoder, media3.datasource, media3.extractor]
+12-26 10:24:36.375  4285  5711 D MediaCodec: keep callback message for reclaim
+12-26 10:24:36.384  4285  5714 I MediaCodec: [c2.goldfish.h264.decoder] connecting to the same surface. Nothing to do.
+12-26 10:24:36.384  4285  5714 D CCodecBufferChannel: [c2.goldfish.h264.decoder#812] MediaCodec discarded an unknown buffer
+12-26 10:24:36.384  4285  5714 D CCodecBufferChannel: [c2.goldfish.h264.decoder#812] MediaCodec discarded an unknown buffer
+12-26 10:24:36.384  4285  5714 D CCodecBufferChannel: [c2.goldfish.h264.decoder#812] MediaCodec discarded an unknown buffer
+12-26 10:24:36.384  4285  5714 D CCodecBufferChannel: [c2.goldfish.h264.decoder#812] MediaCodec discarded an unknown buffer
+12-26 10:24:36.503  4285  5726 I DMCodecAdapterFactory: Creating an asynchronous MediaCodec adapter for track type video
+12-26 10:24:36.545  4285  5729 I MediaCodec: MediaCodec will operate in async mode
+12-26 10:24:36.547  4285  5729 I MediaCodec: [c2.goldfish.h264.decoder] setting surface generation to 4387879
+12-26 10:24:36.558  4285  5726 D MediaCodec: keep callback message for reclaim
+12-26 10:24:36.995  4285  4285 I dhun    : clip: first picture
+12-26 10:24:37.327  4285  4285 E FrameTracker: force finish cuj, time out: J<IME_INSETS_HIDE_ANIMATION::1@1@com.sharad.dhun>
+12-26 10:24:37.350  4285  4290 I com.sharad.dhun: Background concurrent mark compact GC freed 1636KB AllocSpace bytes, 414(27MB) LOS objects, 37% free, 39MB/63MB, paused 155us,3.621ms total 248.022ms
+12-26 10:24:38.564  4285  4285 I ExoPlayerImpl: Init c1a28ea [AndroidXMedia3/1.5.1] [emu64xa, sdk_gphone64_x86_64, Google, 35]
+12-26 10:24:38.619  4285  5729 I MediaCodec: [c2.goldfish.h264.decoder] setting surface generation to 4387880
+12-26 10:24:38.622  4285  4285 I ExoPlayerImpl: Release 9ed471c [AndroidXMedia3/1.5.1] [emu64xa, sdk_gphone64_x86_64, Google, 35] [media3.common, media3.session, media3.exoplayer, media3.decoder, media3.datasource, media3.extractor]
+12-26 10:24:38.628  4285  5726 D MediaCodec: keep callback message for reclaim
+12-26 10:24:38.631  4285  5729 I MediaCodec: [c2.goldfish.h264.decoder] connecting to the same surface. Nothing to do.
+12-26 10:24:38.631  4285  5729 D CCodecBufferChannel: [c2.goldfish.h264.decoder#745] MediaCodec discarded an unknown buffer
+12-26 10:24:38.632  4285  5729 D CCodecBufferChannel: [c2.goldfish.h264.decoder#745] MediaCodec discarded an unknown buffer
+12-26 10:24:38.632  4285  5729 D CCodecBufferChannel: [c2.goldfish.h264.decoder#745] MediaCodec discarded an unknown buffer
+12-26 10:24:38.632  4285  5729 D CCodecBufferChannel: [c2.goldfish.h264.decoder#745] MediaCodec discarded an unknown buffer
+12-26 10:24:38.711  4285  5741 I DMCodecAdapterFactory: Creating an asynchronous MediaCodec adapter for track type video
+12-26 10:24:38.764  4285  5744 I MediaCodec: MediaCodec will operate in async mode
+12-26 10:24:38.765  4285  5744 I MediaCodec: [c2.goldfish.h264.decoder] setting surface generation to 4387881
+12-26 10:24:38.767  4285  5741 D MediaCodec: keep callback message for reclaim
+12-26 10:24:39.469  1055  1082 W droid.bluetooth: ApkAssets: Deleting an ApkAssets object '<empty> and /data/app/~~OVbNOgL9xDLLV0eX6SsqNA==/com.sharad.dhun-F_t9mY_tIErrAdEEYarF0g==/base.apk' with 1 weak references
+12-26 10:24:39.675  4285  4285 I dhun    : clip: first picture
+12-26 10:24:40.033  4285  4285 E FrameTracker: force finish cuj, time out: J<IME_INSETS_SHOW_ANIMATION::0@1@com.sharad.dhun>
+12-26 10:24:40.122  4285  4290 I com.sharad.dhun: Background concurrent mark compact GC freed 1732KB AllocSpace bytes, 411(27MB) LOS objects, 37% free, 40MB/64MB, paused 111us,14.096ms total 379.860ms
+12-26 10:24:41.062   556  1870 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=com.sharad.dhun/.MainActivity (has extras)} with LAUNCH_SINGLE_TASK from uid 2000 (BAL_ALLOW_PERMISSION) result code=3
+12-26 10:24:41.064   901   941 D WindowManagerShell: onActivityRestartAttempt: ComponentInfo{com.sharad.dhun/com.sharad.dhun.MainActivity}
+12-26 10:24:41.229  4285  4285 I ExoPlayerImpl: Init 8b6cf7b [AndroidXMedia3/1.5.1] [emu64xa, sdk_gphone64_x86_64, Google, 35]
+12-26 10:24:41.282  4285  5744 I MediaCodec: [c2.goldfish.h264.decoder] setting surface generation to 4387882
+12-26 10:24:41.364  4285  4285 I ExoPlayerImpl: Release c1a28ea [AndroidXMedia3/1.5.1] [emu64xa, sdk_gphone64_x86_64, Google, 35] [media3.common, media3.session, media3.exoplayer, media3.decoder, media3.datasource, media3.extractor]
+12-26 10:24:41.370  4285  5741 D MediaCodec: keep callback message for reclaim
+12-26 10:24:41.375  4285  5744 I MediaCodec: [c2.goldfish.h264.decoder] connecting to the same surface. Nothing to do.
+12-26 10:24:41.375  4285  5744 D CCodecBufferChannel: [c2.goldfish.h264.decoder#951] MediaCodec discarded an unknown buffer
+12-26 10:24:41.375  4285  5744 D CCodecBufferChannel: [c2.goldfish.h264.decoder#951] MediaCodec discarded an unknown buffer
+12-26 10:24:41.375  4285  5744 D CCodecBufferChannel: [c2.goldfish.h264.decoder#951] MediaCodec discarded an unknown buffer
+12-26 10:24:41.375  4285  5744 D CCodecBufferChannel: [c2.goldfish.h264.decoder#951] MediaCodec discarded an unknown buffer
+12-26 10:24:41.447  4285  5756 I DMCodecAdapterFactory: Creating an asynchronous MediaCodec adapter for track type video
+12-26 10:24:41.530  4285  5759 I MediaCodec: MediaCodec will operate in async mode
+12-26 10:24:41.530  4285  5759 I MediaCodec: [c2.goldfish.h264.decoder] setting surface generation to 4387883
+12-26 10:24:41.532  4285  5756 D MediaCodec: keep callback message for reclaim
+12-26 10:24:41.880  4285  4290 I com.sharad.dhun: Background concurrent mark compact GC freed 1604KB AllocSpace bytes, 410(26MB) LOS objects, 37% free, 39MB/63MB, paused 118us,39.191ms total 265.039ms
+12-26 10:24:41.958  4285  4285 I dhun    : clip: first picture
+12-26 10:24:42.115  4285  4285 E FrameTracker: force finish cuj, time out: J<IME_INSETS_HIDE_ANIMATION::1@1@com.sharad.dhun>
+12-26 10:24:43.481  4285  4285 I ExoPlayerImpl: Init 21716a1 [AndroidXMedia3/1.5.1] [emu64xa, sdk_gphone64_x86_64, Google, 35]
+12-26 10:24:43.484  4285  5759 I MediaCodec: [c2.goldfish.h264.decoder] setting surface generation to 4387884
+12-26 10:24:43.543  4285  4285 I ExoPlayerImpl: Release 8b6cf7b [AndroidXMedia3/1.5.1] [emu64xa, sdk_gphone64_x86_64, Google, 35] [media3.common, media3.session, media3.exoplayer, media3.decoder, media3.datasource, media3.extractor]
+12-26 10:24:43.551  4285  5756 D MediaCodec: keep callback message for reclaim
+12-26 10:24:43.555  4285  5759 I MediaCodec: [c2.goldfish.h264.decoder] connecting to the same surface. Nothing to do.
+12-26 10:24:43.555  4285  5759 D CCodecBufferChannel: [c2.goldfish.h264.decoder#671] MediaCodec discarded an unknown buffer
+12-26 10:24:43.555  4285  5759 D CCodecBufferChannel: [c2.goldfish.h264.decoder#671] MediaCodec discarded an unknown buffer
+12-26 10:24:43.555  4285  5759 D CCodecBufferChannel: [c2.goldfish.h264.decoder#671] MediaCodec discarded an unknown buffer
+12-26 10:24:43.555  4285  5759 D CCodecBufferChannel: [c2.goldfish.h264.decoder#671] MediaCodec discarded an unknown buffer
+12-26 10:24:43.660  4285  5771 I DMCodecAdapterFactory: Creating an asynchronous MediaCodec adapter for track type video
+12-26 10:24:43.685  4285  5774 I MediaCodec: MediaCodec will operate in async mode
+12-26 10:24:43.685  4285  5774 I MediaCodec: [c2.goldfish.h264.decoder] setting surface generation to 4387885
+12-26 10:24:43.687  4285  5771 D MediaCodec: keep callback message for reclaim
+12-26 10:24:44.146  4285  4285 I dhun    : clip: first picture
+12-26 10:24:44.457  4285  4285 E FrameTracker: force finish cuj, time out: J<IME_INSETS_SHOW_ANIMATION::0@1@com.sharad.dhun>
+12-26 10:24:44.537  4285  4290 I com.sharad.dhun: Background concurrent mark compact GC freed 1628KB AllocSpace bytes, 411(27MB) LOS objects, 37% free, 39MB/63MB, paused 216us,109.225ms total 442.040ms
+12-26 10:24:47.140  4285  4285 E FrameTracker: force finish cuj, time out: J<IME_INSETS_HIDE_ANIMATION::1@1@com.sharad.dhun>
+12-26 10:24:47.822   556  2199 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=com.sharad.dhun/.MainActivity (has extras)} with LAUNCH_SINGLE_TASK from uid 2000 (BAL_ALLOW_PERMISSION) result code=3
+12-26 10:24:47.836   901   941 D WindowManagerShell: onActivityRestartAttempt: ComponentInfo{com.sharad.dhun/com.sharad.dhun.MainActivity}
+12-26 10:24:49.302  4285  4285 E FrameTracker: force finish cuj, time out: J<IME_INSETS_SHOW_ANIMATION::0@1@com.sharad.dhun>
+12-26 10:24:49.531   556  1870 I ActivityTaskManager: moveTaskToBack: Task{4cccbd4 #8 type=standard A=10209:com.sharad.dhun}
+12-26 10:24:49.546   901   941 V WindowManagerShell: Transition requested (#46): android.os.BinderProxy@c90d89a TransitionRequestInfo { type = TO_BACK, triggerTask = TaskInfo{userId=0 taskId=8 displayId=0 isRunning=true baseIntent=Intent { flg=0x10000000 cmp=com.sharad.dhun/.MainActivity } baseActivity=ComponentInfo{com.sharad.dhun/com.sharad.dhun.MainActivity} topActivity=ComponentInfo{com.sharad.dhun/com.sharad.dhun.MainActivity} origActivity=null realActivity=ComponentInfo{com.sharad.dhun/com.sharad.dhun.MainActivity} numActivities=1 lastActiveTime=325520 supportsMultiWindow=true resizeMode=2 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{android.window.IWindowContainerToken$Stub$Proxy@cc755cb} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=null topActivityInfo=ActivityInfo{30591a8 com.sharad.dhun.MainActivity} launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=true isVisible=true isVisibleRequested=true isSleeping=false locusId=null displayAreaFeatureId=1 isTopActivityTransparent=false appCompatTaskInfo=AppCompatTaskInfo { topActivityInSizeCompat=false topActivityEligibleForLetterboxEducation= falseisLetterboxEducationEnabled= true isLetterboxDoubleTapEnabled= false topActivityEligibleForUserAspectRatioButton= false topActivityBoundsLetterboxed= false isFromLetterboxDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=1080 topActivityLetterboxHeight=2400 isUserFullscreenOverrideEnabled=false isSystemFullscreenOverrideEnabled=false cameraCompatTaskInfo=CameraCompatTaskInfo { cameraCompatControlState=hidden freeformCameraCompatMode=inactive}}}, pipTask = null, remoteTransition = null, displayChange = null, flags = 0, debugId = 46 }
+12-26 10:24:49.705  4285  4285 I ExoPlayerImpl: Init 18d782a [AndroidXMedia3/1.5.1] [emu64xa, sdk_gphone64_x86_64, Google, 35]
+12-26 10:24:49.766   556   578 V WindowManager: Sent Transition (#46) createdAt=12-26 10:24:49.539 via request=TransitionRequestInfo { type = TO_BACK, triggerTask = TaskInfo{userId=0 taskId=8 displayId=0 isRunning=true baseIntent=Intent { flg=0x10000000 cmp=com.sharad.dhun/.MainActivity } baseActivity=ComponentInfo{com.sharad.dhun/com.sharad.dhun.MainActivity} topActivity=ComponentInfo{com.sharad.dhun/com.sharad.dhun.MainActivity} origActivity=null realActivity=ComponentInfo{com.sharad.dhun/com.sharad.dhun.MainActivity} numActivities=1 lastActiveTime=325520 supportsMultiWindow=true resizeMode=2 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{RemoteToken{5bb94b3 Task{4cccbd4 #8 type=standard A=10209:com.sharad.dhun}}} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=null topActivityInfo=ActivityInfo{d9f0a70 com.sharad.dhun.MainActivity} launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=true isVisible=true isVisibleRequested=true isSleeping=false locusId=null displayAreaFeatureId=1 isTopActivityTransparent=false appCompatTaskInfo=AppCompatTaskInfo { topActivityInSizeCompat=false topActivityEligibleForLetterboxEducation= falseisLetterboxEducationEnabled= true isLetterboxDoubleTapEnabled= false topActivityEligibleForUserAspectRatioButton= false topActivityBoundsLetterboxed= false isFromLetterboxDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=1080 topActivityLetterboxHeight=2400 isUserFullscreenOverrideEnabled=false isSystemFullscreenOverrideEnabled=false cameraCompatTaskInfo=CameraCompatTaskInfo { cameraCompatControlState=hidden freeformCameraCompatMode=inactive}}}, pipTask = null, remoteTransition = null, displayChange = null, flags = 0, debugId = 46 }
+12-26 10:24:49.766   556   578 V WindowManager:         {WCT{RemoteToken{5bb94b3 Task{4cccbd4 #8 type=standard A=10209:com.sharad.dhun}}} m=TO_BACK f=NONE leash=Surface(name=Task=8)/@0x542d3ed sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) d=0 taskParent=-1},
+12-26 10:24:49.790  4285  4289 I com.sharad.dhun: Compiler allocated 7634KB to compile void com.sharad.dhun.FloatingKt.ShapedPlayer(androidx.media3.common.Player, com.sharad.dhun.Song, boolean, int, long, boolean, androidx.compose.ui.Modifier, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function0, androidx.compose.runtime.Composer, int)
+12-26 10:24:50.133  4285  4289 I com.sharad.dhun: Compiler allocated 7461KB to compile void com.sharad.dhun.FloatingKt.ShapedPlayer(androidx.media3.common.Player, com.sharad.dhun.Song, boolean, int, long, boolean, androidx.compose.ui.Modifier, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function0, androidx.compose.runtime.Composer, int)
+12-26 10:24:50.144   556   581 W ActivityTaskManager: Activity top resumed state loss timeout for ActivityRecord{493ad27 u0 com.sharad.dhun/.MainActivity t8}
+12-26 10:24:50.392   901   908 W ndroid.systemui: ApkAssets: Deleting an ApkAssets object '<empty> and /data/app/~~OVbNOgL9xDLLV0eX6SsqNA==/com.sharad.dhun-F_t9mY_tIErrAdEEYarF0g==/base.apk' with 1 weak references
+12-26 10:24:50.918  4285  5793 I DMCodecAdapterFactory: Creating an asynchronous MediaCodec adapter for track type video
+12-26 10:24:50.929  4285  5771 D MediaCodec: keep callback message for reclaim
+12-26 10:24:50.934  4285  5774 I MediaCodec: [c2.goldfish.h264.decoder] setting surface generation to 4387886
+12-26 10:24:50.940  4285  5802 I MediaCodec: MediaCodec will operate in async mode
+12-26 10:24:50.941  4285  5802 I MediaCodec: [c2.goldfish.h264.decoder] setting surface generation to 4387887
+12-26 10:24:50.950  4285  5793 D MediaCodec: keep callback message for reclaim
+12-26 10:24:50.955  4285  5774 D CCodecBufferChannel: [c2.goldfish.h264.decoder#664] MediaCodec discarded an unknown buffer
+12-26 10:24:50.955  4285  5774 D CCodecBufferChannel: [c2.goldfish.h264.decoder#664] MediaCodec discarded an unknown buffer
+12-26 10:24:50.955  4285  5774 D CCodecBufferChannel: [c2.goldfish.h264.decoder#664] MediaCodec discarded an unknown buffer
+12-26 10:24:50.955  4285  5774 D CCodecBufferChannel: [c2.goldfish.h264.decoder#664] MediaCodec discarded an unknown buffer
+12-26 10:24:51.325  4285  4290 I com.sharad.dhun: Background concurrent mark compact GC freed 2265KB AllocSpace bytes, 418(27MB) LOS objects, 37% free, 39MB/63MB, paused 198us,15.281ms total 228.541ms
+12-26 10:24:51.369  4285  4285 I dhun    : clip: first picture
+12-26 10:24:52.147  1055  1082 W droid.bluetooth: ApkAssets: Deleting an ApkAssets object '<empty> and /data/app/~~OVbNOgL9xDLLV0eX6SsqNA==/com.sharad.dhun-F_t9mY_tIErrAdEEYarF0g==/base.apk' with 1 weak references
+12-26 10:24:52.305  4285  4285 E FrameTracker: force finish cuj, time out: J<IME_INSETS_HIDE_ANIMATION::1@1@com.sharad.dhun>
+12-26 10:24:54.443  4285  4285 E FrameTracker: force finish cuj, time out: J<IME_INSETS_SHOW_ANIMATION::0@1@com.sharad.dhun>
