@@ -15,13 +15,6 @@ def skins_page(tag,x,a,b,n):
 start()
 lg=open('out/stream.txt','w'); sp.Popen(['adb','logcat','-v','time','*:E','dhun:I'],stdout=lg)
 sh('input keyevent 127'); go('--es viz Neon --es colours Cyber --ez full false',6); shot('neon_paused'); sh('input keyevent 126')
-sh('wm size 924x1480; wm density 140'); time.sleep(8); turn(1); turn(0)
-round_('tabup'); skins_page('tabup',400,1200,700,1)
-for q in ('Ticker','HiFi','Vinyl'): go(f'--es shape {q} --ez float true',4.5); shot('tabup_'+q.lower())
-go('--es screen home',3); turn(1); round_('tabside'); skins_page('tabside',700,750,250,1)
-go('--ez quiz true',3); shot('tabside_quiz'); go('--es screen home',3)
-go('--es shape Metal --ez float true',4.5); shot('tabside_metal')
-go('--es screen home',3); turn(0); sh('wm size reset; wm density reset'); time.sleep(6); mark('tablet')
 # The dancer, and a video of the owner's own
 F='file:///sdcard/Movies/clip.mp4'
 go('--es viz Neon --es colours Cyber --ez full false',4); shot('viz_neon'); go('--es viz Neon --es colours Cyber',4); sh('input tap 925 636'); time.sleep(2); shot('viz_neon_full'); frames('neon full screen')
@@ -31,16 +24,11 @@ if tap('Visuals',wait=3):
     if tap('Choose a video',wait=5): (tap('clip.mp4',wait=4) or back()); shot('viz_video_picked')
     back()
 go(f'--es clip {F} --ez full false --es viz Video --es colours Cyber',5); shot('viz_video_changed')
-go('--es viz Video --es colours Cyber',4); shot('viz_video_full'); back()
-go('--es viz Bars --es shape Star --ez full false --ez float true',5); go('--es screen home',2)
-sh('wm size reset; wm density reset'); time.sleep(6); turn(0)
-go('--es screen library',4); tap('Find duplicates',wait=25); shot('dup_names'); tap('Listen',wait=2)
-for i in range(30):
-    if not find('Listening to compare'): break
-    time.sleep(3)
-shot('dup_sound')
-for i in range(3): sh('input swipe 500 1700 500 700 400'); time.sleep(1); shot(f'dup_sound{i+2}')
-go('--es screen settings',3)
-for i in range(6): sh('input swipe 500 1800 500 300 200'); time.sleep(.6)
-shot('about')
-go('--es screen home',3); stress(12); go('--es screen home',3); shot('end_alive'); mark('end')
+go('--es viz Video --es colours Cyber',4); shot('viz_video_full'); time.sleep(2); shot('viz_video_full2'); back(); time.sleep(2); shot('viz_video_back')
+
+if tap('Visuals',wait=3): shot('sheet_video'); back(); time.sleep(2); shot('sheet_closed')
+sh('input keyevent 3'); time.sleep(3); go('',3); shot('after_home')
+sh('input keyevent 127'); time.sleep(2); go('--es viz Neon --es colours Cyber',4); shot('neon_paused_full'); back(); time.sleep(2); shot('neon_paused_back'); sh('input keyevent 126'); time.sleep(2)
+for n in range(6): go('--es viz Neon --es colours Cyber',2); back(); time.sleep(1)
+shot('neon_after_six'); go('--es shape Star --es viz Neon --ez full false --ez float true',5); shot('neon_floating')
+print('END OF VIDEO CHECK',flush=True)

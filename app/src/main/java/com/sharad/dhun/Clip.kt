@@ -33,12 +33,16 @@ fun NeonView(playing: Boolean, beat: () -> Float) = Box(Modifier.fillMaxSize()) 
     ClipView("android.resource://${LocalContext.current.packageName}/${R.raw.neon_rain}", playing, false, beat)
 }
 
+/** The videos on screen, newest last. Phones have few video decoders, so only the newest one plays, such as the full screen over the player. */
+private val onScreen = mutableStateListOf<Any>()
+
 /** Plays a video round and round, silently, at its own quality. [whole] shows all of it, otherwise it fills the space. [beat] is how strongly the music is hitting, from 0 to 1. */
 @Composable
 fun ClipView(uri: String, playing: Boolean, whole: Boolean, beat: () -> Float) {
     val ctx = LocalContext.current
     var shape by remember(uri) { mutableFloatStateOf(0f) }
     var broken by remember(uri) { mutableStateOf(false) }
+    var again by remember(uri) { mutableIntStateOf(0) }
     val player = remember(uri) {
         ExoPlayer.Builder(ctx).build().apply {
             // Without its sound track the video can't interrupt the music.
@@ -46,18 +50,29 @@ fun ClipView(uri: String, playing: Boolean, whole: Boolean, beat: () -> Float) {
             repeatMode = Player.REPEAT_MODE_ONE
             addListener(object : Player.Listener {
                 override fun onVideoSizeChanged(v: VideoSize) { if (v.height > 0) shape = v.width * v.pixelWidthHeightRatio / v.height }
-                override fun onPlayerError(error: PlaybackException) { android.util.Log.w("dhun", "clip: ${error.errorCodeName}", error); broken = true }
-                override fun onRenderedFirstFrame() { android.util.Log.i("dhun", "clip: first picture") }
+                override fun onPlayerError(error: PlaybackException) {
+                    android.util.Log.w("dhun", "clip: ${error.errorCodeName}", error)
+                    // Another app may need the decoder for a moment. That says nothing about the video, so it is tried again.
+                    val busy = error.errorCode == PlaybackException.ERROR_CODE_DECODING_RESOURCES_RECLAIMED || error.errorCode == PlaybackException.ERROR_CODE_DECODER_INIT_FAILED
+                    if (busy && again < 5) again++ else broken = true
+                }
+                override fun onRenderedFirstFrame() { android.util.Log.i("dhun", "clip: first picture"); again = 0 }
             })
             setMediaItem(MediaItem.fromUri(Uri.parse(uri)))
-            prepare()
         }
     }
     DisposableEffect(player) { onDispose { player.release() } }
-    // Rests while Dhun is out of sight, so two copies never play at once.
+    // Rests while Dhun is out of sight or a newer copy covers this one, and gives its decoder back.
     val seen by androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle.currentStateFlow.collectAsState()
     val awake = seen.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED)
-    LaunchedEffect(player, playing, awake) { player.playWhenReady = playing && awake }
+    val me = remember { Any() }
+    DisposableEffect(awake) { if (awake) onScreen.add(me); onDispose { onScreen.remove(me) } }
+    val mine = awake && onScreen.lastOrNull() === me
+    LaunchedEffect(player, mine, again) {
+        if (again > 0) kotlinx.coroutines.delay(700)
+        if (mine) player.prepare() else player.stop()
+    }
+    LaunchedEffect(player, playing, mine) { player.playWhenReady = playing && mine }
     // While the music rests, the first picture is asked for again once the view has its final size
     LaunchedEffect(player, shape) { if (shape > 0f && !player.playWhenReady) { kotlinx.coroutines.delay(200); if (!player.playWhenReady) player.seekTo(player.currentPosition) } }
     if (broken) return Note("Dhun can't open this video. It may have been moved or deleted. Choose another one in Visuals.")
