@@ -899,6 +899,7 @@ val at = androidx.compose.ui.unit.IntOffset((i * sw - sw * 0.5f).roundToInt(), (
                 val r = min(w, h) * (0.05f + 0.12f * levels.bass * v.gain)
                 drawCircle(Brush.radialGradient(listOf(colours[2], colours[1].copy(alpha = 0.5f), Color.Transparent), Offset(w / 2, h / 2), r * 1.8f), r * 1.8f, Offset(w / 2, h / 2))
             }
+            else -> {}
         }
     }
 }
