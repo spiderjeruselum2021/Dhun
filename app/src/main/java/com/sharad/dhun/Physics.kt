@@ -64,6 +64,7 @@ class Physics(private val rnd: Random = Random.Default) : Strokes() {
     private fun scene(style: VizStyle) {
         val x = made.getOrPut(style) { Effect(style.name.lowercase()) }; val t = m.t
         x.put("t", t % 7200f); x.put("kick", m.kick); x.put("bass", m.bass); x.put("loud", m.loud)
+        if (style.club) x.put("beats", (m.beats % 64).toFloat())
         when (style) {
             VizStyle.Poincare, VizStyle.Apollonius -> x.put("drift", 0.46f * sin(t * 0.21f), 0.46f * cos(t * 0.17f))
             VizStyle.Julia -> {

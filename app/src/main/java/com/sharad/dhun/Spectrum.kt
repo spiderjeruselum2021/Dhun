@@ -148,10 +148,10 @@ fun waveStart(s: FloatArray, room: Int): Int {
 }
 
 /** Which family a visual belongs to. */
-enum class Family(val label: String) { Classic("Classic"), Maths("Maths"), Physics("Physics") }
+enum class Family(val label: String) { Classic("Classic"), Club("Club"), Maths("Maths"), Physics("Physics") }
 
 /** [maths] is true for everything in Patterns.kt and Physics.kt. Those marked [chip] can only be drawn by the graphics chip, on Android 13 or later. */
-enum class VizStyle(val label: String, val maths: Boolean = false, val chip: Boolean = false, val physics: Boolean = false) { Bars("Bars"), Mirror("Mirror bars"), Wave("Wave"), Ring("Ring"), Swirl("Swirl"), Fire("Fire"),
+enum class VizStyle(val label: String, val maths: Boolean = false, val chip: Boolean = false, val physics: Boolean = false, val club: Boolean = false) { Bars("Bars"), Mirror("Mirror bars"), Wave("Wave"), Ring("Ring"), Swirl("Swirl"), Fire("Fire"),
     Blocks("Blocks"), Ridges("Mountains"), Stars("Stars"), Tunnel("Tunnel"), Fountain("Fountain"), Kaleido("Kaleidoscope"), Ripples("Ripples"), Plasma("Plasma"),
     Edges("Edge burst"), Pools("Colour pools"), City("Neon city"), Glitch("Glitch"), Chrome("Liquid chrome"), Rain("Data rain"), Aurora("Aurora"), Lasers("Lasers"),
     Falling("Falling"), Neon("Neon rain"), Video("Your video"),
@@ -162,9 +162,11 @@ enum class VizStyle(val label: String, val maths: Boolean = false, val chip: Boo
     Poincare("Poincaré tiles", true, true), Apollonius("Apollonius circles", true, true), Julia("Julia sets", true, true), Raphson("Newton roots", true, true), Hopf("Hopf rings", true), Dragon("Dragon curve", true),
     Ulam("Ulam primes", true), Tables("Times tables", true), Tesseract("Four dimensions", true),
     Einstein("Einstein black hole", true, true, true), Young("Young double slit", true, true, true), Schrodinger("Schrödinger atom", true, true, true), Chladni("Chladni sand", true, true, true), Fresnel("Fresnel soap film", true, true, true),
-    Maxwell("Maxwell fields", true, false, true), Doppler("Doppler waves", true, false, true), Pendulum("Double pendulum", true, false, true), Huygens("Huygens pendulums", true, false, true), Bodies("Three bodies", true, false, true), Tesla("Tesla globe", true, false, true);
+    Maxwell("Maxwell fields", true, false, true), Doppler("Doppler waves", true, false, true), Pendulum("Double pendulum", true, false, true), Huygens("Huygens pendulums", true, false, true), Bodies("Three bodies", true, false, true), Tesla("Tesla globe", true, false, true),
+    Mirrorball("Mirror ball", true, true, club = true), Dancefloor("Dance floor", true, true, club = true), Crowd("Club crowd", true, true, club = true),
+    Spotlights("Light show", true, true, club = true), Vinyl("Spinning record", true, true, club = true), Groove("Seventies groove", true, true, club = true);
 
-    val family get() = if (physics) Family.Physics else if (maths) Family.Maths else Family.Classic
+    val family get() = if (club) Family.Club else if (physics) Family.Physics else if (maths) Family.Maths else Family.Classic
 }
 
 /** False on devices that cannot run the little programs behind some visuals. Those visuals are then left out. */
@@ -215,6 +217,12 @@ val IDEAS = mapOf(
     VizStyle.Huygens to "Pendulums of slightly different lengths drift apart and meet again.",
     VizStyle.Bodies to "Three stars can share one figure-of-eight orbit, bending space as they go.",
     VizStyle.Tesla to "High voltage finds many ways through thin gas to the glass, and lights each one up.",
+    VizStyle.Mirrorball to "Hundreds of small mirrors send spots of light wandering round the room.",
+    VizStyle.Dancefloor to "The tiles change their pattern with the beat, and the wall shows the music.",
+    VizStyle.Crowd to "Hands in the air in front of the stage.",
+    VizStyle.Spotlights to "Lamps moving through the haze, with a new figure every few beats.",
+    VizStyle.Vinyl to "Inner grooves glow with the low notes, outer ones with the high notes.",
+    VizStyle.Groove to "Wide ribbons of colour in the taste of the seventies.",
 )
 
 enum class VizAuto(val label: String) { Off("Never"), Song("Every song"), Half("Every 30 seconds") }

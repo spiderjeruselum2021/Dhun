@@ -25,11 +25,14 @@ import androidx.media3.common.Player
 import androidx.media3.common.VideoSize
 import androidx.media3.exoplayer.ExoPlayer
 
-/** Plays the chosen video round and round, silently, at its own quality. [beat] is how strongly the music is hitting, from 0 to 1. */
+/** The dancer in the rain comes with Dhun. She dances forwards and then back, so the loop has no visible join. */
 @Composable
-fun ClipView(playing: Boolean, beat: () -> Float) {
+fun NeonView(playing: Boolean, beat: () -> Float) = ClipView("android.resource://${LocalContext.current.packageName}/${R.raw.neon_rain}", playing, false, beat)
+
+/** Plays a video round and round, silently, at its own quality. [whole] shows all of it, otherwise it fills the space. [beat] is how strongly the music is hitting, from 0 to 1. */
+@Composable
+fun ClipView(uri: String, playing: Boolean, whole: Boolean, beat: () -> Float) {
     val ctx = LocalContext.current
-    val uri = Shared.clip ?: return
     var shape by remember(uri) { mutableFloatStateOf(0f) }
     var broken by remember(uri) { mutableStateOf(false) }
     val player = remember(uri) {
@@ -55,11 +58,11 @@ fun ClipView(playing: Boolean, beat: () -> Float) {
     BoxWithConstraints(Modifier.fillMaxSize().clipToBounds(), contentAlignment = Alignment.Center) {
         val room = maxWidth / maxHeight
         // Until its size is known the video stays hidden, so it is never seen stretched.
-        val wide = if (shape <= 0f) maxWidth else if ((shape > room) == Shared.clipWhole) maxWidth else maxHeight * shape
+        val wide = if (shape <= 0f) maxWidth else if ((shape > room) == whole) maxWidth else maxHeight * shape
         val high = if (shape <= 0f) maxHeight else wide / shape
         // A new surface for each video, or the next one would have nowhere to appear
         key(player) { AndroidView({ TextureView(it).also { t -> t.isOpaque = false; player.setVideoTextureView(t) } }, Modifier.requiredSize(wide, high).graphicsLayer {
-            val s = if (Shared.clipRain) 1f + 0.025f * beat() else 1f
+            val s = 1f + 0.025f * beat()
             scaleX = s; scaleY = s; alpha = if (shape <= 0f) 0f else 1f
         }) }
     }

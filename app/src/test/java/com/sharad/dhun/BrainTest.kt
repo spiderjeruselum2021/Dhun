@@ -204,7 +204,7 @@ class BrainTest {
             override fun mesh(xy: FloatArray, n: Int, colours: IntArray) { ok(xy, n); assertEquals(0, n % 6) }
             override fun picture(px: IntArray, w: Int, h: Int) { drawn++; assertEquals(w * h, px.size) }
         }
-        assertEquals(29, VizStyle.entries.count { it.family == Family.Maths }); assertEquals(11, VizStyle.entries.count { it.physics }); assertEquals(VizStyle.entries.filter { it.maths }.toSet(), IDEAS.keys)
+        assertEquals(29, VizStyle.entries.count { it.family == Family.Maths }); assertEquals(11, VizStyle.entries.count { it.physics }); assertEquals(6, VizStyle.entries.count { it.family == Family.Club }); assertEquals(VizStyle.entries.filter { it.maths }.toSet(), IDEAS.keys)
         for (s in VizStyle.entries.filter { it.chip }) assertTrue(s.name, s.name.lowercase() in EFFECTS)
         for (s in VizStyle.entries.filter { it.maths && !it.chip }) for ((w, h) in listOf(1080f to 2400f, 2960f to 1848f, 300f to 300f, 640f to 90f, 60f to 400f)) {
             val p = Patterns(kotlin.random.Random(2)); val p2 = Physics(kotlin.random.Random(2)); val m = Mood(); val c = Check(w, h); m.dt = 0.03f
@@ -484,23 +484,5 @@ class BrainTest {
         val prints = songs.associate { it.path to IntArray(460) { r.nextInt(1 shl 24) } }
         val t = System.nanoTime(); findDuplicates(songs, emptyList(), prints = prints); val ms = (System.nanoTime() - t) / 1_000_000
         println("4000 songs in $ms ms"); assertTrue("$ms", ms < 15_000)
-    }
-
-    @Test fun dancerKeepsTogether() {
-        // Thighs and shins never stretch, and she never leaves the picture, at any moment of the routine
-        val pen = object : Pen {
-            var least = 9f; var most = -9f; var high = 9f; var low = -9f
-            fun see(p: FloatArray, n: Int) { for (i in 0 until n) { assertTrue(p[i * 2].isFinite() && p[i * 2 + 1].isFinite()); least = minOf(least, p[i * 2]); most = maxOf(most, p[i * 2]); high = minOf(high, p[i * 2 + 1]); low = maxOf(low, p[i * 2 + 1]) } }
-            override fun fill(p: FloatArray, n: Int, argb: Int) = see(p, n)
-            override fun line(p: FloatArray, n: Int, width: Float, argb: Int) = see(p, n)
-            override fun glow(x: Float, y: Float, rx: Float, ry: Float, argb: Int) {}
-            override fun fade(x: Float, y: Float, w: Float, h: Float, top: Int, bottom: Int) {}
-        }
-        val d = Dancer(); var t = 0f; val r = kotlin.random.Random(2)
-        for (i in 0 until 3000) { d.step(if (i % 400 == 0) 0.1f else 1 / 60f, i % 900 < 800, i % 31 == 0 || r.nextInt(50) == 0); t += 1 / 60f; d.draw(pen, 0f, 0f, 1000f, intArrayOf(-1, -1, -1), 0.5f) }
-        assertTrue(d.beats > 40)
-        for (i in 0..640) for ((k, l) in d.limbs(i / 40f).withIndex()) assertTrue("limb $k $l", l < 0.26f)
-        println("reach ${pen.least} ${pen.most} ${pen.high} ${pen.low}")
-        assertTrue(pen.least > -600f && pen.most < 600f && pen.high > -1350f && pen.low < 60f)
     }
 }
