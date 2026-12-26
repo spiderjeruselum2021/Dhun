@@ -12,5 +12,5 @@ adb shell appops set --uid $P MANAGE_EXTERNAL_STORAGE allow
 adb shell appops set $P SYSTEM_ALERT_WINDOW allow
 adb shell settings put global hide_error_dialogs 1
 timeout 1500 python3 ci/tour.py
-timeout 30 adb logcat -d -b crash > out/crash.txt; timeout 30 adb logcat -d | grep -E "AndroidRuntime|dhun|ExoPlayer|MediaSession|clip:|TextureView|MediaCodec" | grep -v onSessionPlayback | tail -300 > out/log.txt
+timeout 30 adb logcat -d -b crash > out/crash.txt; timeout 30 adb logcat -d | grep -E "AndroidRuntime|dhun|ExoPlayer|MediaSession|clip:|visual:|TextureView|MediaCodec" | grep -v onSessionPlayback | tail -300 > out/log.txt
 true

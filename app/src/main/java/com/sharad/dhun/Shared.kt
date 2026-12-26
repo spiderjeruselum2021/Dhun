@@ -14,6 +14,9 @@ import kotlin.math.roundToInt
 
 /** Settings used by both the app and the floating player, which can outlive the app's screen. */
 object Shared {
+    /** Only for the automatic tests, whose pretend phone has no graphics chip. */
+    var alwaysSharp = false
+
     private lateinit var prefs: SharedPreferences
     var viz by mutableStateOf(Viz()); private set
     var eq by mutableStateOf(Eq()); private set
@@ -80,6 +83,7 @@ object Shared {
 
     fun load(ctx: Context) {
         prefs = ctx.getSharedPreferences("settings", Context.MODE_PRIVATE)
+        chipVisuals = android.os.Build.VERSION.SDK_INT >= 33
         viz = Viz.load(prefs.getString("viz", null))
         eq = Eq.load(prefs.getString("eq", null))
         liveEq = eq

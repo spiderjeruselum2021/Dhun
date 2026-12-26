@@ -145,15 +145,75 @@ fun waveStart(s: FloatArray, room: Int): Int {
     return 0
 }
 
-/** [maths] marks the mathematical patterns, which live in Patterns.kt. */
-enum class VizStyle(val label: String, val maths: Boolean = false) { Bars("Bars"), Mirror("Mirror bars"), Wave("Wave"), Ring("Ring"), Swirl("Swirl"), Fire("Fire"),
+/** Which family a visual belongs to. */
+enum class Family { Classic, Maths, Physics }
+
+/** [maths] is true for everything in Patterns.kt and Physics.kt. Those marked [chip] can only be drawn by the graphics chip, on Android 13 or later. */
+enum class VizStyle(val label: String, val maths: Boolean = false, val chip: Boolean = false, val physics: Boolean = false) { Bars("Bars"), Mirror("Mirror bars"), Wave("Wave"), Ring("Ring"), Swirl("Swirl"), Fire("Fire"),
     Blocks("Blocks"), Ridges("Mountains"), Stars("Stars"), Tunnel("Tunnel"), Fountain("Fountain"), Kaleido("Kaleidoscope"), Ripples("Ripples"), Plasma("Plasma"),
     Edges("Edge burst"), Pools("Colour pools"), City("Neon city"), Glitch("Glitch"), Chrome("Liquid chrome"), Rain("Data rain"), Aurora("Aurora"), Lasers("Lasers"),
     Falling("Falling"), Neon("Neon rain"), Video("Your video"),
     Pythagoras("Pythagoras squares", true), Fibonacci("Fibonacci seeds", true), Euclid("Euclid circles", true), Newton("Newton light", true), Euler("Euler spring", true),
     Gauss("Gauss hills", true), Fourier("Fourier wheels", true), Riemann("Riemann zeros", true), Sierpinski("Sierpiński triangles", true), Cantor("Cantor rings", true),
     Pascal("Pascal numbers", true), Koch("Koch curves", true), Mandelbrot("Mandelbrot dive", true), Lorenz("Lorenz butterfly", true), Voronoi("Voronoi cells", true),
-    Hilbert("Hilbert maze", true), Penrose("Penrose tiles", true), Lissajous("Lissajous loops", true), Conway("Conway life", true), Turing("Turing skin", true) }
+    Hilbert("Hilbert maze", true), Penrose("Penrose tiles", true), Lissajous("Lissajous loops", true), Conway("Conway life", true), Turing("Turing skin", true),
+    Poincare("Poincaré tiles", true, true), Apollonius("Apollonius circles", true, true), Julia("Julia sets", true, true), Raphson("Newton roots", true, true), Hopf("Hopf rings", true), Dragon("Dragon curve", true),
+    Ulam("Ulam primes", true), Tables("Times tables", true), Tesseract("Four dimensions", true),
+    Einstein("Einstein black hole", true, true, true), Young("Young double slit", true, true, true), Schrodinger("Schrödinger atom", true, true, true), Chladni("Chladni sand", true, true, true), Fresnel("Fresnel soap film", true, true, true),
+    Maxwell("Maxwell fields", true, false, true), Doppler("Doppler waves", true, false, true), Pendulum("Double pendulum", true, false, true), Huygens("Huygens pendulums", true, false, true), Bodies("Three bodies", true, false, true), Tesla("Tesla sparks", true, false, true);
+
+    val family get() = if (physics) Family.Physics else if (maths) Family.Maths else Family.Classic
+}
+
+/** False on devices that cannot run the little programs behind some visuals. Those visuals are then left out. */
+var chipVisuals = true
+
+/** Every visual this device can show. "Your video" is separate, because it needs a video first. */
+fun visuals() = VizStyle.entries.filter { it != VizStyle.Video && (chipVisuals || !it.chip) }
+
+/** The idea behind each visual, in one line. */
+val IDEAS = mapOf(
+    VizStyle.Pythagoras to "The two small squares on a right-angled triangle always equal the big one.",
+    VizStyle.Fibonacci to "Seeds placed one golden angle apart, the way a sunflower packs them.",
+    VizStyle.Euclid to "A circle inside a triangle inside a circle, without end.",
+    VizStyle.Newton to "Glass bends each colour by its own amount, so white light opens into a rainbow.",
+    VizStyle.Euler to "A turning point drawn out in time becomes a spring of sines and cosines.",
+    VizStyle.Gauss to "The bell curve: where many small chances add up.",
+    VizStyle.Fourier to "Any closed curve can be drawn by circles turning on circles.",
+    VizStyle.Riemann to "Each time the curve crosses the centre is a zero of the zeta function, tied to the primes.",
+    VizStyle.Sierpinski to "A triangle made of three half-size copies of itself.",
+    VizStyle.Cantor to "Remove the middle third, then the middle of what is left, for ever.",
+    VizStyle.Pascal to "Each number is the sum of the two above it. Colours show what remains after dividing.",
+    VizStyle.Koch to "A curve of endless length around a limited space.",
+    VizStyle.Mandelbrot to "Square a number, add where you started, repeat. The dark part never escapes.",
+    VizStyle.Lorenz to "Weather in three equations: a path that never repeats and never leaves.",
+    VizStyle.Voronoi to "Every place belongs to its nearest point.",
+    VizStyle.Hilbert to "One line that visits every place in a square.",
+    VizStyle.Penrose to "Two tiles that cover the plane without ever repeating.",
+    VizStyle.Lissajous to "Two swings at once, in the simple ratios that make musical chords.",
+    VizStyle.Conway to "Cells live with two or three neighbours and are born with three.",
+    VizStyle.Turing to "Two substances that spread and react, the way a leopard may get its spots.",
+    VizStyle.Poincare to "Seven-sided tiles of equal size, possible only where space itself is curved.",
+    VizStyle.Apollonius to "Between any three touching circles there is always room for one more.",
+    VizStyle.Julia to "The Mandelbrot rule with the added number held still. Each number has its own shape.",
+    VizStyle.Raphson to "Newton's way of solving an equation. Colour shows which answer each point falls into.",
+    VizStyle.Hopf to "A ball in four dimensions is made of circles, and every two of them are linked.",
+    VizStyle.Dragon to "Fold a strip of paper in half again and again, then open every fold.",
+    VizStyle.Ulam to "Count in a spiral and light up the primes. They fall into lines, and nobody fully knows why.",
+    VizStyle.Tables to "Join each number on a circle to its multiple, and heart shapes appear.",
+    VizStyle.Tesseract to "The shadow of a four-dimensional cube as it turns.",
+    VizStyle.Einstein to "Gravity bends light, so you see the far side of the glowing disc above the black hole.",
+    VizStyle.Young to "Waves through two slits add up in some places and cancel in others.",
+    VizStyle.Schrodinger to "Where the electron in a hydrogen atom is likely to be found.",
+    VizStyle.Chladni to "Sand on a singing plate gathers along the lines that stay still.",
+    VizStyle.Fresnel to "Light reflected from the front and back of a soap film adds up into colours.",
+    VizStyle.Maxwell to "Field lines run from north to south around two turning magnets.",
+    VizStyle.Doppler to "A moving source squeezes the waves ahead of it and stretches those behind.",
+    VizStyle.Pendulum to "Seven double pendulums start almost alike, and soon each goes its own way: chaos.",
+    VizStyle.Huygens to "Pendulums of slightly different lengths drift apart and meet again.",
+    VizStyle.Bodies to "Three stars can share one figure-of-eight orbit, bending space as they go.",
+    VizStyle.Tesla to "Electricity looks for the easiest way through the air.",
+)
 
 enum class VizAuto(val label: String) { Off("Never"), Song("Every song"), Half("Every 30 seconds") }
 
@@ -198,7 +258,7 @@ data class Viz(
 fun rollViz(v: Viz, r: kotlin.random.Random): Viz {
     val low = r.nextFloat() * 360
     return v.copy(
-        style = VizStyle.entries.filter { it != v.style && it != VizStyle.Video }.random(r),
+        style = visuals().filter { it != v.style }.random(r),
         colours = VizColours.entries.random(r),
         hueLow = low, hueHigh = (low + 60 + r.nextFloat() * 240) % 360,
         bars = r.nextInt(12, 57), gain = 0.75f + r.nextFloat() * 0.75f, fall = 0.7f + r.nextFloat() * 2.5f, caps = r.nextFloat() < 0.65f,

@@ -29,6 +29,8 @@ interface Easel {
     fun mesh(xy: FloatArray, n: Int, colours: IntArray)
     /** A small picture stretched over everything. */
     fun picture(px: IntArray, w: Int, h: Int)
+    /** Fills everything with one of the sharp [EFFECTS]. False when this device cannot, and [picture] has to do. */
+    fun effect(x: Effect): Boolean = false
 }
 
 /** What the music is doing right now. */
@@ -52,50 +54,64 @@ class Mood {
     }
 }
 
-private const val TAU = (2 * PI).toFloat()
-private const val DARK = 0xFF080A1C.toInt()
-private fun fract(x: Float) = x - floor(x)
-private fun pong(x: Float) = 1 - abs(fract(x / 2) * 2 - 1)
+/** Sixteen loudness values from low notes to high ones, for an [Effect]. */
+fun Mood.toBars(x: Effect) { val b = x.numbers.getOrPut("bars") { FloatArray(16) }; for (i in 0 until 16) b[i] = level(i / 15f) }
 
-private fun blend(a: Int, b: Int, t: Float): Int {
+internal const val TAU = (2 * PI).toFloat()
+internal const val DARK = 0xFF080A1C.toInt()
+internal fun fract(x: Float) = x - floor(x)
+internal fun pong(x: Float) = 1 - abs(fract(x / 2) * 2 - 1)
+
+internal fun blend(a: Int, b: Int, t: Float): Int {
     val k = (t.coerceIn(0f, 1f) * 256).toInt(); var out = 0
     for (s in 0..24 step 8) { val x = a ushr s and 255; val y = b ushr s and 255; out = out or ((x + ((y - x) * k shr 8)) shl s) }
     return out
 }
-private fun fade(c: Int, a: Float) = (c and 0xFFFFFF) or ((a.coerceIn(0f, 1f) * 255).toInt() shl 24)
+internal fun fade(c: Int, a: Float) = (c and 0xFFFFFF) or ((a.coerceIn(0f, 1f) * 255).toInt() shl 24)
 
-class Patterns(private val rnd: Random = Random.Default) {
-    private val tones = IntArray(64)
-    private val given = IntArray(3)
-    private val xy = FloatArray(48000)
-    private val ink = IntArray(24000)
-    private var n = 0
-    private lateinit var e: Easel
-    private lateinit var m: Mood
-    private var w = 0f; private var h = 0f; private var cx = 0f; private var cy = 0f
-    private var s = 0f      // the shorter side
-    private var far = 0f    // from the middle to a corner
+/** The drawing tools that every pattern shares. */
+abstract class Strokes {
+    protected val tones = IntArray(64)
+    protected val given = IntArray(3)
+    protected val xy = FloatArray(96000)
+    protected val ink = IntArray(48000)
+    protected var n = 0
+    protected lateinit var e: Easel
+    protected lateinit var m: Mood
+    protected var w = 0f; protected var h = 0f; protected var cx = 0f; protected var cy = 0f
+    protected var s = 0f      // the shorter side
+    protected var far = 0f    // from the middle to a corner
 
-    private fun tone(q: Float) = tones[(q.coerceIn(0f, 1f) * 63).toInt()]
+    protected fun tone(q: Float) = tones[(q.coerceIn(0f, 1f) * 63).toInt()]
     /** A tone made darker, but never quite black. */
-    private fun shade(q: Float, light: Float) = if (light <= 1) blend(DARK, tone(q), light) else blend(tone(q), -1, light - 1)
+    protected fun shade(q: Float, light: Float) = if (light <= 1) blend(DARK, tone(q), light) else blend(tone(q), -1, light - 1)
 
-    private fun p(x: Float, y: Float) { if (n + 2 <= xy.size) { xy[n++] = x; xy[n++] = y } }
-    private fun tri(ax: Float, ay: Float, bx: Float, by: Float, x: Float, y: Float, a: Int, b: Int = a, c: Int = a) {
+    protected fun p(x: Float, y: Float) { if (n + 2 <= xy.size) { xy[n++] = x; xy[n++] = y } }
+    protected fun tri(ax: Float, ay: Float, bx: Float, by: Float, x: Float, y: Float, a: Int, b: Int = a, c: Int = a) {
         if (n + 6 > xy.size) return
         val i = n / 2; ink[i] = a; ink[i + 1] = b; ink[i + 2] = c
         p(ax, ay); p(bx, by); p(x, y)
     }
-    private fun paint() { if (n > 0) e.mesh(xy, n, ink); n = 0 }
-    private fun dots(wide: Float, c: Int) { if (n > 0 && wide > 0.3f) e.dots(xy, n, wide, c); n = 0 }
+    protected fun paint() { if (n > 0) e.mesh(xy, n, ink); n = 0 }
+    protected fun dots(wide: Float, c: Int) { if (n > 0 && wide > 0.3f) e.dots(xy, n, wide, c); n = 0 }
+
+    /** Soft round lights at the first [k] numbers in [xy], fading to nothing at their edge. */
+    protected fun flares(k: Int, wide: Float, c: Int) {
+        val none = c and 0xFFFFFF; val soft = fade(c, (c ushr 24) / 255f * 0.42f); val r = wide * 0.75f
+        for (i in 0 until k step 2) for (j in 0 until 24) {
+            val a = j * TAU / 24; val b = (j + 1) * TAU / 24; val x = xy[i]; val y = xy[i + 1]; val ca = cos(a) * r; val sa = sin(a) * r; val cb = cos(b) * r; val sb = sin(b) * r
+            q(x, y, x, y, x + cb * 0.42f, y + sb * 0.42f, x + ca * 0.42f, y + sa * 0.42f, c, soft); q(x + ca * 0.42f, y + sa * 0.42f, x + cb * 0.42f, y + sb * 0.42f, x + cb, y + sb, x + ca, y + sa, soft, none)
+        }
+        pour()
+    }
 
     // Lines are ribbons of triangles that fade out at their edges. Phones draw those many times faster than real lines, and the glow comes free.
-    private val out = FloatArray(48000)
-    private val outInk = IntArray(24000)
-    private var o = 0
-    private val nx = FloatArray(2100); private val ny = FloatArray(2100)
+    protected val out = FloatArray(48000)
+    protected val outInk = IntArray(24000)
+    protected var o = 0
+    protected val nx = FloatArray(2100); protected val ny = FloatArray(2100)
 
-    private fun q(ax: Float, ay: Float, bx: Float, by: Float, x: Float, y: Float, dx: Float, dy: Float, a: Int, b: Int) {
+    protected fun q(ax: Float, ay: Float, bx: Float, by: Float, x: Float, y: Float, dx: Float, dy: Float, a: Int, b: Int) {
         // a, b, c, d go round; the first two have colour a, the last two colour b
         if (o + 12 > out.size) pour()
         // Nothing is drawn for parts beyond the screen
@@ -103,10 +119,18 @@ class Patterns(private val rnd: Random = Random.Default) {
         val i = o / 2; outInk[i] = a; outInk[i + 1] = a; outInk[i + 2] = b; outInk[i + 3] = a; outInk[i + 4] = b; outInk[i + 5] = b
         out[o] = ax; out[o + 1] = ay; out[o + 2] = bx; out[o + 3] = by; out[o + 4] = x; out[o + 5] = y; out[o + 6] = ax; out[o + 7] = ay; out[o + 8] = x; out[o + 9] = y; out[o + 10] = dx; out[o + 11] = dy; o += 12
     }
-    private fun pour() { if (o > 0) e.mesh(out, o, outInk); o = 0 }
+    protected fun pour() { if (o > 0) e.mesh(out, o, outInk); o = 0 }
+
+    /** Softens the edge from one point to the next, on the side away from (x, y). Without it slanted edges look stepped. */
+    protected fun rim(ax: Float, ay: Float, bx: Float, by: Float, x: Float, y: Float, c: Int) {
+        val d = hypot(bx - ax, by - ay); if (d < 0.5f) return
+        var u = -(by - ay) / d * 1.3f; var v = (bx - ax) / d * 1.3f
+        if ((ax - x) * u + (ay - y) * v < 0) { u = -u; v = -v }
+        q(ax, ay, bx, by, bx + u, by + v, ax + u, ay + v, c, c and 0xFFFFFF)
+    }
 
     /** Separate lines, four floats each. */
-    private fun lines(wide: Float, c: Int) {
+    protected fun lines(wide: Float, c: Int) {
         val none = c and 0xFFFFFF; val half = wide * 0.8f + 0.4f
         for (i in 0 until n step 4) {
             val ax = xy[i]; val ay = xy[i + 1]; val bx = xy[i + 2]; val by = xy[i + 3]; val d = hypot(bx - ax, by - ay) + 1e-3f; val u = -(by - ay) / d * half; val v = (bx - ax) / d * half
@@ -116,7 +140,7 @@ class Patterns(private val rnd: Random = Random.Default) {
     }
 
     /** Which way is sideways at every point of the line held in [xy], longer at corners so the width stays even. */
-    private fun sideways(closed: Boolean): Int {
+    protected fun sideways(closed: Boolean): Int {
         val k = min(n / 2, nx.size - 1)
         for (i in 0 until k) {
             val a = if (i > 0) i - 1 else if (closed) k - 1 else i; val b = if (i < k - 1) i + 1 else if (closed) 0 else i
@@ -130,23 +154,23 @@ class Patterns(private val rnd: Random = Random.Default) {
         }
         return k
     }
-    private fun strip(k: Int, closed: Boolean, from: Float, to: Float, a: Int, b: Int) {
+    protected fun strip(k: Int, closed: Boolean, from: Float, to: Float, a: Int, b: Int) {
         for (i in 0 until if (closed) k else k - 1) {
             val j = if (i == k - 1) 0 else i + 1; val x = xy[i * 2]; val y = xy[i * 2 + 1]; val x1 = xy[j * 2]; val y1 = xy[j * 2 + 1]
             q(x + nx[i] * from, y + ny[i] * from, x1 + nx[j] * from, y1 + ny[j] * from, x1 + nx[j] * to, y1 + ny[j] * to, x + nx[i] * to, y + ny[i] * to, a, b)
         }
     }
-    private fun solid(k: Int, closed: Boolean, wide: Float, c: Int) {
+    protected fun solid(k: Int, closed: Boolean, wide: Float, c: Int) {
         val none = c and 0xFFFFFF; val inn = max(0f, wide / 2 - 0.7f); val edge = max(1.6f, wide / 2 + 0.7f)
         strip(k, closed, -edge, -inn, none, c); if (inn > 0.2f) strip(k, closed, -inn, inn, c, c); strip(k, closed, inn, edge, c, none)
     }
-    private fun line(wide: Float, c: Int, closed: Boolean = false, keep: Boolean = false) {
+    protected fun line(wide: Float, c: Int, closed: Boolean = false, keep: Boolean = false) {
         if (n >= 4) { solid(sideways(closed), closed, wide, c); pour() }
         if (!keep) n = 0
     }
-    private fun halo(wide: Float, c: Int) { val k = sideways(false); val none = c and 0xFFFFFF; strip(k, false, -wide, 0f, none, c); strip(k, false, 0f, wide, c, none); pour() }
+    protected fun halo(wide: Float, c: Int) { val k = sideways(false); val none = c and 0xFFFFFF; strip(k, false, -wide, 0f, none, c); strip(k, false, 0f, wide, c, none); pour() }
     /** A line of light: wide and faint underneath, thin and bright on top. */
-    private fun glowing(wide: Float, c: Int, strength: Float = 1f, closed: Boolean = false) {
+    protected fun glowing(wide: Float, c: Int, strength: Float = 1f, closed: Boolean = false) {
         if (n >= 4) {
             val k = sideways(closed); val r = wide * 3.2f; val none = c and 0xFFFFFF; val soft = fade(c, 0.13f * strength); val warm = fade(c, 0.45f * strength)
             strip(k, closed, -r, -r * 0.45f, none, soft); strip(k, closed, -r * 0.45f, 0f, soft, warm); strip(k, closed, 0f, r * 0.45f, warm, soft); strip(k, closed, r * 0.45f, r, soft, none)
@@ -155,14 +179,30 @@ class Patterns(private val rnd: Random = Random.Default) {
         n = 0
     }
 
-    fun draw(style: VizStyle, easel: Easel, mood: Mood, colours: IntArray) {
+    /** False when there is nothing to draw on. */
+    protected fun begin(easel: Easel, mood: Mood, colours: IntArray): Boolean {
         e = easel; m = mood; w = e.w; h = e.h
-        if (w < 8 || h < 8) return
+        if (w < 8 || h < 8) return false
         if (!given.contentEquals(colours)) {
             colours.copyInto(given)
             for (i in 0 until 64) { val q = i / 63f; tones[i] = if (q < 0.5f) blend(given[0], given[1], q * 2) else blend(given[1], given[2], q * 2 - 1) }
         }
         cx = w / 2; cy = h / 2; s = min(w, h); far = hypot(w, h) / 2; n = 0; e.add = false
+        return true
+    }
+
+    protected fun give(x: Effect): Boolean {
+        for (i in 0..2) x.colour("c$i", given[i])
+        m.toBars(x); return e.effect(x)
+    }
+}
+
+class Patterns(private val rnd: Random = Random.Default) : Strokes() {
+    /** A bright closed line through the points a [Trail] gives. */
+    fun crown(trail: Trail, easel: Easel, wide: Float, colour: Int) { e = easel; w = e.w; h = e.h; n = max(0, trail.head(easel, xy) - 2); if (n > 4) glowing(wide, colour, 1f, true) }
+
+    fun draw(style: VizStyle, easel: Easel, mood: Mood, colours: IntArray) {
+        if (!begin(easel, mood, colours)) return
         when (style) {
             VizStyle.Pythagoras -> pythagoras(); VizStyle.Fibonacci -> fibonacci(); VizStyle.Euclid -> euclid(); VizStyle.Newton -> newton()
             VizStyle.Euler -> euler(); VizStyle.Gauss -> gauss(); VizStyle.Fourier -> fourier(); VizStyle.Riemann -> riemann()
@@ -302,6 +342,8 @@ class Patterns(private val rnd: Random = Random.Default) {
                 val x2 = x1 + cos(spread[b + 1]) * len; val y2 = y1 + sin(spread[b + 1]) * len; val x3 = x0 + cos(spread[b]) * len; val y3 = y0 + sin(spread[b]) * len
                 val c0 = fade(c, 0.60f + 0.4f * l); val c1 = fade(c, 0.02f)
                 tri(x0, y0, x1, y1, x2, y2, c0, c0, c1); tri(x0, y0, x2, y2, x3, y3, c0, c1, c1)
+                if (b == 0) { val v = spread[0] - 1.5708f; tri(x0, y0, x3, y3, x0 + cos(v) * 1.5f, y0 + sin(v) * 1.5f, c0, c1, c and 0xFFFFFF) }
+                if (b == bands - 1) { val v = spread[bands] + 1.5708f; tri(x1, y1, x2, y2, x1 + cos(v) * 1.5f, y1 + sin(v) * 1.5f, c0, c1, c and 0xFFFFFF) }
                 // Its path inside the glass
                 p2(gx, gy, (x0 + x1) / 2, (y0 + y1) / 2, r * 0.02f, fade(c, 0.35f))
             }
@@ -324,7 +366,9 @@ class Patterns(private val rnd: Random = Random.Default) {
     /** A thin line inside a mesh. */
     private fun p2(ax: Float, ay: Float, bx: Float, by: Float, wide: Float, c: Int) {
         val d = hypot(bx - ax, by - ay) + 1e-3f; val nx = -(by - ay) / d * wide / 2; val ny = (bx - ax) / d * wide / 2
-        tri(ax + nx, ay + ny, bx + nx, by + ny, bx - nx, by - ny, c); tri(ax + nx, ay + ny, bx - nx, by - ny, ax - nx, ay - ny, c)
+        val none = c and 0xFFFFFF; val u = nx * 1.7f; val v = ny * 1.7f
+        tri(ax + u, ay + v, bx + u, by + v, bx, by, none, none, c); tri(ax + u, ay + v, bx, by, ax, ay, none, c, c)
+        tri(ax, ay, bx, by, bx - u, by - v, c, c, none); tri(ax, ay, bx - u, by - v, ax - u, ay - v, c, none, none)
     }
     private val prism = intArrayOf(0xFFFF2B3A.toInt(), 0xFFFF8A1E.toInt(), 0xFFFFE53B.toInt(), 0xFF38E07A.toInt(), 0xFF2CB9FF.toInt(), 0xFF4A5BFF.toInt(), 0xFFB04BFF.toInt())
     private fun rainbow(q: Float): Int { val x = q.coerceIn(0f, 1f) * 6; val i = min(5, x.toInt()); return blend(prism[i], prism[i + 1], x - i) }
@@ -508,6 +552,8 @@ class Patterns(private val rnd: Random = Random.Default) {
         fun c(px: Float, py: Float): Int { val d = hypot(px - cx, py - cy) / far; val l = m.level(d * 0.85f); return shade(pong(d * 2.2f - m.t * 0.25f + odd * 0.5f), 0.22f + 0.75f * l + 0.5f * m.kick * exp(-(d - (1 - m.kick)).let { it * it } * 30)) }
         val a = c(ax, ay); val b = c(bx, by); val k = c(x, y)
         tri(ax, ay, bx, by, x, y, a, b, k); val g = fade(DARK, hole); tri(ux, uy, vx, vy, tx, ty, g)
+        val mx = (ax + bx + x) / 3; val my = (ay + by + y) / 3; rim(ax, ay, bx, by, mx, my, a); rim(bx, by, x, y, mx, my, b); rim(x, y, ax, ay, mx, my, k)
+        if (hole > 0.02f) { rim(ux, uy, vx, vy, mx, my, g); rim(vx, vy, tx, ty, mx, my, g); rim(tx, ty, ux, uy, mx, my, g) }
     }
 
     private fun sierpinski() {
@@ -516,7 +562,7 @@ class Patterns(private val rnd: Random = Random.Default) {
         var side = size; while (side * 0.866f < far * 1.01f) side *= 2
         val turn = m.t * 0.07f
         for (k in 0 until 6) { val a = turn + k * TAU / 6; val b = a + TAU / 6; gasket(cx, cy, cx + cos(a) * side, cy + sin(a) * side, cx + cos(b) * side, cy + sin(b) * side, side, size * 1.01f, k % 2) }
-        paint()
+        paint(); pour()
     }
 
     // ---- Cantor: take away the middle third, then the middle of what is left, and again
@@ -534,6 +580,9 @@ class Patterns(private val rnd: Random = Random.Default) {
                     val u = a + (b - a) * i / parts; val v = a + (b - a) * (i + 1) / parts; val r0 = max(0f, r - thick / 2); val r1 = r + thick / 2
                     val cu = cos(u); val su = sin(u); val cv = cos(v); val sv = sin(v)
                     tri(cx + cu * r0, cy + su * r0, cx + cu * r1, cy + su * r1, cx + cv * r1, cy + sv * r1, c0, c1, c1); tri(cx + cu * r0, cy + su * r0, cx + cv * r1, cy + sv * r1, cx + cv * r0, cy + sv * r0, c0, c1, c0)
+                    val mx = cx + cos((u + v) / 2) * r; val my = cy + sin((u + v) / 2) * r
+                    rim(cx + cu * r1, cy + su * r1, cx + cv * r1, cy + sv * r1, mx, my, c1); rim(cx + cu * r0, cy + su * r0, cx + cv * r0, cy + sv * r0, mx, my, c0)
+                    if (i == 0) rim(cx + cu * r0, cy + su * r0, cx + cu * r1, cy + su * r1, mx, my, c0); if (i == parts - 1) rim(cx + cv * r0, cy + sv * r0, cx + cv * r1, cy + sv * r1, mx, my, c0)
                 }
             }
             fun cut(a: Float, b: Float, left: Int) {
@@ -543,7 +592,7 @@ class Patterns(private val rnd: Random = Random.Default) {
             }
             for (j in 0 until 3) cut(turn + j * TAU / 3, turn + (j + 0.94f) * TAU / 3, d)
         }
-        paint()
+        paint(); pour()
     }
 
     // ---- Pascal: each number is the sum of the two above it. Colour shows the remainder after dividing.
@@ -622,7 +671,20 @@ class Patterns(private val rnd: Random = Random.Default) {
     private var shown = FloatArray(0); private var making = FloatArray(0)
     private var camX = 0f; private var camY = 0f; private var camZ = 1f; private var camTurn = 0f; private var top = 44
 
+    private val fxMandel = Effect("mandelbrot"); private val fxTuring = Effect("turing"); private var blunt = false
+    private fun aim() {
+        val dive = 0.5f - 0.5f * cos(m.t * 0.09f); camZ = exp(ln(1.35f) + dive * (ln(0.0035f) - ln(1.35f)))
+        val follow = ((camZ - 0.0035f) / 1.35f).coerceIn(0f, 1f).pow(0.7f)
+        camX = -0.743644f + (-0.62f + 0.743644f) * follow; camY = 0.131826f * (1 - follow); camTurn = m.t * 0.05f * dive; top = (44 + 100 * dive).toInt()
+    }
+
     private fun mandelbrot() {
+        if (!blunt) {
+            aim(); val x = fxMandel
+            x.put("cam", camX, camY); x.put("zoom", camZ); x.put("turn", cos(camTurn), sin(camTurn)); x.put("top", top.toFloat()); x.put("go", m.t * 0.35f); x.put("kick", m.kick)
+            if (give(x)) return
+            blunt = true
+        }
         var pw = 160; var ph = (160 * h / w).toInt()
         if (w > h) { ph = 150; pw = (150 * w / h).toInt() }
         while (pw * ph > 50000) { pw = pw * 9 / 10; ph = ph * 9 / 10 }
@@ -631,9 +693,7 @@ class Patterns(private val rnd: Random = Random.Default) {
         // The work is shared between four frames
         do {
             if (part == 0) {
-                val dive = 0.5f - 0.5f * cos(m.t * 0.09f); camZ = exp(ln(1.35f) + dive * (ln(0.0035f) - ln(1.35f)))
-                val follow = ((camZ - 0.0035f) / 1.35f).coerceIn(0f, 1f).pow(0.7f)
-                camX = -0.743644f + (-0.62f + 0.743644f) * follow; camY = 0.131826f * (1 - follow); camTurn = m.t * 0.05f * dive; top = (44 + 70 * dive).toInt()
+                aim(); top = min(top, 114)
             }
             escape(pw, ph, ph * part / 4, ph * (part + 1) / 4)
             part = (part + 1) % 4
@@ -734,10 +794,10 @@ class Patterns(private val rnd: Random = Random.Default) {
             for (v in 0 until k step 2) {
                 val u = (v + 2) % k; val x0 = gx + (a[v] - gx) * tuck; val y0 = gy + (a[v + 1] - gy) * tuck; val x1 = gx + (a[u] - gx) * tuck; val y1 = gy + (a[u + 1] - gy) * tuck
                 // Each face catches a little different light, like a cut stone
-                val face = blend(rim, -1, 0.10f * (0.5f + 0.5f * sin(kotlin.math.atan2(y1 - y0, x1 - x0) + 0.8f))); tri(x, y, x0, y0, x1, y1, inn, face, face)
+                val face = blend(rim, -1, 0.10f * (0.5f + 0.5f * sin(kotlin.math.atan2(y1 - y0, x1 - x0) + 0.8f))); tri(x, y, x0, y0, x1, y1, inn, face, face); rim(x0, y0, x1, y1, gx, gy, face)
             }
         }
-        paint()
+        paint(); pour()
     }
 
     // ---- Hilbert: one line that visits every place
@@ -807,8 +867,9 @@ class Patterns(private val rnd: Random = Random.Default) {
             fun ix(v: Float) = mx + (v - mx) * k
             fun iy(v: Float) = my + (v - my) * k
             tri(mx, my, ix(ax), iy(ay), ix(bx), iy(by), inn, rim, rim); tri(mx, my, ix(ax), iy(ay), ix(x), iy(y), inn, rim, rim)
+            rim(ix(ax), iy(ay), ix(bx), iy(by), mx, my, rim); rim(ix(ax), iy(ay), ix(x), iy(y), mx, my, rim)
         }
-        paint()
+        paint(); pour()
     }
 
     // ---- Lissajous: two swings at once, in simple ratios, the way musical notes agree
@@ -913,6 +974,8 @@ class Patterns(private val rnd: Random = Random.Default) {
         if (m.beats != turingBeat) { turingBeat = m.beats; if (m.beats % 2 == 0) { val x = rnd.nextInt(tw); val y = rnd.nextInt(th); spot(x, y, 9, 1f, 0f); spot(x, y, 2, 0.4f, 0.32f) } }
         val drift = 0.5f + 0.5f * sin(m.t * 0.11f)
         repeat((3 + 5 * m.loud).toInt()) { react(0.034f + 0.012f * drift, 0.0595f + 0.002f * drift) }
+        fxTuring.grid(va, tw, th, 0.6f); fxTuring.put("go", m.t * 0.2f)
+        if (give(fxTuring)) return
         for (y in 0 until th) for (x in 0 until tw) {
             val i = y * tw + x; val v = va[i]; val a = va[if (x > 0) i - 1 else i] - va[if (x < tw - 1) i + 1 else i]; val b = va[if (y > 0) i - tw else i] - va[if (y < th - 1) i + tw else i]
             val lit = (a + b) * 2.6f; val high = ((v - 0.10f) / 0.18f).coerceIn(0f, 1f); val d = hypot(x - tw / 2f, y - th / 2f) / hypot(tw / 2f, th / 2f); val l = m.level(d * 0.9f)
@@ -920,4 +983,43 @@ class Patterns(private val rnd: Random = Random.Default) {
         }
         e.picture(skin, tw, th)
     }
+}
+
+/** The sound wave as a ring that keeps growing, turning and fading, like smoke. Kept as shapes rather than as a picture, so it stays sharp. */
+class Trail {
+    private val points = 120; private val most = 72; private val size = (points + 1) * 2
+    private val rings = Array(most) { FloatArray(size) }; private val ink = IntArray(most); private val light = FloatArray(most)
+    private var first = 0; private var count = 0; private var since = 1f
+    private val xy = FloatArray(12 * points); private val colours = IntArray(6 * points)
+
+    /** Points are measured from the middle, in shares of the shorter side. */
+    fun step(dt: Float, zoom: Float, turn: Float, dx: Float, dy: Float, fade: Float, colour: Int, radius: Float, wave: (Int) -> Float, spin: Float) {
+        val c = cos(turn) * zoom; val s = sin(turn) * zoom
+        for (k in 0 until count) { val r = rings[(first + k) % most]; light[(first + k) % most] *= fade; for (i in 0 until size step 2) { val x = r[i] - dx; val y = r[i + 1] - dy; r[i] = dx + x * c - y * s; r[i + 1] = dy + x * s + y * c } }
+        while (count > 0 && light[first] < 0.02f) { first = (first + 1) % most; count-- }
+        since += dt
+        if (since > 1 / 36f || count == 0) { since = 0f; if (count == most) { first = (first + 1) % most; count-- }; count++ }
+        // The newest ring follows the sound until the next one takes over
+        val at = (first + count - 1) % most; val r = rings[at]; ink[at] = colour; light[at] = 1f
+        for (i in 0..points) { val a = TAU * i / points + spin; val q = radius * (1 + wave(i)); r[i * 2] = cos(a) * q; r[i * 2 + 1] = sin(a) * q }
+    }
+
+    fun draw(e: Easel) {
+        val u = min(e.w, e.h); val cx = e.w / 2; val cy = e.h / 2
+        for (k in 0 until count - 1) {
+            val ka = (first + k) % most; val kb = (first + k + 1) % most; val a = rings[ka]; val b = rings[kb]
+            // Every other ring a little darker, so the smoke keeps its fine lines
+            val ca = fade(blend(DARK, ink[ka], if (ka % 2 == 0) 1f else 0.72f), light[ka]); val cb = fade(blend(DARK, ink[kb], if (kb % 2 == 0) 1f else 0.72f), light[kb]); var n = 0
+            for (i in 0 until points) {
+                val x0 = cx + a[i * 2] * u; val y0 = cy + a[i * 2 + 1] * u; val x1 = cx + a[i * 2 + 2] * u; val y1 = cy + a[i * 2 + 3] * u; val x2 = cx + b[i * 2 + 2] * u; val y2 = cy + b[i * 2 + 3] * u; val x3 = cx + b[i * 2] * u; val y3 = cy + b[i * 2 + 1] * u
+                if ((x0 < 0 && x1 < 0 && x2 < 0 && x3 < 0) || (y0 < 0 && y1 < 0 && y2 < 0 && y3 < 0) || (x0 > e.w && x1 > e.w && x2 > e.w && x3 > e.w) || (y0 > e.h && y1 > e.h && y2 > e.h && y3 > e.h)) continue
+                val j = n / 2; colours[j] = ca; colours[j + 1] = ca; colours[j + 2] = cb; colours[j + 3] = ca; colours[j + 4] = cb; colours[j + 5] = cb
+                xy[n] = x0; xy[n + 1] = y0; xy[n + 2] = x1; xy[n + 3] = y1; xy[n + 4] = x2; xy[n + 5] = y2; xy[n + 6] = x0; xy[n + 7] = y0; xy[n + 8] = x2; xy[n + 9] = y2; xy[n + 10] = x3; xy[n + 11] = y3; n += 12
+            }
+            if (n > 0) e.mesh(xy, n, colours)
+        }
+    }
+
+    /** The newest ring, for drawing the bright line on top. */
+    fun head(e: Easel, out: FloatArray): Int { if (count == 0) return 0; val u = min(e.w, e.h); val r = rings[(first + count - 1) % most]; for (i in 0 until size step 2) { out[i] = e.w / 2 + r[i] * u; out[i + 1] = e.h / 2 + r[i + 1] * u }; return size }
 }

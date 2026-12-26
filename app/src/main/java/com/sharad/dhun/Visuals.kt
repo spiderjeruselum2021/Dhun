@@ -1,9 +1,7 @@
 package com.sharad.dhun
 
 import android.graphics.Bitmap
-import android.graphics.Matrix
 import android.graphics.Paint
-import android.graphics.PorterDuff
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -99,6 +97,8 @@ private fun mix(p: List<Color>, t: Float): Color = if (t < 0.5f) lerp(p[0], p[1]
 /** The same "random" number every time for the same input, so patterns hold still. */
 private fun dot(i: Int, j: Int = 0): Float { val x = sin(i * 127.1f + j * 311.7f) * 43758.547f; return x - kotlin.math.floor(x) }
 
+private val SHARP = setOf(VizStyle.Plasma, VizStyle.Pools, VizStyle.Chrome, VizStyle.Fire, VizStyle.Mandelbrot, VizStyle.Turing)
+    .plus(VizStyle.entries.filter { it.chip })
 private val NIGHT = Color(0xFF080A1C)
 
 /** Holds everything that changes from frame to frame. */
@@ -108,13 +108,10 @@ private class Engine {
     val samples = FloatArray(4096)
     var levels = Levels(28)
     var time = 0f
-    private var front: Bitmap? = null
-    private var back: Bitmap? = null
     private var fire = FloatArray(0)
     private var firePx = IntArray(0)
     private var fireBmp: Bitmap? = null
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
-    private val matrix = Matrix()
     private var calm = 0f
     var kick = 0f
     private var sinceBeat = 1f
@@ -143,11 +140,22 @@ private class Engine {
     private val onto = android.graphics.RectF()
     private var tint = IntArray(3)
     private val patterns by lazy { Patterns() }
+    private val physics by lazy { Physics() }
     private val easel by lazy { CanvasEasel() }
     private val mood = Mood()
 
+    private var pace = 0.02f
+    private var slowFor = 0f
+    private var paced: VizStyle? = null
+
     fun step(dt: Float, playing: Boolean, v: Viz, colours: List<Color>, shape: Float) {
         time += dt
+        // Smooth movement matters more than sharpness, so a device that cannot do both works out fewer points
+        if (v.style != paced) { paced = v.style; pace = 0.02f; slowFor = 0f; easel.share = 1f }
+        if (easel.sharp && !Shared.alwaysSharp && v.style in SHARP && easel.share > 0.3f) {
+            pace += (dt - pace) * 0.1f; slowFor = if (pace > 0.030f) slowFor + dt else 0f
+            if (slowFor > 1.2f) { slowFor = 0f; pace = 0.02f; easel.share *= 0.72f; android.util.Log.i("dhun", "visual: ${v.style} at ${(easel.share * 100).toInt()}%") }
+        }
         if (levels.size != v.bars) levels = Levels(v.bars)
         val ring = SoundTap.ring
         if (playing) {
@@ -158,7 +166,7 @@ private class Engine {
             levels.target.fill(0f)
         }
         levels.step(dt, v.fall)
-        if (v.style == VizStyle.Swirl) swirl(dt, v, colours, shape)
+        if (v.style == VizStyle.Swirl) swirl(dt, v, colours)
         if (v.style == VizStyle.Fire) burn(colours)
 
         // A beat is the bass rising clearly above its recent average.
@@ -215,73 +223,62 @@ private class Engine {
         }
     }
 
-    /** Each frame is the last one, turned, enlarged and faded, with the new sound wave drawn on top. */
-    private fun swirl(dt: Float, v: Viz, colours: List<Color>, shape: Float) {
-        val w = 300
-        val h = (w * shape).roundToInt().coerceIn(120, 720)
-        if (front?.width != w || front?.height != h) {
-            front = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
-            back = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
-        }
-        val src = front!!
-        val dst = back!!
-        val g = android.graphics.Canvas(dst)
-        g.drawColor(android.graphics.Color.TRANSPARENT, PorterDuff.Mode.CLEAR)
+    private val trail by lazy { Trail() }
+
+    /** The sound wave as a ring that grows, turns and fades like smoke. */
+    private fun swirl(dt: Float, v: Viz, colours: List<Color>) {
         val k = dt * 60
-        val zoom = 1f + (0.012f + 0.03f * levels.bass) * k
-        matrix.setRotate((sin(time * 0.23f) * 1.6f) * k, w / 2f, h / 2f)
-        matrix.postScale(zoom, zoom, w / 2f + sin(time * 0.6f) * w * 0.12f, h / 2f + cos(time * 0.47f) * h * 0.1f)
-        paint.alpha = (255 * (1 - 0.035f * k * (0.5f + v.fall / 3))).toInt().coerceIn(150, 253)
-        g.drawBitmap(src, matrix, paint)
-        paint.alpha = 255
-        paint.style = Paint.Style.STROKE
-        paint.strokeCap = Paint.Cap.ROUND
-        paint.strokeWidth = 2.2f + 3 * levels.bass
-        paint.color = mix(colours, 0.5f + 0.5f * sin(time * 0.7f)).toArgb()
-        val r = min(w, h) * (0.17f + 0.13f * levels.bass)
-        val path = android.graphics.Path()
-        val pts = 180
-        for (i in 0..pts) {
-            val a = 2 * PI.toFloat() * i / pts + time * 0.4f
-            // The two ends of the wave are blended so that the ring closes.
-            val t = i / pts.toFloat()
-            val s = samples[1600 + i * 8] * (1 - t) + samples[1600 + (i - pts) * 8] * t
-            val rr = r * (1 + 1.3f * v.gain * s)
-            val x = w / 2f + rr * cos(a)
-            val y = h / 2f + rr * sin(a)
-            if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
-        }
-        g.drawPath(path, paint)
-        paint.style = Paint.Style.FILL
-        front = dst
-        back = src
+        trail.step(dt, 1f + (0.012f + 0.03f * levels.bass) * k, sin(time * 0.23f) * 1.6f * k * PI.toFloat() / 180, sin(time * 0.6f) * 0.12f, cos(time * 0.47f) * 0.1f,
+            Math.pow((1 - 0.035 * (0.5 + v.fall / 3)), k.toDouble()).toFloat(), mix(colours, 0.5f + 0.5f * sin(time * 0.7f)).toArgb(), 0.17f + 0.13f * levels.bass, { i ->
+                // The two ends of the wave are blended so that the ring closes.
+                val t = i / 120f; 1.3f * v.gain * (samples[1600 + i * 12] * (1 - t) + samples[1600 + (i - 120) * 12] * t)
+            }, time * 0.4f)
     }
 
     private fun burn(colours: List<Color>) {
-        val w = 72
-        val h = 90
+        val w = 144
+        val h = 180
         if (fire.size != w * h) { fire = FloatArray(w * h); firePx = IntArray(w * h); fireBmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888) }
         val n = levels.size
-        for (x in 0 until w) fire[(h - 1) * w + x] = fire[(h - 1) * w + x] * 0.8f + 0.2f * (levels.bar[x * n / w] * 1.25f * (0.6f + 0.4f * Random.nextFloat())).coerceAtMost(1f)
-        for (y in 0 until h - 1) for (x in 0 until w) {
-            val from = (y + 1) * w + (x + Random.nextInt(-1, 2)).coerceIn(0, w - 1)
-            val also = min(h - 1, y + 2) * w + x
-            fire[y * w + x] = max(0f, (fire[from] * 0.6f + fire[also] * 0.4f) - Random.nextFloat() * 0.032f)
+        repeat(2) {
+            for (x in 0 until w) fire[(h - 1) * w + x] = fire[(h - 1) * w + x] * 0.8f + 0.2f * (levels.bar[x * n / w] * 1.25f * (0.6f + 0.4f * Random.nextFloat())).coerceAtMost(1f)
+            for (y in 0 until h - 1) for (x in 0 until w) {
+                val from = (y + 1) * w + (x + Random.nextInt(-1, 2)).coerceIn(0, w - 1)
+                val also = min(h - 1, y + 2) * w + x
+                fire[y * w + x] = max(0f, (fire[from] * 0.6f + fire[also] * 0.4f) - Random.nextFloat() * 0.016f)
+            }
         }
+        if (sharp("fire") { it.grid(fire, w, h, 1f) }) return
         val table = IntArray(65) { i -> val t = i / 64f; mix(colours, t).copy(alpha = min(1f, t * 3.2f)).toArgb() }
         for (i in fire.indices) firePx[i] = table[(fire[i] * 64).toInt().coerceIn(0, 64)]
         fireBmp!!.setPixels(firePx, 0, w, 0, 0, w, h)
     }
 
+    // Plasma, pools, chrome and fire are drawn by the graphics chip where the device can do it. The numbers are set here, the drawing follows in paintOn.
+    private val effects = HashMap<String, Effect>()
+    private var ready: Effect? = null
+    private inline fun sharp(name: String, fill: (Effect) -> Unit): Boolean {
+        if (!easel.sharp) { ready = null; return false }
+        val x = effects.getOrPut(name) { Effect(name) }; fill(x); ready = x
+        return true
+    }
+    private fun DrawScope.effect(colours: List<Color>): Boolean {
+        val x = ready ?: return false
+        easel.on = drawContext.canvas.nativeCanvas; easel.w = size.width; easel.h = size.height
+        for (i in 0..2) x.colour("c$i", colours[i].toArgb())
+        return easel.effect(x)
+    }
+
     /** Slow waves of colour whose pattern bends with the bass and sharpens with the loudness. */
     private fun flow(v: Viz, colours: List<Color>) {
+        val p = travel * 2.2f
+        val bend = 1f + 0.8f * levels.bass
+        val lift = 0.45f + 0.75f * min(1f, levels.loud * 1.8f * v.gain)
+        if (sharp("plasma") { it.put("p", p); it.put("bend", bend); it.put("lift", lift) }) return
         val w = 56
         val h = 72
         if (plasma == null) { plasma = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888); plasmaPx = IntArray(w * h) }
         val table = IntArray(64) { i -> val t = i / 63f; lerp(Color(0xFF080A1C), mix(colours, t), min(1f, 0.15f + t * 1.7f)).toArgb() }
-        val p = travel * 2.2f
-        val bend = 1f + 0.8f * levels.bass
-        val lift = 0.45f + 0.75f * min(1f, levels.loud * 1.8f * v.gain)
         for (y in 0 until h) for (x in 0 until w) {
             val a = x / w.toFloat() * 6f
             val b = y / h.toFloat() * 7.5f
@@ -315,6 +312,10 @@ private class Engine {
         wander(w, h, v)
         val tones = blobs.indices.map { i -> mix(colours, i / (blobs.size - 1f)).let { if (i % 3 == 1) lerp(it, NIGHT, 0.45f) else it } }
         val reach = w * h * 0.03f
+        if (sharp("pools") { x ->
+                x.put("time", time); x.put("bass", levels.bass); val spots = x.numbers.getOrPut("blob") { FloatArray(21) }; val inks = x.numbers.getOrPut("ink") { FloatArray(21) }
+                for (i in 0 until 7) { blobs[i].copyInto(spots, i * 3); inks[i * 3] = tones[i].red; inks[i * 3 + 1] = tones[i].green; inks[i * 3 + 2] = tones[i].blue }
+            }) return
         for (y in 0 until h) for (x in 0 until w) {
             var sum = 0f; var r = 0f; var g = 0f; var b = 0f; var first = 0f; var second = 0f
             for (i in blobs.indices) {
@@ -346,6 +347,7 @@ private class Engine {
         val high = levels.bar[levels.size * 3 / 4]
         val q = time * 0.22f * (0.6f + v.fall / 3) + travel * 0.35f
         val z = 3.2f / w
+        if (sharp("chrome") { it.put("q", q % 1000f); it.put("mid", mid); it.put("high", high); it.put("steep", 0.46f + 0.40f * min(1f, bass)) }) return
         for (y in 0 until h) for (x in 0 until w) {
             val a = x * z
             val b = y * z
@@ -563,7 +565,7 @@ private class Engine {
         if (v.style.maths) {
             for (i in 0..2) tint[i] = colours[i].toArgb()
             easel.on = drawContext.canvas.nativeCanvas; easel.w = w; easel.h = h
-            patterns.draw(v.style, easel, mood, tint)
+            if (v.style.ordinal >= VizStyle.Poincare.ordinal) physics.draw(v.style, easel, mood, tint) else patterns.draw(v.style, easel, mood, tint)
         } else when (v.style) {
             VizStyle.Bars -> {
                 val gap = w * 0.22f / n
@@ -620,10 +622,13 @@ private class Engine {
                     if (v.caps) drawCircle(colours[2], r * 0.014f, c + d * (r * 1.12f + max(len, room * levels.cap[k])))
                 }
             }
-            VizStyle.Swirl -> front?.let { drawImage(it.asImageBitmap(), dstSize = IntSize(w.toInt(), h.toInt()), filterQuality = FilterQuality.Low) }
-            VizStyle.Fire -> fireBmp?.let { drawImage(it.asImageBitmap(), dstSize = IntSize(w.toInt(), h.toInt()), filterQuality = FilterQuality.Low) }
-            VizStyle.Plasma -> plasma?.let { drawImage(it.asImageBitmap(), dstSize = IntSize(w.toInt(), h.toInt()), filterQuality = FilterQuality.Low) }
-            VizStyle.Pools, VizStyle.Chrome -> soft?.let { drawImage(it.asImageBitmap(), dstSize = IntSize(w.toInt(), h.toInt()), filterQuality = FilterQuality.Medium) }
+            VizStyle.Swirl -> {
+                easel.on = drawContext.canvas.nativeCanvas; easel.w = w; easel.h = h; trail.draw(easel)
+                patterns.crown(trail, easel, min(w, h) * (0.004f + 0.006f * levels.bass), mix(colours, 0.5f + 0.5f * sin(time * 0.7f)).toArgb())
+            }
+            VizStyle.Fire -> if (!effect(colours)) fireBmp?.let { drawImage(it.asImageBitmap(), dstSize = IntSize(w.toInt(), h.toInt()), filterQuality = FilterQuality.Low) }
+            VizStyle.Plasma -> if (!effect(colours)) plasma?.let { drawImage(it.asImageBitmap(), dstSize = IntSize(w.toInt(), h.toInt()), filterQuality = FilterQuality.Low) }
+            VizStyle.Pools, VizStyle.Chrome -> if (!effect(colours)) soft?.let { drawImage(it.asImageBitmap(), dstSize = IntSize(w.toInt(), h.toInt()), filterQuality = FilterQuality.Medium) }
             VizStyle.Falling -> soft?.let { drawImage(it.asImageBitmap(), dstSize = IntSize(w.toInt(), h.toInt()), filterQuality = FilterQuality.None) }
             VizStyle.Neon -> neon(v, colours)
             VizStyle.Video -> if (Shared.clipRain || Shared.clip == null) shower(v, colours)
@@ -943,7 +948,7 @@ fun Visual(song: Song?, cover: Color?, viz: Viz, isPlaying: Boolean, modifier: M
 
 /** "Your video" is passed over until a video has been chosen. */
 fun nextStyle(v: Viz, by: Int): Viz {
-    val all = VizStyle.entries.filter { it != VizStyle.Video || Shared.clip != null }
+    val all = VizStyle.entries.filter { if (it == VizStyle.Video) Shared.clip != null else chipVisuals || !it.chip }
     return v.copy(style = all[(all.indexOf(v.style).coerceAtLeast(0) + by).mod(all.size)])
 }
 
@@ -988,6 +993,43 @@ private class CanvasEasel : Easel {
 
     override fun dots(xy: FloatArray, n: Int, wide: Float, colour: Int) { paint.strokeWidth = wide; paint.color = colour; on.drawPoints(xy, 0, n, paint) }
     override fun mesh(xy: FloatArray, n: Int, colours: IntArray) = on.drawVertices(android.graphics.Canvas.VertexMode.TRIANGLES, n, xy, 0, null, 0, colours, 0, null, 0, 0, plain)
+    /** How much of the screen's own sharpness the little programs use, from a third to all of it. */
+    var share = 1f
+    private val node by lazy { android.graphics.RenderNode("visual") }
+    /** These little programs need Android 13. */
+    var sharp = android.os.Build.VERSION.SDK_INT >= 33
+    private val programs = HashMap<String, Any>()
+    private val grids = arrayOfNulls<Bitmap>(3)
+    private var turn = 0
+    override fun effect(x: Effect): Boolean {
+        if (!sharp || android.os.Build.VERSION.SDK_INT < 33) return false
+        try {
+            val s = programs.getOrPut(x.name) { android.graphics.RuntimeShader(EFFECTS.getValue(x.name)) } as android.graphics.RuntimeShader
+            val less = share < 0.99f && on.isHardwareAccelerated; val sw = if (less) kotlin.math.ceil(w * share) else w; val sh = if (less) kotlin.math.ceil(h * share) else h
+            s.setFloatUniform("size", sw, sh)
+            for ((k, v) in x.numbers) s.setFloatUniform(k, v)
+            x.grid?.let { g ->
+                // Three pictures take turns, so none is changed while it is still being shown
+                turn = (turn + 1) % 3
+                val b = grids[turn]?.takeIf { it.width == x.gridW && it.height == x.gridH } ?: Bitmap.createBitmap(x.gridW, x.gridH, Bitmap.Config.ARGB_8888).also { grids[turn] = it }
+                b.setPixels(g, 0, x.gridW, 0, 0, x.gridW, x.gridH)
+                s.setInputBuffer("field", android.graphics.BitmapShader(b, android.graphics.Shader.TileMode.CLAMP, android.graphics.Shader.TileMode.CLAMP))
+                s.setFloatUniform("grid", x.gridW.toFloat(), x.gridH.toFloat())
+            }
+            plain.shader = s
+            if (less) {
+                // Drawn small on a layer of its own, then stretched
+                node.setPosition(0, 0, sw.toInt(), sh.toInt()); node.setUseCompositingLayer(true, null)
+                val c = node.beginRecording(); c.drawRect(0f, 0f, sw, sh, plain); node.endRecording()
+                on.save(); on.scale(w / sw, h / sh); on.drawRenderNode(node); on.restore()
+            } else on.drawRect(0f, 0f, w, h, plain)
+            plain.shader = null
+            return true
+        } catch (e: RuntimeException) {
+            android.util.Log.w("dhun", "visual: ${x.name} ${e.message}"); plain.shader = null; sharp = false
+            return false
+        }
+    }
     override fun picture(px: IntArray, w: Int, h: Int) {
         val b = small?.takeIf { it.width == w && it.height == h } ?: Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888).also { small = it }
         b.setPixels(px, 0, w, 0, 0, w, h); all.set(0f, 0f, this.w, this.h); on.drawBitmap(b, null, all, plain)
@@ -1031,6 +1073,7 @@ fun FullVisual(vm: Vm, song: Song, cover: Color?, close: () -> Unit) {
             Column(Modifier.align(Alignment.BottomStart).padding(28.dp)) {
                 Text(song.title, style = MaterialTheme.typography.headlineSmall, color = Color.White, maxLines = 2)
                 Text(if (locked) "${vm.viz.style.label} is locked. Tap the lock to change it or close." else "${vm.viz.style.label}. Swipe sideways to change.", style = MaterialTheme.typography.bodyMedium, color = Color(0xCCFFFFFF))
+                IDEAS[vm.viz.style]?.let { Text(it, Modifier.padding(top = 6.dp).widthIn(max = 420.dp), style = MaterialTheme.typography.bodyMedium, color = Color(0xCCFFFFFF)) }
             }
         }
     }
@@ -1077,16 +1120,16 @@ fun VisualSheet(vm: Vm, song: Song, cover: Color?, full: () -> Unit, close: () -
                 TextButton({ close(); full() }) { Text("Full screen") }
             }
             Visual(song, cover, vm.viz, vm.playing, Modifier.padding(vertical = 8.dp).fillMaxWidth().height(if (isShort()) 84.dp else 190.dp).clip(soft(14.dp)).swipeStyles(vm))
+            IDEAS[v.style]?.let { Text(it, Modifier.padding(bottom = 6.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
             if (!vm.playing) Text("Play a song to see it move.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         LazyColumn(Modifier.fillMaxWidth().weight(1f), contentPadding = PaddingValues(bottom = 28.dp)) {
             item {
-                FlowRow(Modifier.padding(horizontal = 24.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    VizStyle.entries.filter { !it.maths }.forEach { s -> FilterChip(v.style == s, { vm.changeViz(v.copy(style = s, on = true)) }, { Text(s.label) }) }
-                }
-                Text("Mathematical patterns", Modifier.padding(start = 24.dp, top = 8.dp, bottom = 4.dp), style = MaterialTheme.typography.titleSmall)
-                FlowRow(Modifier.padding(horizontal = 24.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    VizStyle.entries.filter { it.maths }.forEach { s -> FilterChip(v.style == s, { vm.changeViz(v.copy(style = s, on = true)) }, { Text(s.label) }) }
+                for (f in Family.entries) {
+                    if (f != Family.Classic) Text(if (f == Family.Maths) "Mathematical patterns" else "Laws of physics", Modifier.padding(start = 24.dp, top = 8.dp, bottom = 4.dp), style = MaterialTheme.typography.titleSmall)
+                    FlowRow(Modifier.padding(horizontal = 24.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        VizStyle.entries.filter { it.family == f && (chipVisuals || !it.chip) }.forEach { s -> FilterChip(v.style == s, { vm.changeViz(v.copy(style = s, on = true)) }, { Text(s.label) }) }
+                    }
                 }
                 Row(Modifier.fillMaxWidth().clickable { vm.changeViz(v.copy(on = !v.on)) }.padding(horizontal = 24.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text("Show in the player instead of the cover", Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)

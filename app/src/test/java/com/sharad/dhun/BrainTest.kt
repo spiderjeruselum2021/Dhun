@@ -172,7 +172,7 @@ class BrainTest {
 
     @Test fun rollingAlwaysChangesStyleAndKeepsDelay() {
         val r = kotlin.random.Random(1); var v = Viz(on = true, delay = 0.3f, auto = VizAuto.Song); val seen = HashSet<VizStyle>()
-        repeat(1500) { val x = rollViz(v, r); assertTrue(x.style != v.style); assertEquals(0.3f, x.delay); assertTrue(x.on && x.auto == VizAuto.Song && x.bars in 8..64); assertEquals(x, Viz.load(x.save())); seen += x.style; v = x }
+        repeat(2500) { val x = rollViz(v, r); assertTrue(x.style != v.style); assertEquals(0.3f, x.delay); assertTrue(x.on && x.auto == VizAuto.Song && x.bars in 8..64); assertEquals(x, Viz.load(x.save())); seen += x.style; v = x }
         assertEquals(VizStyle.entries.toSet() - VizStyle.Video, seen)
         // settings saved by the previous version still load
         assertEquals(Viz(true, VizStyle.Ring), Viz.load("true|Ring|Classic|200.0|330.0|28|1.0|1.6|true|0.0"))
@@ -187,10 +187,11 @@ class BrainTest {
             override fun mesh(xy: FloatArray, n: Int, colours: IntArray) { ok(xy, n); assertEquals(0, n % 6) }
             override fun picture(px: IntArray, w: Int, h: Int) { drawn++; assertEquals(w * h, px.size) }
         }
-        assertEquals(20, VizStyle.entries.count { it.maths })
-        for (s in VizStyle.entries.filter { it.maths }) for ((w, h) in listOf(1080f to 2400f, 2960f to 1848f, 300f to 300f, 640f to 90f, 60f to 400f)) {
-            val p = Patterns(kotlin.random.Random(2)); val m = Mood(); val c = Check(w, h); m.dt = 0.03f
-            for (i in 0 until 60) { val l = if (i % 3 == 0) 0f else 1f; m.bars.fill(l); m.loud = l; m.bass = l; m.kick = l; m.beats = i / 2; m.t += if (i % 20 == 0) 60f else 0.05f; val was = c.drawn; p.draw(s, c, m, intArrayOf(-1, -256, -65536)); assertTrue("$s $w x $h", c.drawn > was) }
+        assertEquals(29, VizStyle.entries.count { it.family == Family.Maths }); assertEquals(11, VizStyle.entries.count { it.physics }); assertEquals(VizStyle.entries.filter { it.maths }.toSet(), IDEAS.keys)
+        for (s in VizStyle.entries.filter { it.chip }) assertTrue(s.name, s.name.lowercase() in EFFECTS)
+        for (s in VizStyle.entries.filter { it.maths && !it.chip }) for ((w, h) in listOf(1080f to 2400f, 2960f to 1848f, 300f to 300f, 640f to 90f, 60f to 400f)) {
+            val p = Patterns(kotlin.random.Random(2)); val p2 = Physics(kotlin.random.Random(2)); val m = Mood(); val c = Check(w, h); m.dt = 0.03f
+            for (i in 0 until 60) { val l = if (i % 3 == 0) 0f else 1f; m.bars.fill(l); m.loud = l; m.bass = l; m.kick = l; m.beats = i / 2; m.t += if (i % 20 == 0) 60f else 0.05f; val was = c.drawn; val inks = intArrayOf(-1, -256, -65536); if (s.ordinal < VizStyle.Poincare.ordinal) p.draw(s, c, m, inks) else p2.draw(s, c, m, inks); assertTrue("$s $w x $h", c.drawn > was) }
         }
         // The first zero of the zeta function sits at 14.1347
         val z = Patterns(); val i = Math.round(14.1347f / z.zetaStep); assertTrue(kotlin.math.hypot(z.zeta[i * 2], z.zeta[i * 2 + 1]) < 0.03f)
