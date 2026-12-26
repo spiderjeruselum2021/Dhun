@@ -1057,11 +1057,11 @@ private class CanvasEasel : Easel {
 }
 
 /** Sideways swipe changes the style. */
-fun Modifier.swipeStyles(vm: Vm): Modifier = pointerInput("swipe") {
+fun Modifier.swipeStyles(vm: Vm, changed: () -> Unit = {}): Modifier = pointerInput("swipe") {
     var total = 0f
     detectHorizontalDragGestures(onDragStart = { total = 0f }, onDragEnd = {
         // Checked here rather than by removing the gesture, so that touches always keep working.
-        if (Shared.vizLocked) Unit else if (total < -90) vm.changeViz(nextStyle(vm.viz, 1)) else if (total > 90) vm.changeViz(nextStyle(vm.viz, -1))
+        if (!Shared.vizLocked && kotlin.math.abs(total) > 90) { vm.changeViz(nextStyle(vm.viz, if (total < 0) 1 else -1)); changed() }
     }) { _, d -> total += d }
 }
 
@@ -1081,7 +1081,7 @@ fun FullVisual(vm: Vm, song: Song, cover: Color?, close: () -> Unit) {
     val locked = Shared.vizLocked
     var shown by remember { mutableIntStateOf(1) } // goes up on every touch, 0 means hidden
     LaunchedEffect(shown, locked, vm.viz.style, song.path) { if (shown > 0) { kotlinx.coroutines.delay(5000); shown = 0 } }
-    Box(Modifier.fillMaxSize().background(Color(0xFF080A1C)).swipeStyles(vm).pointerInput("tap") { detectTapGestures { shown = if (shown > 0) 0 else 1 } }
+    Box(Modifier.fillMaxSize().background(Color(0xFF080A1C)).swipeStyles(vm) { shown++ }.pointerInput("tap") { detectTapGestures { shown = if (shown > 0) 0 else 1 } }
         .semantics { onClick("Show or hide the controls") { shown = if (shown > 0) 0 else 1; true } }) {
         Visual(song, cover, vm.viz, vm.playing, Modifier.fillMaxSize())
         AnimatedVisibility(shown > 0, Modifier.fillMaxSize(), fadeIn(), fadeOut()) { Box(Modifier.fillMaxSize()) {
@@ -1135,6 +1135,8 @@ private fun Knob(label: String, value: Float, range: ClosedFloatingPointRange<Fl
 @Composable
 fun VisualSheet(vm: Vm, song: Song, cover: Color?, full: () -> Unit, close: () -> Unit) {
     val v = vm.viz
+    // One family at a time, starting with that of the visual now showing
+    var shelf by remember(v.style.family) { mutableStateOf(v.style.family) }
     ModalBottomSheet(close, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = MaterialTheme.colorScheme.surfaceContainerLow) {
         Column(Modifier.padding(horizontal = 24.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -1148,8 +1150,6 @@ fun VisualSheet(vm: Vm, song: Song, cover: Color?, full: () -> Unit, close: () -
         }
         LazyColumn(Modifier.fillMaxWidth().weight(1f), contentPadding = PaddingValues(bottom = 28.dp)) {
             item {
-                // One family at a time, starting with that of the visual now showing
-                var shelf by remember(v.style.family) { mutableStateOf(v.style.family) }
                 SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 4.dp)) {
                     Family.entries.forEachIndexed { i, f -> SegmentedButton(shelf == f, { shelf = f }, SegmentedButtonDefaults.itemShape(i, Family.entries.size), icon = {}) { Text(f.label, maxLines = 1) } }
                 }
