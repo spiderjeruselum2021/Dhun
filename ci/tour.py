@@ -1,5 +1,17 @@
 exec(open('ci/tools.py').read())
 t0=time.time(); mark=lambda n:print('AT',n,int(time.time()-t0),'s',flush=True)
+pic=lambda n,x,w=2:(sh(f'am start -n com.sharad.dhun/.SkinPictures {x}'),time.sleep(w),shot(n))
+def round_(tag):
+    go('--es screen home',3); shot(tag+'_home')
+    go('--es screen library',3); shot(tag+'_library')
+    if tap('Categories',wait=2): shot(tag+'_categories')
+    go('--es screen stats',3); shot(tag+'_stats')
+    go('--es screen settings',3); shot(tag+'_settings')
+    go('--es screen look',3); shot(tag+'_look')
+    go('--es viz Pools --es colours Neon --ez full false',4); shot(tag+'_player'); back()
+def skins_page(tag,x,a,b,n):
+    go('--es screen settings',3)
+    for i in range(n): sh(f'input swipe {x} {a} {x} {b} 400'); time.sleep(1.5); shot(f'{tag}_skins{i+1}')
 start()
 lg=open('out/stream.txt','w'); sp.Popen(['adb','logcat','-v','time','*:E','dhun:I'],stdout=lg)
 sh('input keyevent 127'); go('--es viz Neon --es colours Cyber --ez full false',6); shot('neon_paused'); sh('input keyevent 126')
@@ -34,4 +46,4 @@ for i in range(3): sh('input swipe 500 1700 500 700 400'); time.sleep(1); shot(f
 go('--es screen settings',3)
 for i in range(6): sh('input swipe 500 1800 500 300 200'); time.sleep(.6)
 shot('about')
-go('--es screen home',3); stress(25); go('--es screen home',3); shot('end_alive'); mark('end')
+go('--es screen home',3); stress(12); go('--es screen home',3); shot('end_alive'); mark('end')
