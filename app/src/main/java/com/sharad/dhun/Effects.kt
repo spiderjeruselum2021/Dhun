@@ -378,7 +378,7 @@ float soft(float x) { float i = floor(x); float f = x - i; f = f * f * (3.0 - 2.
 float wrap(float a) { return a - 6.2831853 * floor(a / 6.2831853 + 0.5); }
 float3 hue(float x) { return 0.55 + 0.45 * cos(6.2831853 * (x + float3(0.0, 0.33, 0.67))); }
 half4 main(float2 xy) {
-    float s = min(size.x, size.y); float2 p = (xy - size / 2.0) / s; float r = length(p) + 1e-5; float a = atan(p.y, p.x); float px = 1.0 / s; float3 c = NIGHT * (1.0 - 0.35 * r);
+    float s = min(size.x, size.y); float2 p = (xy - size / 2.0 + 0.013) / s; float r = length(p) + 1e-5; float a = atan(p.y, p.x); float px = 1.0 / s; float3 c = NIGHT * (1.0 - 0.35 * r);
     float out1 = smoothstep(orb - 0.004, orb + 0.010, r); float3 g = float3(0.0);
     if (r > orb - 0.01) {
         // Outside: every beat runs outwards along nine turning arms, each arm its own colour
@@ -425,7 +425,7 @@ half4 main(float2 xy) {
     // ---- The club
     "mirrorball" to BASE + CLUB + """
 half4 main(float2 xy) {
-    float s = min(size.x, size.y); float2 p = (xy - size / 2.0) / s; float tall = size.y / s; float2 o = float2(0.0, -0.10 * tall); float R = 0.235 + 0.006 * kick; float2 v = p - o; float r = length(v); float spin = t * 0.32; float px = 1.0 / s;
+    float s = min(size.x, size.y); float2 p = (xy - size / 2.0 + 0.013) / s; float tall = size.y / s; float2 o = float2(0.0, -0.10 * tall); float R = 0.235 + 0.006 * kick; float2 v = p - o; float r = length(v); float spin = t * 0.32; float px = 1.0 / s;
     // The room: every little mirror throws its own spot of light on the walls, and they all wander together
     float3 c = NIGHT * (1.15 - 0.4 * length(p)) + lamp(t * 0.02) * 0.05 * loud;
     for (int k = 0; k < 2; k++) {
@@ -449,7 +449,7 @@ half4 main(float2 xy) {
 """,
     "dancefloor" to BASE + CLUB + """
 half4 main(float2 xy) {
-    float s = min(size.x, size.y); float2 p = (xy - size / 2.0) / s; float tall = size.y / s; float wide = size.x / s; float sky = -0.13 * tall; float y = p.y - sky; float3 c = float3(0.0); float px = 1.0 / s;
+    float s = min(size.x, size.y); float2 p = (xy - size / 2.0 + 0.013) / s; float tall = size.y / s; float wide = size.x / s; float sky = -0.13 * tall; float y = p.y - sky; float3 c = float3(0.0); float px = 1.0 / s;
     // The wall behind: a screen of light that shows the music, and its mirror image in the floor
     float up = abs(y); float shown = y < 0.0 ? 1.0 : 0.38; float w = (p.x / wide + 0.5) * 24.0; float col = floor(w); float l = level(abs(col - 11.5) / 11.5 * 0.95); float roof = 0.37 * tall; float cells = 20.0; float h = up / roof * cells; float seg = floor(h); float lit = step(seg + 0.5, l * cells * 0.92 + 1.0); float2 f = abs(float2(fract(w), fract(h)) - 0.5);
     float led = smoothstep(0.44, 0.36, f.x) * smoothstep(0.40, 0.30, f.y); float3 ink = lamp(seg / cells * 0.8 + beats * 0.125 + abs(col - 11.5) * 0.012); c += ink * led * (0.05 + lit * (0.42 + 0.65 * l)) * step(up, roof) * shown;
@@ -471,7 +471,7 @@ half4 main(float2 xy) {
     "crowd" to BASE + CLUB + """
 float limb(float2 p, float2 a, float2 b, float r0, float r1) { float2 v = b - a; float k = clamp(dot(p - a, v) / dot(v, v), 0.0, 1.0); return length(p - a - v * k) - mix(r0, r1, k); }
 half4 main(float2 xy) {
-    float s = min(size.x, size.y); float2 p = (xy - size / 2.0) / s; float tall = size.y / s; float wide = size.x / s; float px = 1.0 / s; float2 o = float2(0.0, 0.10 * tall); float3 c = NIGHT * 0.7;
+    float s = min(size.x, size.y); float2 p = (xy - size / 2.0 + 0.013) / s; float tall = size.y / s; float wide = size.x / s; float px = 1.0 / s; float2 o = float2(0.0, 0.10 * tall); float3 c = NIGHT * 0.7;
     // The stage: fans of light from behind, and a round screen
     float2 v = p - o; float r = length(v); float a = atan(v.x, -v.y);
     for (int k = 0; k < 9; k++) { float n = float(k); float at = (n - 4.0) * 0.30 + 0.16 * sin(t * 0.7 + n * 1.3) * (mod(n, 2.0) < 1.0 ? 1.0 : -1.0); float d = abs(a - at); float w = 0.030 + 0.030 * kick; float on = 0.12 + 0.95 * level(abs(n - 4.0) / 4.0); c += lamp(n / 9.0 + beats * 0.125) * on * (exp(-d * d / (w * w)) * 0.55 + exp(-d * 9.0) * 0.12) * exp(-r * 0.75) * smoothstep(0.05, 0.25, r); }
@@ -498,7 +498,7 @@ half4 main(float2 xy) {
 """,
     "groove" to BASE + CLUB + """
 half4 main(float2 xy) {
-    float s = min(size.x, size.y); float2 p = (xy - size / 2.0) / s; if (size.x > size.y) p = float2(p.y, -p.x); float tall = max(size.x, size.y) / s; float3 c = float3(0.0);
+    float s = min(size.x, size.y); float2 p = (xy - size / 2.0 + 0.013) / s; if (size.x > size.y) p = float2(p.y, -p.x); float tall = max(size.x, size.y) / s; float3 c = float3(0.0);
     // Broad ribbons in the taste of the seventies, bending round two slowly moving centres
     float2 a = float2(-0.42 + 0.10 * sin(t * 0.21), -0.24 * tall + 0.06 * sin(t * 0.17)); float2 b = float2(0.44 + 0.10 * cos(t * 0.19), 0.24 * tall + 0.06 * cos(t * 0.23)); float ra = length(p - a); float rb = length(p - b); float k = smoothstep(-0.32, 0.32, ra - rb + 0.10 * sin(p.x * 3.0 + t * 0.4)); float bump = 0.016 * kick;
     float f = mix(ra, 1.04 + 0.12 * sin(t * 0.13) - rb, k) + 0.035 * sin(p.x * 4.0 + p.y * 2.0 + t * 0.9) * (0.4 + loud) + bump; float wide = 0.086; float u = f / wide - t * 0.42; float i = floor(u); float g = u - i; float id = i - 7.0 * floor(i / 7.0); float l = level(id / 6.0); float px = 1.6 / s / wide;
@@ -509,7 +509,7 @@ half4 main(float2 xy) {
 """,
     "vinyl" to BASE + CLUB + """
 half4 main(float2 xy) {
-    float s = min(size.x, size.y); float2 p = (xy - size / 2.0) / s; float r = length(p) + 1e-5; float a = atan(p.y, p.x); float px = 1.0 / s; float R = 0.455; float spin = t * 1.15; float far = length(size) / s * 0.5; float3 c = NIGHT * (1.1 - 0.5 * r);
+    float s = min(size.x, size.y); float2 p = (xy - size / 2.0 + 0.013) / s; float r = length(p) + 1e-5; float a = atan(p.y, p.x); float px = 1.0 / s; float R = 0.455; float spin = t * 1.15; float far = length(size) / s * 0.5; float3 c = NIGHT * (1.1 - 0.5 * r);
     // Around the record: rings of light that leave it on the beat, and the notes standing in a circle
     float q = clamp((r - R) / max(0.05, far - R), 0.0, 1.0); float ring = 0.5 + 0.5 * cos(r * 34.0 - t * 5.0); c += lamp(r * 0.7 - t * 0.05) * pow(ring, 7.0) * (0.04 + 0.42 * level(q)) * (1.0 - 0.5 * q) * step(R, r); float w = a / 6.2831853 * 72.0; float l0 = level(abs(fract(a / 6.2831853 + 0.25) * 2.0 - 1.0)); float top = R + 0.022 + 0.20 * l0; c += lamp(a / 6.2831853 + t * 0.03) * smoothstep(0.38, 0.28, abs(fract(w) - 0.5)) * smoothstep(top + px, top - px, r) * smoothstep(R + 0.012, R + 0.016, r) * (0.55 + 0.6 * l0);
     float in1 = smoothstep(R + px, R - px, r);
@@ -531,7 +531,7 @@ half4 main(float2 xy) {
     "spotlights" to BASE + CLUB + """
 float haze(float2 p) { float n = 0.0; float w = 0.5; for (int i = 0; i < 3; i++) { float2 i0 = floor(p); float2 f = p - i0; f = f * f * (3.0 - 2.0 * f); n += w * mix(mix(hash(i0), hash(i0 + float2(1.0, 0.0)), f.x), mix(hash(i0 + float2(0.0, 1.0)), hash(i0 + float2(1.0, 1.0)), f.x), f.y); p = p * 2.03 + 11.0; w *= 0.5; } return n; }
 half4 main(float2 xy) {
-    float s = min(size.x, size.y); float2 p = (xy - size / 2.0) / s; float tall = size.y / s; float wide = size.x / s; float smoke = haze(p * 3.2 + float2(t * 0.16, -t * 0.10)) * 0.75 + haze(p * 7.0 - float2(t * 0.22, t * 0.05)) * 0.35; float3 c = NIGHT * 0.8 + lamp(t * 0.02) * smoke * 0.05; float ground = 0.40 * tall;
+    float s = min(size.x, size.y); float2 p = (xy - size / 2.0 + 0.013) / s; float tall = size.y / s; float wide = size.x / s; float smoke = haze(p * 3.2 + float2(t * 0.16, -t * 0.10)) * 0.75 + haze(p * 7.0 - float2(t * 0.22, t * 0.05)) * 0.35; float3 c = NIGHT * 0.8 + lamp(t * 0.02) * smoke * 0.05; float ground = 0.40 * tall;
     // Two rows of moving lamps, above and below, that change their figure every few beats
     float figure = floor(beats / 8.0); float part = figure - 4.0 * floor(figure / 4.0);
     for (int k = 0; k < 12; k++) {
