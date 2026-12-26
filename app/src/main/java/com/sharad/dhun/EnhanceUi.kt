@@ -52,10 +52,11 @@ fun EnhanceSheet(song: Song, close: () -> Unit) {
             }
             if (e.on) {
                 var held by remember { mutableStateOf(false) }
+                DisposableEffect(Unit) { onDispose { if (held) Shared.compare(false) } }
                 Box(
                     Modifier.padding(top = 12.dp).fillMaxWidth().height(50.dp).clip(RoundedCornerShape(25.dp)).background(if (held) c.tertiary else c.primary)
                         .pointerInput("compare") { detectTapGestures(onPress = { held = true; Shared.compare(true); tryAwaitRelease(); held = false; Shared.compare(false) }) }
-                        .semantics { contentDescription = "Hold to hear the original" },
+                        .semantics { contentDescription = "Hold to hear the original"; onClick("Switch between the original and the enhanced sound") { held = !held; Shared.compare(held); true } },
                     contentAlignment = Alignment.Center,
                 ) { Text(if (held) "Playing the original" else "Hold to hear the original", style = MaterialTheme.typography.labelLarge, color = if (held) c.onTertiary else c.onPrimary) }
             }

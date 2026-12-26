@@ -9,6 +9,8 @@ class Effect(val name: String) {
     var gridW = 0
     var gridH = 0
 
+    fun put(key: String, a: Float) { val had = numbers[key]; if (had != null && had.size == 1) had[0] = a else numbers[key] = floatArrayOf(a) }
+    fun put(key: String, a: Float, b: Float) { val had = numbers[key]; if (had != null && had.size == 2) { had[0] = a; had[1] = b } else numbers[key] = floatArrayOf(a, b) }
     fun put(key: String, vararg v: Float) {
         val had = numbers[key]
         if (had != null && had.size == v.size) v.copyInto(had) else numbers[key] = v.copyOf()
@@ -359,6 +361,57 @@ half4 main(float2 xy) {
     float3 phase = 2.0 * 3.14159265 * 1.33 * max(film, 0.0) / float3(0.650, 0.532, 0.450); float3 light = 0.5 - 0.5 * cos(phase * 2.0) * exp(-film * 0.75);
     float l = level(clamp(length(p) * 0.8, 0.0, 1.0)); float2 e = float2(cos(q.x * 1.6) + cos(q.y * 2.1 + q.x), cos(q.y * 2.1 + q.x)); float gleam = pow(max(0.0, dot(normalize(float3(e * 0.35, 1.0)), normalize(float3(-0.45, -0.55, 0.75)))), 26.0);
     float3 c = light * (0.35 + 0.75 * l); c = mix(float3(dot(c, float3(0.3, 0.5, 0.2))), c, 0.80); c = mix(c, c * (0.35 + 1.3 * tone(pong(film * 3.0))), 0.45); return done(c + gleam * (0.35 + 0.5 * loud), xy);
+}
+""",
+    "tesla" to BASE + MUSIC + """
+uniform float2 wave[8];
+uniform float orb;
+float soft(float x) { float i = floor(x); float f = x - i; f = f * f * (3.0 - 2.0 * f); return mix(hash(float2(i, 7.3)), hash(float2(i + 1.0, 7.3)), f) * 2.0 - 1.0; }
+float wrap(float a) { return a - 6.2831853 * floor(a / 6.2831853 + 0.5); }
+float3 hue(float x) { return 0.55 + 0.45 * cos(6.2831853 * (x + float3(0.0, 0.33, 0.67))); }
+half4 main(float2 xy) {
+    float s = min(size.x, size.y); float2 p = (xy - size / 2.0) / s; float r = length(p) + 1e-5; float a = atan(p.y, p.x); float px = 1.0 / s; float3 c = NIGHT * (1.0 - 0.35 * r);
+    float out1 = smoothstep(orb - 0.004, orb + 0.010, r); float3 g = float3(0.0);
+    if (r > orb - 0.01) {
+        // Outside: every beat runs outwards along nine turning arms, each arm its own colour
+        float beat = 0.0; for (int i = 0; i < 8; i++) { float v = (r - orb - wave[i].x * 0.46) / (0.055 + 0.05 * wave[i].x); beat += wave[i].y * exp(-wave[i].x * 0.55) * exp(-v * v * (v > 0.0 ? 2.6 : 0.8)); }
+        float q = clamp((r - orb) / 0.85, 0.0, 1.0); float lift = min(beat, 1.6);
+        for (int i = 0; i < 2; i++) {
+            // Two sets of arms; the second is finer, turns more tightly and shivers more
+            float n = float(i); float many = 9.0 - n * 2.0; float swirl = log(max(r, 0.01) / orb) * (2.1 + n * 1.1); float shiver = (0.05 + 0.13 * lift) * sin(r * (46.0 + 24.0 * n) - t * 7.0 + n * 2.0) * smoothstep(0.0, 0.12, r - orb);
+            float u = (a - swirl + t * (0.42 + 0.20 * n) + shiver * 0.45) / 6.2831853 * many; float arm = floor(u + 0.5); float d = abs(u - arm) / many * 6.2831853 * r; float id = arm - many * floor(arm / many);
+            float3 ink = mix(tone(pong(id * 0.37 + n * 0.5)), hue(id / many + n * 0.08), 0.55); float on = (0.05 + 0.16 * level(q)) + lift * (0.95 - 0.35 * n); float wide = (0.0022 + 0.0050 * lift + 0.004 * q) * (1.0 - 0.35 * n);
+            c += out1 * ink * on * (wide / (d + wide) * 0.55 + 1.15 * exp(-d * d / (wide * wide)) + 0.35 * exp(-d * 22.0)) * (1.0 - 0.55 * q);
+            c += out1 * float3(1.0) * lift * 0.40 * exp(-d * d / (wide * wide * 0.16)) * (1.0 - q);
+        }
+        c += out1 * hue(a / 6.2831853 + r * 0.6 - t * 0.06) * lift * 0.10;
+    }
+    // Inside the glass
+    float in1 = 1.0 - smoothstep(orb - 0.006, orb - 0.002, r);
+    if (r < orb) {
+    float b = min(r / orb, 1.0); g = tone(0.35) * (0.03 + 0.07 * loud) * (1.0 - b * 0.5) + tone(0.1) * 0.09 * b * b; float ball = orb * 0.17 * (1.0 + 0.08 * kick);
+    for (int i = 0; i < 11; i++) {
+        float n = float(i); float l = level(n / 10.0); float on = 0.25 + 0.95 * l; float2 far = float2(n * 2.3999632 + 0.55 * sin(t * 0.31 + n * 1.7) + 0.35 * soft(t * 0.5 + n * 11.0), 0.74 + 0.25 * sin(n * 1.9 + t * 0.23));
+        // Some reach towards us and end on the front of the glass, the others end at its rim
+        float reach = orb * far.y; float k = clamp(r / reach, 0.0, 1.0); float jag = 0.0; float size1 = 0.34; float step1 = 5.0;
+        for (int j = 0; j < 4; j++) { jag += size1 * soft(k * step1 + n * 17.0 + float(j) * 5.0 - t * (1.2 + float(j) * 0.9)); size1 *= 0.52; step1 *= 2.1; }
+        float bend = (jag * k * (1.25 - k)) + 0.25 * k * k * sin(t * 0.7 + n); float side = wrap(a - far.x - bend); float d = abs(side) * r; float along = smoothstep(reach + 0.012, reach - 0.02, r) * step(abs(side), 1.5);
+        float fork = abs(wrap(side - 0.42 * max(0.0, k - 0.45) * (1.0 + 0.6 * soft(k * 9.0 + n * 3.0 - t * 2.0)))) * r; float fork2 = abs(wrap(side + 0.50 * max(0.0, k - 0.62) * (1.0 + 0.6 * soft(k * 11.0 + n * 5.0 - t * 2.3)))) * r;
+        float thin = 0.0016 + 0.0016 * l; float3 ink = mix(tone(pong(n * 0.23 + k * 0.6 + t * 0.05)), hue(n * 0.13 + k * 0.25), 0.30);
+        float core = thin / (d + thin * 0.55); float arms = (thin * 0.6 / (fork + thin * 0.6)) * smoothstep(0.45, 0.55, k) + (thin * 0.5 / (fork2 + thin * 0.6)) * smoothstep(0.62, 0.72, k);
+        g += along * on * (ink * (0.34 * core + 0.55 * core * core + 0.40 * arms * arms + 0.16 * exp(-d * 60.0)) + float3(1.0) * 0.40 * core * core * core * (1.0 - 0.5 * k));
+        float2 tip = reach * float2(cos(far.x + 0.25 * sin(t * 0.7 + n)), sin(far.x + 0.25 * sin(t * 0.7 + n))); float2 v = p - tip; float m = dot(v, v) / (orb * orb); g += ink * on * (0.55 * exp(-m * 260.0) + 0.16 * exp(-m * 40.0)); g += on * 0.45 * exp(-m * 1500.0);
+    }
+    // The metal ball in the middle, with the glow around it
+    float e = r / ball; float metal = 1.0 - smoothstep(1.0 - 2.0 * px / ball, 1.0, e); float2 nl = p / ball; float up = sqrt(max(0.0, 1.0 - dot(nl, nl))); float lamp = max(0.0, dot(float3(nl, up), normalize(float3(-0.5, -0.6, 0.7))));
+    g += mix(tone(0.6), float3(1.0), 0.35) * (0.55 + 0.9 * kick) * exp(-max(0.0, e - 1.0) * 1.7); g = mix(g, mix(tone(0.5), float3(1.0), 0.45) * (0.22 + 0.5 * lamp + 0.55 * kick) + pow(lamp, 18.0) + tone(0.8) * pow(1.0 - up, 2.0) * 0.8, metal);
+    // The glass: a bright rim, a window reflected high on the left and a softer light low on the right
+    float edge = pow(b, 14.0); g += mix(tone(0.15), float3(1.0), 0.25) * edge * (0.30 + 0.30 * loud); g += tone(0.8) * pow(b, 5.0) * 0.16;
+    float2 w = p / orb; float arc = length(w); float shine = smoothstep(0.035, 0.0, abs(arc - 0.86)) * smoothstep(0.62, 0.15, abs(wrap(a + 2.25))); g += float3(1.0) * shine * 0.38; float2 o = (w - float2(-0.42, -0.56)); o = float2(o.x * 0.82 + o.y * -0.57, o.x * 0.57 + o.y * 0.82); g += float3(1.0) * 0.20 * smoothstep(1.0, 0.2, length(o / float2(0.20, 0.09)));
+    float low = smoothstep(0.03, 0.0, abs(arc - 0.90)) * smoothstep(0.45, 0.1, abs(wrap(a - 0.85))); g += tone(0.7) * low * 0.35;
+    }
+    c = mix(c, g, in1); c += mix(tone(0.4), float3(1.0), 0.5) * exp(-abs(r - orb) / (px * 1.6)) * 0.75; c += out1 * mix(tone(0.5), hue(a / 6.2831853 + t * 0.03), 0.3) * exp(-(r - orb) * 15.0) * (0.16 + 0.35 * kick + 0.2 * loud);
+    return done(1.0 - exp(-c * 1.5), xy);
 }
 """,
 )

@@ -178,6 +178,14 @@ class BrainTest {
         assertEquals(Viz(true, VizStyle.Ring), Viz.load("true|Ring|Classic|200.0|330.0|28|1.0|1.6|true|0.0"))
     }
 
+    @Test fun favouriteVisualsComeBackWhole() {
+        val now = Viz(on = true, style = VizStyle.Bars, delay = 0.2f, auto = VizAuto.Song); val a = Viz(style = VizStyle.Tesla, colours = VizColours.Cyber, gain = 1.4f, fall = 2f); val b = Viz(style = VizStyle.Koch, colours = VizColours.Ocean); val c = a.copy(colours = VizColours.Polar)
+        assertTrue(a.sameLook(a.copy(gain = 0.7f))); assertTrue(!a.sameLook(c)); assertTrue(!Viz(colours = VizColours.Mine, hueLow = 1f).sameLook(Viz(colours = VizColours.Mine, hueLow = 2f)))
+        val worn = now.wearing(Viz.load(a.save())); assertEquals(a.copy(on = true, delay = 0.2f, auto = VizAuto.Song), worn)
+        val all = listOf(a, b, c); assertTrue(stepFavourite(now, all, 1).sameLook(a)); assertTrue(stepFavourite(worn, all, 1).sameLook(b)); assertTrue(stepFavourite(worn, all, -1).sameLook(c)); assertEquals(now, stepFavourite(now, emptyList(), 1))
+        val r = kotlin.random.Random(1); repeat(50) { assertTrue(!rollFavourite(worn, all, r).sameLook(worn)) }; assertEquals(worn, rollFavourite(worn, listOf(a), r))
+    }
+
     /** Every pattern draws something at every shape of screen, loud or silent, and never a broken number. */
     @Test fun everyPatternSaysWhatItIs() {
         VizStyle.entries.forEach { assertEquals(it.name, it.maths, it in IDEAS) }

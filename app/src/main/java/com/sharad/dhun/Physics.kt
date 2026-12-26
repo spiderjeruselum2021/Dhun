@@ -22,7 +22,7 @@ class Physics(private val rnd: Random = Random.Default) : Strokes() {
         if (w != oldW || h != oldH) { oldW = w; oldH = h; pathN = 0; trackN = 0; reach = 0f }
         when (style) {
             VizStyle.Hopf -> hopf(); VizStyle.Dragon -> dragon(); VizStyle.Ulam -> ulam(); VizStyle.Tables -> tables(); VizStyle.Tesseract -> tesseract()
-            VizStyle.Maxwell -> maxwell(); VizStyle.Doppler -> doppler(); VizStyle.Pendulum -> pendulum(); VizStyle.Huygens -> huygens(); VizStyle.Bodies -> bodies(); VizStyle.Tesla -> tesla()
+            VizStyle.Maxwell -> maxwell(); VizStyle.Doppler -> doppler(); VizStyle.Pendulum -> pendulum(); VizStyle.Huygens -> huygens(); VizStyle.Bodies -> bodies(); VizStyle.Tesla -> if (!globe()) tesla()
             else -> scene(style)
         }
         e.add = false
@@ -357,7 +357,21 @@ class Physics(private val rnd: Random = Random.Default) : Strokes() {
         }
     }
 
-    // ---- Tesla: sparks that find their way from the coil to the edge
+    // ---- Tesla: a glass globe full of threads of light, with a wave leaving it on every beat
+
+    private val pulses = FloatArray(16) { if (it % 2 == 0) 9f else 0f }; private var nextPulse = 0; private var pulseBeat = -1
+
+    /** False on devices that cannot draw it, which get [tesla] instead. */
+    private fun globe(): Boolean {
+        for (i in 0 until 8) pulses[i * 2] = min(30f, pulses[i * 2] + m.dt)
+        if (m.beats != pulseBeat) { pulseBeat = m.beats; pulses[nextPulse * 2] = 0f; pulses[nextPulse * 2 + 1] = 0.5f + 0.7f * m.bass; nextPulse = (nextPulse + 1) % 8 }
+        val x = made.getOrPut(VizStyle.Tesla) { Effect("tesla") }
+        x.put("t", m.t % 3600f); x.put("kick", m.kick); x.put("bass", m.bass); x.put("loud", m.loud); x.put("orb", 0.31f + 0.008f * m.kick + 0.008f * m.bass)
+        pulses.copyInto(x.numbers.getOrPut("wave") { FloatArray(16) })
+        return give(x)
+    }
+
+    // The simpler coil: sparks that find their way to the edge
 
     private val arcs = 9; private val steps = 49; private val sparks = Array(arcs) { FloatArray(steps * 2) }; private val aim = FloatArray(arcs) { it * TAU / arcs }; private val strength = FloatArray(arcs); private var sinceSpark = 1f
 

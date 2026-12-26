@@ -685,7 +685,7 @@ class Vm(app: Application) : AndroidViewModel(app) {
     fun removeQueue(i: Int) { if (i in queue.indices) controller?.removeMediaItem(i) }
 
     fun playSimilar(s: Song) = viewModelScope.launch {
-        val t = taste ?: return@launch
+        val t = taste ?: run { message = "Dhun is still getting to know your music. Try again in a moment."; return@launch }
         val list = withContext(Dispatchers.Default) { t.similar(categories[s.path]?.let { s.copy(genre = it) } ?: s) }.mapNotNull { byPath[it.path] }
         playInOrder(listOf(s) + list)
         message = if (list.isEmpty()) "Nothing similar found yet. Fill in the artist and genre to help." else "Playing songs like ${s.title}"

@@ -148,7 +148,7 @@ fun waveStart(s: FloatArray, room: Int): Int {
 }
 
 /** Which family a visual belongs to. */
-enum class Family(val label: String) { Classic("Classic"), Maths("Mathematics"), Physics("Physics") }
+enum class Family(val label: String) { Classic("Classic"), Maths("Maths"), Physics("Physics") }
 
 /** [maths] is true for everything in Patterns.kt and Physics.kt. Those marked [chip] can only be drawn by the graphics chip, on Android 13 or later. */
 enum class VizStyle(val label: String, val maths: Boolean = false, val chip: Boolean = false, val physics: Boolean = false) { Bars("Bars"), Mirror("Mirror bars"), Wave("Wave"), Ring("Ring"), Swirl("Swirl"), Fire("Fire"),
@@ -162,7 +162,7 @@ enum class VizStyle(val label: String, val maths: Boolean = false, val chip: Boo
     Poincare("Poincaré tiles", true, true), Apollonius("Apollonius circles", true, true), Julia("Julia sets", true, true), Raphson("Newton roots", true, true), Hopf("Hopf rings", true), Dragon("Dragon curve", true),
     Ulam("Ulam primes", true), Tables("Times tables", true), Tesseract("Four dimensions", true),
     Einstein("Einstein black hole", true, true, true), Young("Young double slit", true, true, true), Schrodinger("Schrödinger atom", true, true, true), Chladni("Chladni sand", true, true, true), Fresnel("Fresnel soap film", true, true, true),
-    Maxwell("Maxwell fields", true, false, true), Doppler("Doppler waves", true, false, true), Pendulum("Double pendulum", true, false, true), Huygens("Huygens pendulums", true, false, true), Bodies("Three bodies", true, false, true), Tesla("Tesla sparks", true, false, true);
+    Maxwell("Maxwell fields", true, false, true), Doppler("Doppler waves", true, false, true), Pendulum("Double pendulum", true, false, true), Huygens("Huygens pendulums", true, false, true), Bodies("Three bodies", true, false, true), Tesla("Tesla globe", true, false, true);
 
     val family get() = if (physics) Family.Physics else if (maths) Family.Maths else Family.Classic
 }
@@ -214,7 +214,7 @@ val IDEAS = mapOf(
     VizStyle.Pendulum to "Seven double pendulums start almost alike, and soon each goes its own way: chaos.",
     VizStyle.Huygens to "Pendulums of slightly different lengths drift apart and meet again.",
     VizStyle.Bodies to "Three stars can share one figure-of-eight orbit, bending space as they go.",
-    VizStyle.Tesla to "Electricity looks for the easiest way through the air.",
+    VizStyle.Tesla to "High voltage finds many ways through thin gas to the glass, and lights each one up.",
 )
 
 enum class VizAuto(val label: String) { Off("Never"), Song("Every song"), Half("Every 30 seconds") }
@@ -255,6 +255,22 @@ data class Viz(
         }.getOrDefault(Viz())
     }
 }
+
+/** The same visual in the same colours. Finer settings may differ. */
+fun Viz.sameLook(o: Viz) = style == o.style && colours == o.colours && (colours != VizColours.Mine || (hueLow == o.hueLow && hueHigh == o.hueHigh))
+
+/** Puts on a saved favourite. What belongs to the device or to the moment stays as it is. */
+fun Viz.wearing(f: Viz) = f.copy(on = on, delay = delay, auto = auto)
+
+/** The favourite [by] places further on, or the first one when none is showing. */
+fun stepFavourite(v: Viz, all: List<Viz>, by: Int): Viz {
+    if (all.isEmpty()) return v
+    val at = all.indexOfFirst { it.sameLook(v) }
+    return v.wearing(all[if (at < 0) 0 else (at + by).mod(all.size)])
+}
+
+/** A favourite other than the one showing, if there is another. */
+fun rollFavourite(v: Viz, all: List<Viz>, r: kotlin.random.Random): Viz = all.filter { !it.sameLook(v) }.randomOrNull(r)?.let { v.wearing(it) } ?: v
 
 /** A fresh look: always a different style, with everything else rolled too. Bluetooth delay and where it shows are left alone. */
 fun rollViz(v: Viz, r: kotlin.random.Random): Viz {

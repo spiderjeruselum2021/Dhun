@@ -199,7 +199,7 @@ private val turning = setOf(FloatShape.Cassette, FloatShape.Vinyl)
 fun rememberBeat(playing: Boolean, kind: FloatShape): Beat {
     val b = remember { Beat() }
     val hear = kind in hearing
-    if (hear) DisposableEffect(Unit) { SoundTap.watchers++; onDispose { SoundTap.watchers-- } }
+    if (hear) androidx.lifecycle.compose.LifecycleStartEffect(Unit) { SoundTap.watchers++; onStopOrDispose { SoundTap.watchers-- } }
     if (hear || kind in turning) LaunchedEffect(playing, hear) {
         var last = 0L
         var rest = 0f

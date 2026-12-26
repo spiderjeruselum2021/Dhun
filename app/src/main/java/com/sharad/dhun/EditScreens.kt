@@ -263,7 +263,7 @@ fun FixScreen(vm: Vm) {
             }
             LinearProgressIndicator(Modifier.fillMaxWidth())
         } else Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(if (waiting > 0) "${count(vm.fixes.size, "song")}, $waiting still to look up" else "${count(vm.fixes.size, "song")}, all looked up", Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = c.onSurfaceVariant)
+            Text(if (waiting > 0) "${count(vm.fixes.size, "song")}, $waiting still to look up" else if (vm.fixes.any { it.state == FixState.Looking }) "${count(vm.fixes.size, "song")}, looking up the last one" else "${count(vm.fixes.size, "song")}, all looked up", Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = c.onSurfaceVariant)
             Button({ asking = true }, enabled = vm.canEdit && !vm.fixBusy) { Text("Save all") }
         }
         val every = list.isNotEmpty() && list.all { it.song.path in picked }

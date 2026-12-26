@@ -85,6 +85,7 @@ object Shared {
         prefs = ctx.getSharedPreferences("settings", Context.MODE_PRIVATE)
         chipVisuals = android.os.Build.VERSION.SDK_INT >= 33
         viz = Viz.load(prefs.getString("viz", null))
+        vizFavs = prefs.getString("viz_favs", "").orEmpty().split('\n').filter { it.isNotBlank() }.map { Viz.load(it) }; vizFavsOnly = prefs.getBoolean("viz_favs_only", false)
         eq = Eq.load(prefs.getString("eq", null))
         liveEq = eq
         enh = Enh.load(prefs.getString("enhance", null))
@@ -101,6 +102,17 @@ object Shared {
         clip = prefs.getString("clip", null); clipRain = prefs.getBoolean("clip_rain", true); clipWhole = prefs.getBoolean("clip_whole", false)
         amber = prefs.getBoolean("amber", false)
     }
+
+    /** Visuals the owner has saved, newest first, each with its colours and settings. */
+    var vizFavs by mutableStateOf<List<Viz>>(emptyList()); private set
+    /** Swiping and Random then stay among the favourites. */
+    var vizFavsOnly by mutableStateOf(false); private set
+    private fun usable(v: Viz) = if (v.style == VizStyle.Video) clip != null else chipVisuals || !v.style.chip
+    /** The favourites to choose from while [vizFavsOnly] is on; empty when it is off. */
+    fun favRound(): List<Viz> = if (vizFavsOnly) vizFavs.filter { usable(it) } else emptyList()
+    fun toggleVizFav(v: Viz) = keepFavs(if (vizFavs.any { it.sameLook(v) }) vizFavs.filterNot { it.sameLook(v) } else listOf(v) + vizFavs)
+    private fun keepFavs(l: List<Viz>) { vizFavs = l; if (l.size < 2) changeVizFavsOnly(false); prefs.edit().putString("viz_favs", l.joinToString("\n") { it.save() }).apply() }
+    fun changeVizFavsOnly(on: Boolean) { vizFavsOnly = on; prefs.edit().putBoolean("viz_favs_only", on).apply() }
 
     fun changeViz(v: Viz) { viz = v; prefs.edit().putString("viz", v.save()).apply() }
     fun changeEq(e: Eq) { eq = e; liveEq = e; prefs.edit().putString("eq", e.save()).apply() }

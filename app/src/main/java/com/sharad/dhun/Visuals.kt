@@ -104,7 +104,7 @@ private fun mix(p: List<Color>, t: Float): Color = if (t < 0.5f) lerp(p[0], p[1]
 private fun dot(i: Int, j: Int = 0): Float { val x = sin(i * 127.1f + j * 311.7f) * 43758.547f; return x - kotlin.math.floor(x) }
 
 private val SHARP = setOf(VizStyle.Plasma, VizStyle.Pools, VizStyle.Chrome, VizStyle.Fire, VizStyle.Mandelbrot, VizStyle.Turing)
-    .plus(VizStyle.entries.filter { it.chip })
+    .plus(VizStyle.entries.filter { it.chip }).plus(VizStyle.Tesla)
 private val NIGHT = Color(0xFF080A1C)
 
 /** Holds everything that changes from frame to frame. */
@@ -155,19 +155,24 @@ private class Engine {
     private var paced: VizStyle? = null
     private var stuck = 0
     private var since = 0f
+    private var smooth = 0f
+    private var tries = 0
 
     fun step(dt: Float, playing: Boolean, v: Viz, colours: List<Color>, shape: Float) {
         time += dt
         // Smooth movement matters more than sharpness, so a device that cannot do both works out fewer points
-        if (v.style != paced) { paced = v.style; pace = 0.02f; slowFor = 0f; stuck = 0; since = 0f; easel.share = 1f }
+        if (v.style != paced) { paced = v.style; pace = 0.02f; slowFor = 0f; stuck = 0; since = 0f; smooth = 0f; tries = 0; easel.share = 1f }
         since += dt
         // The first moments don't count: the little program is still being prepared then. Nor does a pause, when fewer pictures are drawn anyway.
-        if (playing && since > 0.7f && easel.sharp && !Shared.alwaysSharp && v.style in SHARP && easel.share > 0.3f) {
+        if (playing && since > 0.7f && easel.sharp && !Shared.alwaysSharp && v.style in SHARP) {
             pace += (dt - pace) * 0.1f; slowFor = if (pace > 0.030f) slowFor + dt else 0f
             // Two very slow frames in a row are reason enough
             stuck = if (dt > 0.095f) stuck + 1 else 0
             if (stuck >= 2) { stuck = 0; slowFor = 2f }
-            if (slowFor > 1.2f) { slowFor = 0f; pace = 0.02f; easel.share *= 0.72f; android.util.Log.i("dhun", "visual: ${v.style} at ${(easel.share * 100).toInt()}%") }
+            // After a good while of smooth running it may try a step up again, but not over and over
+            smooth = if (pace < 0.019f) smooth + dt else 0f
+            if (easel.share < 0.99f && smooth > 20f && tries < 2) { tries++; smooth = 0f; easel.share = min(1f, easel.share / 0.72f) }
+            if (slowFor > 1.2f && easel.share > 0.3f) { smooth = 0f; slowFor = 0f; pace = 0.02f; easel.share *= 0.72f; android.util.Log.i("dhun", "visual: ${v.style} at ${(easel.share * 100).toInt()}%") }
         }
         if (levels.size != v.bars) levels = Levels(v.bars)
         val ring = SoundTap.ring
@@ -932,7 +937,7 @@ fun Visual(song: Song?, cover: Color?, viz: Viz, isPlaying: Boolean, modifier: M
     val engine = remember { Engine() }
     var frame by remember { mutableLongStateOf(0L) }
     var shape by remember { mutableFloatStateOf(1f) }
-    DisposableEffect(Unit) { SoundTap.watchers++; onDispose { SoundTap.watchers-- } }
+    androidx.lifecycle.compose.LifecycleStartEffect(Unit) { SoundTap.watchers++; onStopOrDispose { SoundTap.watchers-- } }
     LaunchedEffect(Unit) {
         var last = 0L
         var rest = 0f
@@ -965,9 +970,13 @@ fun Visual(song: Song?, cover: Color?, viz: Viz, isPlaying: Boolean, modifier: M
 
 /** "Your video" is passed over until a video has been chosen. */
 fun nextStyle(v: Viz, by: Int): Viz {
+    Shared.favRound().let { if (it.isNotEmpty()) return stepFavourite(v, it, by) }
     val all = VizStyle.entries.filter { if (it == VizStyle.Video) Shared.clip != null else chipVisuals || !it.chip }
     return v.copy(style = all[(all.indexOf(v.style).coerceAtLeast(0) + by).mod(all.size)])
 }
+
+/** Any new look, or another favourite when only those are wanted. */
+fun randomViz(v: Viz): Viz = Shared.favRound().let { if (it.isNotEmpty()) rollFavourite(v, it, Random) else rollViz(v, Random) }
 
 /** Draws [Street] and [Dancer] on an Android canvas. */
 private class CanvasPen : Pen {
@@ -1087,7 +1096,9 @@ fun FullVisual(vm: Vm, song: Song, cover: Color?, close: () -> Unit) {
         AnimatedVisibility(shown > 0, Modifier.fillMaxSize(), fadeIn(), fadeOut()) { Box(Modifier.fillMaxSize()) {
             Row(Modifier.align(Alignment.TopEnd).windowInsetsPadding(WindowInsets.displayCutout).padding(18.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 if (!locked) {
-                    Round(Ic.Dice, "Random visual") { vm.changeViz(rollViz(vm.viz, Random)); shown++ }
+                    val kept = Shared.vizFavs.any { it.sameLook(vm.viz) }
+                    Round(if (kept) Ic.Heart else Ic.HeartOff, if (kept) "Remove this visual from favourites" else "Save this visual to favourites") { Shared.toggleVizFav(vm.viz); shown++ }
+                    Round(Ic.Dice, "Random visual") { vm.changeViz(randomViz(vm.viz)); shown++ }
                     Round(Ic.Unlock, "Lock this visual") { Shared.vizLocked = true; shown++ }
                     Round(Ic.Close, "Close full screen", close)
                 } else Round(Ic.Lock, "Unlock") { Shared.vizLocked = false; shown++ }
@@ -1113,11 +1124,11 @@ fun VisualChanger(vm: Vm, song: Song) {
     val locked = Shared.vizLocked
     var last by remember { mutableStateOf(song.path) }
     LaunchedEffect(song.path) {
-        if (song.path != last && auto == VizAuto.Song && !locked) vm.changeViz(rollViz(vm.viz, Random))
+        if (song.path != last && auto == VizAuto.Song && !locked) vm.changeViz(randomViz(vm.viz))
         last = song.path
     }
     LaunchedEffect(auto, locked) {
-        while (auto == VizAuto.Half && !locked) { kotlinx.coroutines.delay(30_000); if (vm.playing) vm.changeViz(rollViz(vm.viz, Random)) }
+        while (auto == VizAuto.Half && !locked) { kotlinx.coroutines.delay(30_000); if (vm.playing) vm.changeViz(randomViz(vm.viz)) }
     }
 }
 
@@ -1135,25 +1146,37 @@ private fun Knob(label: String, value: Float, range: ClosedFloatingPointRange<Fl
 @Composable
 fun VisualSheet(vm: Vm, song: Song, cover: Color?, full: () -> Unit, close: () -> Unit) {
     val v = vm.viz
-    // One family at a time, starting with that of the visual now showing
-    var shelf by remember(v.style.family) { mutableStateOf(v.style.family) }
+    // One family at a time, starting with that of the visual now showing. Null is the shelf of favourites.
+    var shelf by remember { mutableStateOf<Family?>(v.style.family) }
+    LaunchedEffect(v.style.family) { if (shelf != null) shelf = v.style.family }
     ModalBottomSheet(close, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = MaterialTheme.colorScheme.surfaceContainerLow) {
         Column(Modifier.padding(horizontal = 24.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("Visuals", Modifier.weight(1f), style = MaterialTheme.typography.headlineSmall)
-                TextButton({ vm.changeViz(rollViz(vm.viz, Random)) }) { Icon(Ic.Dice, null, Modifier.size(20.dp)); Text("  Random") }
+                TextButton({ vm.changeViz(randomViz(vm.viz)) }) { Icon(Ic.Dice, null, Modifier.size(20.dp)); Text("  Random") }
                 TextButton({ close(); full() }) { Text("Full screen") }
             }
             Visual(song, cover, vm.viz, vm.playing, Modifier.padding(vertical = 8.dp).fillMaxWidth().height(if (isShort()) 84.dp else 190.dp).clip(soft(14.dp)).swipeStyles(vm))
-            IDEAS[v.style]?.let { Text(it, Modifier.padding(bottom = 6.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, minLines = if (isShort()) 1 else 2) }
+            Row(Modifier.fillMaxWidth().padding(bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(v.style.label, style = MaterialTheme.typography.titleSmall)
+                    IDEAS[v.style]?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                }
+                val kept = Shared.vizFavs.any { it.sameLook(v) }
+                IconBtn(if (kept) Ic.Heart else Ic.HeartOff, if (kept) "Remove this visual from favourites" else "Save this visual to favourites", tint = MaterialTheme.colorScheme.tertiary) { Shared.toggleVizFav(v) }
+            }
             if (!vm.playing) Text("Play a song to see it move.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         LazyColumn(Modifier.fillMaxWidth().weight(1f), contentPadding = PaddingValues(bottom = 28.dp)) {
             item {
                 SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 4.dp)) {
-                    Family.entries.forEachIndexed { i, f -> SegmentedButton(shelf == f, { shelf = f }, SegmentedButtonDefaults.itemShape(i, Family.entries.size), icon = {}) { Text(f.label, maxLines = 1) } }
+                    val shelves = Family.entries + null
+                    shelves.forEachIndexed { i, f ->
+                        SegmentedButton(shelf == f, { shelf = f }, SegmentedButtonDefaults.itemShape(i, shelves.size), icon = {}) { if (f == null) Icon(Ic.Heart, "Favourites", Modifier.size(20.dp)) else Text(f.label, maxLines = 1) }
+                    }
                 }
-                FlowRow(Modifier.padding(horizontal = 24.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (shelf == null) Favourites(vm, cover)
+                else FlowRow(Modifier.padding(horizontal = 24.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     VizStyle.entries.filter { it.family == shelf && (chipVisuals || !it.chip) }.forEach { s -> FilterChip(v.style == s, { vm.changeViz(v.copy(style = s, on = true)) }, { Text(s.label) }) }
                 }
                 Row(Modifier.fillMaxWidth().clickable { vm.changeViz(v.copy(on = !v.on)) }.padding(horizontal = 24.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -1194,6 +1217,34 @@ fun VisualSheet(vm: Vm, song: Song, cover: Color?, full: () -> Unit, close: () -
             }
             item { Knob("Delay for Bluetooth", v.delay, 0f..0.6f, "None", "0.6 seconds") { vm.changeViz(vm.viz.copy(delay = it)) } }
             item { TextButton({ vm.changeViz(Viz(on = v.on, style = v.style, auto = v.auto)) }, Modifier.padding(horizontal = 12.dp)) { Text("Reset to standard settings") } }
+        }
+    }
+}
+
+/** The saved visuals. Tapping one brings back its colours and settings as well. */
+@Composable
+private fun Favourites(vm: Vm, cover: Color?) {
+    val v = vm.viz
+    val all = Shared.vizFavs
+    if (all.isEmpty()) return Column(Modifier.padding(horizontal = 24.dp, vertical = 16.dp)) {
+        Text("No favourites yet", style = MaterialTheme.typography.titleMedium)
+        Text("Tap the heart to save the visual you see, with its colours and settings.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+    Column(Modifier.padding(vertical = 4.dp)) {
+        for (f in all) {
+            val now = f.sameLook(v)
+            Row(Modifier.fillMaxWidth().background(if (now) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent).clickable(onClickLabel = "Show this visual") { vm.changeViz(v.wearing(f).copy(on = true)) }.padding(start = 24.dp, end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(28.dp).clip(CircleShape).background(Brush.verticalGradient(paletteOf(f, cover).reversed())))
+                Column(Modifier.weight(1f).padding(horizontal = 14.dp, vertical = 8.dp)) {
+                    Text(f.style.label, style = MaterialTheme.typography.bodyLarge)
+                    Text(f.colours.label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                IconBtn(Ic.Close, "Remove ${f.style.label}, ${f.colours.label}, from favourites", size = 20.dp) { Shared.toggleVizFav(f) }
+            }
+        }
+        if (all.size > 1) Row(Modifier.fillMaxWidth().clickable { Shared.changeVizFavsOnly(!Shared.vizFavsOnly) }.padding(horizontal = 24.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text("Swipe and Random use only favourites", Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+            Switch(Shared.vizFavsOnly, { Shared.changeVizFavsOnly(it) })
         }
     }
 }
