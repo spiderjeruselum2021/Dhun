@@ -981,18 +981,12 @@ private class CanvasEasel : Easel {
     override var h = 0f
     override var add = false
         set(v) { field = v; val mode = if (v) android.graphics.BlendMode.PLUS else android.graphics.BlendMode.SRC_OVER; paint.blendMode = mode; plain.blendMode = mode }
-    private val path = android.graphics.Path()
-    private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { strokeCap = Paint.Cap.ROUND; strokeJoin = Paint.Join.ROUND }
+    private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { strokeCap = Paint.Cap.ROUND; style = Paint.Style.STROKE }
     private val plain = Paint(Paint.FILTER_BITMAP_FLAG).apply { color = -1 }
     private var small: Bitmap? = null
     private val all = android.graphics.RectF()
 
-    private fun trace(p: FloatArray, n: Int, closed: Boolean) { path.rewind(); path.moveTo(p[0], p[1]); for (i in 2 until n step 2) path.lineTo(p[i], p[i + 1]); if (closed) path.close() }
-    private fun line(wide: Float, colour: Int) { paint.style = Paint.Style.STROKE; paint.strokeWidth = wide; paint.color = colour }
-    override fun dots(xy: FloatArray, n: Int, wide: Float, colour: Int) { line(wide, colour); on.drawPoints(xy, 0, n, paint) }
-    override fun lines(xy: FloatArray, n: Int, wide: Float, colour: Int) { line(wide, colour); on.drawLines(xy, 0, n, paint) }
-    override fun curve(xy: FloatArray, n: Int, wide: Float, colour: Int, closed: Boolean) { line(wide, colour); trace(xy, n, closed); on.drawPath(path, paint) }
-    override fun fill(xy: FloatArray, n: Int, colour: Int) { paint.style = Paint.Style.FILL; paint.color = colour; trace(xy, n, true); on.drawPath(path, paint) }
+    override fun dots(xy: FloatArray, n: Int, wide: Float, colour: Int) { paint.strokeWidth = wide; paint.color = colour; on.drawPoints(xy, 0, n, paint) }
     override fun mesh(xy: FloatArray, n: Int, colours: IntArray) = on.drawVertices(android.graphics.Canvas.VertexMode.TRIANGLES, n, xy, 0, null, 0, colours, 0, null, 0, 0, plain)
     override fun picture(px: IntArray, w: Int, h: Int) {
         val b = small?.takeIf { it.width == w && it.height == h } ?: Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888).also { small = it }
