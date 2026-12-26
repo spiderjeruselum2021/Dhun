@@ -57,13 +57,13 @@ fun ClipView(uri: String, playing: Boolean, whole: Boolean, beat: () -> Float) {
     if (broken) return Note("Dhun can't open this video. It may have been moved or deleted. Choose another one in Visuals.")
     BoxWithConstraints(Modifier.fillMaxSize().clipToBounds(), contentAlignment = Alignment.Center) {
         val room = maxWidth / maxHeight
-        // Until its size is known the video stays hidden, so it is never seen stretched.
+        // Until its size is known the video stays all but invisible, so it is never seen stretched. Fully hidden, Android would never get it ready.
         val wide = if (shape <= 0f) maxWidth else if ((shape > room) == whole) maxWidth else maxHeight * shape
         val high = if (shape <= 0f) maxHeight else wide / shape
         // A new surface for each video, or the next one would have nowhere to appear
         key(player) { AndroidView({ TextureView(it).also { t -> t.isOpaque = false; player.setVideoTextureView(t) } }, Modifier.requiredSize(wide, high).graphicsLayer {
             val s = 1f + 0.025f * beat()
-            scaleX = s; scaleY = s; alpha = if (shape <= 0f) 0f else 1f
+            scaleX = s; scaleY = s; alpha = if (shape <= 0f) 0.01f else 1f
         }) }
     }
 }
