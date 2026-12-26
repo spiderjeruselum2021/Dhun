@@ -25,6 +25,7 @@ import androidx.media3.session.SessionToken
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.guava.await
 import kotlinx.coroutines.launch
@@ -66,6 +67,8 @@ class FixEntry(val song: Song, val needsArt: Boolean) {
 
 class Vm(app: Application) : AndroidViewModel(app) {
     private val db = Db.get(app)
+    /** Changes to favourites, playlists and categories are written one after another, in the order they were made. */
+    private val disk = Dispatchers.IO.limitedParallelism(1)
     private val prefs = app.getSharedPreferences("settings", Context.MODE_PRIVATE)
 
     // navigation
@@ -85,6 +88,9 @@ class Vm(app: Application) : AndroidViewModel(app) {
     var folders by mutableStateOf<List<Pair<String, Int>>>(emptyList())
     var songs by mutableStateOf<List<Song>>(emptyList())
     var byPath by mutableStateOf<Map<String, Song>>(emptyMap())
+    private var allByPath: Map<String, Song> = emptyMap()
+    /** Also finds songs that the library hides, which can still be playing. */
+    fun songAt(path: String): Song? = byPath[path] ?: allByPath[path]
     var plays by mutableStateOf<List<Play>>(emptyList())
     var playCount by mutableStateOf<Map<String, Int>>(emptyMap())
     var favs by mutableStateOf<List<String>>(emptyList())
@@ -122,6 +128,7 @@ class Vm(app: Application) : AndroidViewModel(app) {
         checkAccess()
         viewModelScope.launch { connect() }
         viewModelScope.launch { Events.played.collect { loadPlays() } }
+        viewModelScope.launch { Events.unplayable.collect { message = "Couldn't play ${it.ifBlank { "this song" }}" } }
     }
 
     private val permission = if (Build.VERSION.SDK_INT >= 33) Manifest.permission.READ_MEDIA_AUDIO else Manifest.permission.READ_EXTERNAL_STORAGE
@@ -154,28 +161,38 @@ class Vm(app: Application) : AndroidViewModel(app) {
 
     private suspend fun refreshSongs() {
         val app = getApplication<Application>()
-        val r = withContext(Dispatchers.IO) { Triple(Library.scan(app), db.favs(), db.playlists()) }
-        chosen = withContext(Dispatchers.IO) { db.categories() }.mapValues { if (it.value == "Soundtracks") "Movie soundtracks" else it.value }
+        val r = withContext(disk) { Triple(Library.scan(app), db.favs(), db.playlists()) }
+        chosen = withContext(disk) { db.categories() }.mapValues { if (it.value == "Soundtracks") "Movie soundtracks" else it.value }
         sounds = withContext(Dispatchers.IO) { db.sounds() }
         infos = withContext(Dispatchers.IO) { db.infos() }
         everything = r.first
         favs = r.second
         playlists = r.third
+        prepareStyles()
         applyFilter()
     }
+
+    /** Genre and year as read from the file, where Android's index is behind. */
+    private fun detailed(s: Song): Song = infos[s.path]?.takeIf { it.modified == s.modifiedSec && it.genre != null }?.let { s.copy(genre = it.genre.orEmpty(), year = it.year) } ?: s
+
+    /** What each song's own details say it is; blank when they say nothing. Remembered, because working it out for a whole library takes a moment. */
+    private val styles = java.util.concurrent.ConcurrentHashMap<Song, String>()
+    private fun styleFor(s: Song): String? = chosen[s.path] ?: styles.getOrPut(s) { categoryOf(s, emptyMap()).orEmpty() }.ifEmpty { null }
+    private suspend fun prepareStyles() { val all = everything; withContext(Dispatchers.Default) { for (s in all) { val x = detailed(s); styles.getOrPut(x) { categoryOf(x, emptyMap()).orEmpty() } } } }
 
     private fun applyFilter() {
         folders = everything.groupingBy { it.folder }.eachCount().toList().sortedBy { it.first.substringAfterLast('/').lowercase() }
         songs = everything.filter { folderOn(it.folder) && it.durationMs >= minSeconds * 1000L }
-            .map { s -> infos[s.path]?.takeIf { it.modified == s.modifiedSec && it.genre != null }?.let { s.copy(genre = it.genre.orEmpty(), year = it.year) } ?: s }
+            .map { detailed(it) }
             .sortedBy { it.title.lowercase() }
+        allByPath = everything.associateBy { it.path }
         byPath = songs.associateBy { it.path }
         refreshCategories()
     }
 
     private fun refreshCategories() {
         moods = moodsOf(sounds.filter { it.value.energy >= 0 && it.key in byPath })
-        categories = songs.mapNotNull { s -> categoryOf(s, chosen)?.let { s.path to it } }.toMap()
+        categories = songs.mapNotNull { s -> styleFor(s)?.let { s.path to it } }.toMap()
         guesses = guessCategories(songs, categories) + onlineGuesses.filterKeys { it !in categories }
     }
 
@@ -255,6 +272,7 @@ class Vm(app: Application) : AndroidViewModel(app) {
             }
             if (fresh.isNotEmpty()) {
                 infos = infos + fresh
+                prepareStyles()
                 applyFilter()
                 rebuildMixes()
             }
@@ -418,7 +436,7 @@ class Vm(app: Application) : AndroidViewModel(app) {
         chosen = if (name == null) chosen - paths.toSet() else chosen + paths.associateWith { name }
         refreshCategories()
         rebuildMixes()
-        viewModelScope.launch(Dispatchers.IO.limitedParallelism(1)) { db.setCategory(paths, name) }
+        viewModelScope.launch(disk) { db.setCategory(paths, name) }
     }
 
     fun acceptGuesses() {
@@ -510,7 +528,7 @@ class Vm(app: Application) : AndroidViewModel(app) {
     fun toggleFav(path: String) {
         val on = path !in favs
         favs = if (on) listOf(path) + favs else favs - path
-        viewModelScope.launch(Dispatchers.IO) { db.setFav(path, on) }
+        viewModelScope.launch(disk) { db.setFav(path, on) }
     }
 
     fun createPlaylist(name: String, paths: List<String> = emptyList()) = viewModelScope.launch {
@@ -530,7 +548,7 @@ class Vm(app: Application) : AndroidViewModel(app) {
 
     fun savePlaylist(p: Playlist, paths: List<String>) {
         playlists = playlists.map { if (it.id == p.id) it.copy(paths = paths) else it }
-        viewModelScope.launch(Dispatchers.IO.limitedParallelism(1)) { db.setPlaylist(p.id, paths) }
+        viewModelScope.launch(disk) { db.setPlaylist(p.id, paths) }
     }
 
     fun renamePlaylist(p: Playlist, name: String) = viewModelScope.launch {
@@ -565,12 +583,6 @@ class Vm(app: Application) : AndroidViewModel(app) {
             override fun onEvents(player: Player, events: Player.Events) {
                 sync(events.contains(Player.EVENT_TIMELINE_CHANGED))
             }
-
-            override fun onPlayerError(error: PlaybackException) {
-                val name = byPath[c.currentMediaItem?.mediaId]?.title ?: "this song"
-                message = "Couldn't play $name"
-                if (c.hasNextMediaItem()) { c.seekToNextMediaItem(); c.prepare(); c.play() }
-            }
         })
         sync(true)
         restoreQueue()
@@ -593,16 +605,19 @@ class Vm(app: Application) : AndroidViewModel(app) {
         val (paths, i, pos) = withContext(Dispatchers.IO) { SavedQueue.load(getApplication()) }
         if (paths.isEmpty() || c.mediaItemCount > 0) return
         val current = paths.getOrNull(i)
-        val list = paths.mapNotNull { byPath[it] }
+        val list = paths.mapNotNull { songAt(it) }
         if (list.isEmpty()) return
+        val before = withContext(Dispatchers.IO) { SavedQueue.original(getApplication()) }
+        if (c.mediaItemCount > 0) return
         val at = list.indexOfFirst { it.path == current }
-        original = list.map { it.path }
+        // Turning shuffle off after a restart still brings back the order from before it
+        original = if (shuffle && before.isNotEmpty()) before else list.map { it.path }
         c.setMediaItems(list.map { it.toMediaItem() }, at.coerceAtLeast(0), if (at < 0) 0 else pos)
         c.prepare()
     }
 
     val position: Long get() = controller?.currentPosition ?: 0
-    val duration: Long get() = controller?.duration?.takeIf { it != C.TIME_UNSET && it > 0 } ?: now?.let { byPath[it.path]?.durationMs } ?: 0
+    val duration: Long get() = controller?.duration?.takeIf { it != C.TIME_UNSET && it > 0 } ?: now?.let { songAt(it.path)?.durationMs } ?: 0
 
     fun play(list: List<Song>, start: Int = 0, shuffled: Boolean? = null) {
         val c = controller ?: return
@@ -678,13 +693,18 @@ class Vm(app: Application) : AndroidViewModel(app) {
 
     // ---------- editing details ----------
 
-    /** Returns the paths that failed, with the reason. */
+    /** Returns the paths that failed, with the reason. Once started it carries on to the last song, even if the edit screen is closed. */
     suspend fun saveTags(paths: List<String>, edit: TagEdit): Map<String, String> {
-        val failed = LinkedHashMap<String, String>()
-        for (p in paths) write(p, edit)?.let { failed[p] = it }
-        afterSaves(paths)
-        fixes.removeAll { it.song.path in paths && it.song.path !in failed && it.state != FixState.Saving }
-        return failed
+        var watched = true
+        val work = viewModelScope.async {
+            val failed = LinkedHashMap<String, String>()
+            for (p in paths) write(p, edit)?.let { failed[p] = it }
+            afterSaves(paths)
+            fixes.removeAll { it.song.path in paths && it.song.path !in failed && it.state != FixState.Saving }
+            if (!watched) message = if (failed.isEmpty()) "Saved ${count(paths.size, "song")}" else "${failed.size} of ${count(paths.size, "song")} couldn't be saved"
+            failed
+        }
+        return try { work.await() } catch (e: CancellationException) { watched = false; throw e }
     }
 
     /** Changes one file. If it is the song being played, playback pauses only while that file is written. */
@@ -712,7 +732,7 @@ class Vm(app: Application) : AndroidViewModel(app) {
         controller?.let { c ->
             for (i in 0 until c.mediaItemCount) {
                 val m = c.getMediaItemAt(i)
-                if (m.mediaId in paths) byPath[m.mediaId]?.let { c.replaceMediaItem(i, it.toMediaItem(uid(m))) }
+                if (m.mediaId in paths) songAt(m.mediaId)?.let { c.replaceMediaItem(i, it.toMediaItem(uid(m))) }
             }
         }
         rebuildMixes()

@@ -78,6 +78,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -87,17 +88,15 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.core.graphics.drawable.toBitmap
 import androidx.core.view.WindowCompat
 import androidx.media3.common.Player
-import coil.imageLoader
-import coil.request.ImageRequest
-import coil.request.SuccessResult
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.withContext
+import kotlinx.coroutines.launch
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
 
@@ -166,7 +165,8 @@ private fun Root(vm: Vm, dark: Boolean) {
     val asker = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { vm.confirmed(it.resultCode == android.app.Activity.RESULT_OK) }
     LaunchedEffect(vm.confirm) { vm.confirm?.let { vm.confirm = null; asker.launch(androidx.activity.result.IntentSenderRequest.Builder(it).build()) } }
     val snack = remember { SnackbarHostState() }
-    LaunchedEffect(vm.message) { vm.message?.let { vm.message = null; snack.showSnackbar(it) } }
+    // Not keyed on the message: clearing it would then stop the effect, and the message would vanish at once
+    LaunchedEffect(snack) { snapshotFlow { vm.message }.collect { m -> if (m != null) { vm.message = null; snack.currentSnackbarData?.dismiss(); launch { snack.showSnackbar(m) } } } }
 
     BackHandler(vm.stack.size > 1 || vm.stack.first() != Screen.Home) { if (vm.stack.size > 1) vm.back() else vm.tab(Screen.Home) }
 
@@ -174,7 +174,7 @@ private fun Root(vm: Vm, dark: Boolean) {
         BoxWithConstraints(Modifier.fillMaxSize()) {
             val rail = maxWidth >= 600.dp
             val panel = maxWidth >= 1000.dp && maxHeight >= 600.dp && maxWidth > maxHeight
-            val song = vm.now?.let { q -> vm.byPath[q.path] }
+            val song = vm.now?.let { q -> vm.songAt(q.path) }
             Row(Modifier.fillMaxSize()) {
                 if (rail) NavigationRail(containerColor = MaterialTheme.colorScheme.surfaceContainer, windowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Start + WindowInsetsSides.Vertical)) {
                     Spacer(Modifier.weight(1f))
@@ -278,7 +278,7 @@ private fun MiniPlayer(vm: Vm, song: Song) {
 
 @Composable
 private fun NowPlaying(vm: Vm) {
-    val song = vm.now?.let { vm.byPath[it.path] } ?: return
+    val song = vm.now?.let { vm.songAt(it.path) } ?: return
     val c = MaterialTheme.colorScheme
     val ctx = LocalContext.current
     var showQueue by remember { mutableStateOf(false) }
@@ -287,16 +287,7 @@ private fun NowPlaying(vm: Vm) {
     var showEnh by remember { mutableStateOf(false) }
     var showEq by remember { mutableStateOf(false) }
     var askFloat by remember { mutableStateOf(false) }
-    var tint by remember { mutableStateOf<Color?>(null) }
-    LaunchedEffect(song.art) {
-        val r = ctx.imageLoader.execute(ImageRequest.Builder(ctx).data(song.art).size(120).allowHardware(false).build())
-        tint = (r as? SuccessResult)?.let { ok ->
-            withContext(Dispatchers.Default) {
-                val p = coverPalette(ok.drawable.toBitmap())
-                (p.vibrantSwatch ?: p.mutedSwatch ?: p.dominantSwatch)?.let { Color(it.rgb) }
-            }
-        }
-    }
+    val tint = coverTint(song)
     val top by animateColorAsState(lerp(c.background, tint ?: c.primaryContainer, 0.42f), label = "tint")
     BackHandler { vm.playerOpen = false }
 
@@ -418,7 +409,10 @@ private fun PlayerPanel(vm: Vm, song: Song) {
         Column(Modifier.padding(horizontal = 24.dp).padding(top = 16.dp)) {
             val m = Modifier.fillMaxWidth()
             // The visual rests here while the full player is open, so only one is being drawn.
-            if (vm.viz.on && !vm.playerOpen && !vm.quizOpen) Visual(song, null, vm.viz, vm.playing, m.aspectRatio(1.35f).clip(soft(14.dp)).swipeStyles(vm).clickable(onClickLabel = "Open player") { vm.playerOpen = true })
+            if (vm.viz.on && !vm.playerOpen && !vm.quizOpen) {
+                Visual(song, null, vm.viz, vm.playing, m.aspectRatio(1.35f).clip(soft(14.dp)).swipeStyles(vm).clickable(onClickLabel = "Open player") { vm.playerOpen = true })
+                VisualChanger(vm, song)
+            }
             else Box(m.aspectRatio(1.35f), contentAlignment = Alignment.Center) { Cover(song, Modifier.fillMaxHeight().aspectRatio(1f).clickable(onClickLabel = "Open player") { vm.playerOpen = true }, 14.dp) }
             Spacer(Modifier.height(14.dp))
             Titles(vm, song)
@@ -461,7 +455,7 @@ private fun SeekBar(vm: Vm) {
     val shown = drag ?: (pos.toFloat() / dur).coerceIn(0f, 1f)
     val c = MaterialTheme.colorScheme
     Slider(
-        shown, { drag = it }, Modifier.fillMaxWidth().padding(top = 8.dp),
+        shown, { drag = it }, Modifier.semantics { contentDescription = "Position in the song"; stateDescription = "${time((shown * dur).toLong())} of ${time(dur)}" }.fillMaxWidth().padding(top = 8.dp),
         onValueChangeFinished = { drag?.let { vm.seek((it * dur).toLong()) }; drag = null },
         colors = SliderDefaults.colors(thumbColor = c.primary, activeTrackColor = c.primary, inactiveTrackColor = c.outlineVariant),
     )
@@ -490,7 +484,7 @@ private fun ColumnScope.QueueList(vm: Vm) {
     LazyColumn(Modifier.fillMaxWidth().weight(1f, fill = false), state = list) {
         itemsIndexed(vm.queue, key = { _, q -> q.uid }) { i, q ->
             ReorderableItem(drag, key = q.uid) { lifted ->
-                val song = vm.byPath[q.path] ?: return@ReorderableItem
+                val song = vm.songAt(q.path) ?: return@ReorderableItem
                 Row(Modifier.background(if (lifted) MaterialTheme.colorScheme.surfaceContainerHighest else MaterialTheme.colorScheme.surfaceContainerLow)) {
                     SongRow(song, q.uid == vm.now?.uid, trailing = {
                         Row {

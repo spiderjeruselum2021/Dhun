@@ -179,6 +179,15 @@ class BrainTest {
     }
 
     /** Every pattern draws something at every shape of screen, loud or silent, and never a broken number. */
+    @Test fun everyPatternSaysWhatItIs() {
+        VizStyle.entries.forEach { assertEquals(it.name, it.maths, it in IDEAS) }
+        // Settings saved by an earlier version, before the last field was added
+        val old = Viz.load("true|Newton|Cyber|200.0|330.0|28|1.0|1.6|true|0.1")
+        assertEquals(VizStyle.Newton, old.style); assertEquals(0.1f, old.delay); assertEquals(VizAuto.Off, old.auto)
+        val l = Levels(28).also { x -> for (i in 0 until 28) x.bar[i] = i / 28f }
+        assertEquals(13.5f / 28, l.loud, 1e-4f); assertEquals(1.5f / 28, l.bass, 1e-4f)
+    }
+
     @Test fun patternsStaySound() {
         class Check(override val w: Float, override val h: Float) : Easel {
             override var add = false; var drawn = 0

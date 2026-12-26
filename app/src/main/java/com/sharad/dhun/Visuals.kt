@@ -3,6 +3,9 @@ package com.sharad.dhun
 import android.graphics.Bitmap
 import android.graphics.Paint
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -35,11 +38,14 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import androidx.media3.common.C
 import androidx.media3.exoplayer.audio.TeeAudioProcessor
 import java.nio.ByteBuffer
@@ -148,12 +154,15 @@ private class Engine {
     private var slowFor = 0f
     private var paced: VizStyle? = null
     private var stuck = 0
+    private var since = 0f
 
     fun step(dt: Float, playing: Boolean, v: Viz, colours: List<Color>, shape: Float) {
         time += dt
         // Smooth movement matters more than sharpness, so a device that cannot do both works out fewer points
-        if (v.style != paced) { paced = v.style; pace = 0.02f; slowFor = 0f; easel.share = 1f }
-        if (easel.sharp && !Shared.alwaysSharp && v.style in SHARP && easel.share > 0.3f) {
+        if (v.style != paced) { paced = v.style; pace = 0.02f; slowFor = 0f; stuck = 0; since = 0f; easel.share = 1f }
+        since += dt
+        // The first moments don't count: the little program is still being prepared then. Nor does a pause, when fewer pictures are drawn anyway.
+        if (playing && since > 0.7f && easel.sharp && !Shared.alwaysSharp && v.style in SHARP && easel.share > 0.3f) {
             pace += (dt - pace) * 0.1f; slowFor = if (pace > 0.030f) slowFor + dt else 0f
             // Two very slow frames in a row are reason enough
             stuck = if (dt > 0.095f) stuck + 1 else 0
@@ -262,7 +271,7 @@ private class Engine {
     private val effects = HashMap<String, Effect>()
     private var ready: Effect? = null
     private inline fun sharp(name: String, fill: (Effect) -> Unit): Boolean {
-        if (!easel.sharp) { ready = null; return false }
+        if (!easel.can(name)) { ready = null; return false }
         val x = effects.getOrPut(name) { Effect(name) }; fill(x); ready = x
         return true
     }
@@ -916,7 +925,9 @@ val at = androidx.compose.ui.unit.IntOffset((i * sw - sw * 0.5f).roundToInt(), (
 @Composable
 fun Visual(song: Song?, cover: Color?, viz: Viz, isPlaying: Boolean, modifier: Modifier = Modifier) {
     val v by rememberUpdatedState(viz)
-    val colours by rememberUpdatedState(paletteOf(viz, cover))
+    // Where nobody has worked out the cover's colour yet, such as the floating player, it is done here
+    val own = if (cover == null && viz.colours == VizColours.Cover) coverTint(song) else null
+    val colours by rememberUpdatedState(paletteOf(viz, cover ?: own))
     val playing by rememberUpdatedState(isPlaying)
     val engine = remember { Engine() }
     var frame by remember { mutableLongStateOf(0L) }
@@ -924,10 +935,12 @@ fun Visual(song: Song?, cover: Color?, viz: Viz, isPlaying: Boolean, modifier: M
     DisposableEffect(Unit) { SoundTap.watchers++; onDispose { SoundTap.watchers-- } }
     LaunchedEffect(Unit) {
         var last = 0L
+        var rest = 0f
         while (true) withFrameNanos { t ->
-            // About 60 pictures a second is plenty, even on a 120 Hz screen.
+            // About 60 pictures a second is plenty, even on a 120 Hz screen, and half of that once the music has stopped and settled.
             if (last == 0L) last = t
-            else if (t - last > 12_000_000) {
+            else if (t - last > (if (rest > 2f) 30_000_000 else 10_000_000)) {
+                rest = if (playing) 0f else rest + (t - last) / 1e9f
                 engine.step(min(0.1f, (t - last) / 1e9f), playing, v, colours, shape)
                 last = t
                 frame = t
@@ -1001,12 +1014,15 @@ private class CanvasEasel : Easel {
     var share = 1f
     private val node by lazy { android.graphics.RenderNode("visual") }
     /** These little programs need Android 13. */
-    var sharp = android.os.Build.VERSION.SDK_INT >= 33
+    val sharp = android.os.Build.VERSION.SDK_INT >= 33
+    // One that fails is given up on its own. The others carry on.
+    private val failed = HashSet<String>()
+    fun can(name: String) = sharp && name !in failed
     private val programs = HashMap<String, Any>()
     private val grids = arrayOfNulls<Bitmap>(3)
     private var turn = 0
     override fun effect(x: Effect): Boolean {
-        if (!sharp || android.os.Build.VERSION.SDK_INT < 33) return false
+        if (!can(x.name) || android.os.Build.VERSION.SDK_INT < 33) return false
         try {
             val s = programs.getOrPut(x.name) { android.graphics.RuntimeShader(EFFECTS.getValue(x.name)) } as android.graphics.RuntimeShader
             val less = share < 0.99f && on.isHardwareAccelerated; val sw = if (less) kotlin.math.ceil(w * share) else w; val sh = if (less) kotlin.math.ceil(h * share) else h
@@ -1030,7 +1046,7 @@ private class CanvasEasel : Easel {
             plain.shader = null
             return true
         } catch (e: RuntimeException) {
-            android.util.Log.w("dhun", "visual: ${x.name} ${e.message}"); plain.shader = null; sharp = false
+            android.util.Log.w("dhun", "visual: ${x.name} ${e.message}"); plain.shader = null; failed += x.name
             return false
         }
     }
@@ -1058,28 +1074,31 @@ fun FullVisual(vm: Vm, song: Song, cover: Color?, close: () -> Unit) {
         val window = (view.context as? android.app.Activity)?.window
         val bars = window?.let { WindowCompat.getInsetsController(it, view) }
         view.keepScreenOn = true
+        bars?.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
         bars?.hide(WindowInsetsCompat.Type.systemBars())
         onDispose { Shared.vizLocked = false; view.keepScreenOn = false; bars?.show(WindowInsetsCompat.Type.systemBars()) }
     }
     val locked = Shared.vizLocked
     var shown by remember { mutableIntStateOf(1) } // goes up on every touch, 0 means hidden
-    LaunchedEffect(shown, locked, vm.viz.style, song.path) { if (shown > 0) { kotlinx.coroutines.delay(3500); shown = 0 } }
-    Box(Modifier.fillMaxSize().background(Color(0xFF080A1C)).swipeStyles(vm).pointerInput("tap") { detectTapGestures { shown = if (shown > 0) 0 else 1 } }) {
+    LaunchedEffect(shown, locked, vm.viz.style, song.path) { if (shown > 0) { kotlinx.coroutines.delay(5000); shown = 0 } }
+    Box(Modifier.fillMaxSize().background(Color(0xFF080A1C)).swipeStyles(vm).pointerInput("tap") { detectTapGestures { shown = if (shown > 0) 0 else 1 } }
+        .semantics { onClick("Show or hide the controls") { shown = if (shown > 0) 0 else 1; true } }) {
         Visual(song, cover, vm.viz, vm.playing, Modifier.fillMaxSize())
-        if (shown > 0) {
-            Row(Modifier.align(Alignment.TopEnd).padding(18.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        AnimatedVisibility(shown > 0, Modifier.fillMaxSize(), fadeIn(), fadeOut()) { Box(Modifier.fillMaxSize()) {
+            Row(Modifier.align(Alignment.TopEnd).windowInsetsPadding(WindowInsets.displayCutout).padding(18.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 if (!locked) {
                     Round(Ic.Dice, "Random visual") { vm.changeViz(rollViz(vm.viz, Random)); shown++ }
                     Round(Ic.Unlock, "Lock this visual") { Shared.vizLocked = true; shown++ }
                     Round(Ic.Close, "Close full screen", close)
                 } else Round(Ic.Lock, "Unlock") { Shared.vizLocked = false; shown++ }
             }
-            Column(Modifier.align(Alignment.BottomStart).padding(28.dp)) {
-                Text(song.title, style = MaterialTheme.typography.headlineSmall, color = Color.White, maxLines = 2)
-                Text(if (locked) "${vm.viz.style.label} is locked. Tap the lock to change it or close." else "${vm.viz.style.label}. Swipe sideways to change.", style = MaterialTheme.typography.bodyMedium, color = Color(0xCCFFFFFF))
-                IDEAS[vm.viz.style]?.let { Text(it, Modifier.padding(top = 6.dp).widthIn(max = 420.dp), style = MaterialTheme.typography.bodyMedium, color = Color(0xCCFFFFFF)) }
+            // The words sit on a shade of their own, or a bright visual would swallow them
+            Column(Modifier.align(Alignment.BottomStart).fillMaxWidth().background(Brush.verticalGradient(0f to Color(0x0005060F), 0.4f to Color(0xA605060F), 1f to Color(0xE605060F))).windowInsetsPadding(WindowInsets.displayCutout).padding(start = 28.dp, end = 28.dp, top = 64.dp, bottom = 28.dp)) {
+                Text(song.title, style = MaterialTheme.typography.headlineSmall, color = Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(if (locked) "${vm.viz.style.label} is locked. Tap the lock to change it or close." else "${vm.viz.style.label}. Swipe sideways to change.", Modifier.padding(top = 2.dp), style = MaterialTheme.typography.bodyMedium, color = Color(0xE6FFFFFF))
+                IDEAS[vm.viz.style]?.let { Text(it, Modifier.padding(top = 6.dp).widthIn(max = 480.dp), style = MaterialTheme.typography.bodyMedium, color = Color(0xE6FFFFFF)) }
             }
-        }
+        } }
     }
 }
 
@@ -1124,16 +1143,18 @@ fun VisualSheet(vm: Vm, song: Song, cover: Color?, full: () -> Unit, close: () -
                 TextButton({ close(); full() }) { Text("Full screen") }
             }
             Visual(song, cover, vm.viz, vm.playing, Modifier.padding(vertical = 8.dp).fillMaxWidth().height(if (isShort()) 84.dp else 190.dp).clip(soft(14.dp)).swipeStyles(vm))
-            IDEAS[v.style]?.let { Text(it, Modifier.padding(bottom = 6.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            IDEAS[v.style]?.let { Text(it, Modifier.padding(bottom = 6.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, minLines = if (isShort()) 1 else 2) }
             if (!vm.playing) Text("Play a song to see it move.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         LazyColumn(Modifier.fillMaxWidth().weight(1f), contentPadding = PaddingValues(bottom = 28.dp)) {
             item {
-                for (f in Family.entries) {
-                    if (f != Family.Classic) Text(if (f == Family.Maths) "Mathematical patterns" else "Laws of physics", Modifier.padding(start = 24.dp, top = 8.dp, bottom = 4.dp), style = MaterialTheme.typography.titleSmall)
-                    FlowRow(Modifier.padding(horizontal = 24.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        VizStyle.entries.filter { it.family == f && (chipVisuals || !it.chip) }.forEach { s -> FilterChip(v.style == s, { vm.changeViz(v.copy(style = s, on = true)) }, { Text(s.label) }) }
-                    }
+                // One family at a time, starting with that of the visual now showing
+                var shelf by remember(v.style.family) { mutableStateOf(v.style.family) }
+                SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 4.dp)) {
+                    Family.entries.forEachIndexed { i, f -> SegmentedButton(shelf == f, { shelf = f }, SegmentedButtonDefaults.itemShape(i, Family.entries.size), icon = {}) { Text(f.label, maxLines = 1) } }
+                }
+                FlowRow(Modifier.padding(horizontal = 24.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    VizStyle.entries.filter { it.family == shelf && (chipVisuals || !it.chip) }.forEach { s -> FilterChip(v.style == s, { vm.changeViz(v.copy(style = s, on = true)) }, { Text(s.label) }) }
                 }
                 Row(Modifier.fillMaxWidth().clickable { vm.changeViz(v.copy(on = !v.on)) }.padding(horizontal = 24.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text("Show in the player instead of the cover", Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)

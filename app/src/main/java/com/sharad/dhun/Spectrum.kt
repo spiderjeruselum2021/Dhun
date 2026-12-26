@@ -124,8 +124,10 @@ class Levels(val size: Int) {
         }
     }
 
-    val loud: Float get() = bar.average().toFloat()
-    val bass: Float get() = bar.take(max(1, size / 6)).average().toFloat()
+    // Asked for many times in every picture, so nothing is made along the way
+    val loud: Float get() = mean(size)
+    val bass: Float get() = mean(max(1, size / 6))
+    private fun mean(n: Int): Float { var s = 0f; for (i in 0 until n) s += bar[i]; return s / n }
 }
 
 /** Follows the sound being heard, which is a little behind the sound being prepared. */
@@ -146,7 +148,7 @@ fun waveStart(s: FloatArray, room: Int): Int {
 }
 
 /** Which family a visual belongs to. */
-enum class Family { Classic, Maths, Physics }
+enum class Family(val label: String) { Classic("Classic"), Maths("Mathematics"), Physics("Physics") }
 
 /** [maths] is true for everything in Patterns.kt and Physics.kt. Those marked [chip] can only be drawn by the graphics chip, on Android 13 or later. */
 enum class VizStyle(val label: String, val maths: Boolean = false, val chip: Boolean = false, val physics: Boolean = false) { Bars("Bars"), Mirror("Mirror bars"), Wave("Wave"), Ring("Ring"), Swirl("Swirl"), Fire("Fire"),
@@ -173,7 +175,7 @@ fun visuals() = VizStyle.entries.filter { it != VizStyle.Video && (chipVisuals |
 
 /** The idea behind each visual, in one line. */
 val IDEAS = mapOf(
-    VizStyle.Pythagoras to "The two small squares on a right-angled triangle always equal the big one.",
+    VizStyle.Pythagoras to "On a right-angled triangle, the two small squares together equal the big one.",
     VizStyle.Fibonacci to "Seeds placed one golden angle apart, the way a sunflower packs them.",
     VizStyle.Euclid to "A circle inside a triangle inside a circle, without end.",
     VizStyle.Newton to "Glass bends each colour by its own amount, so white light opens into a rainbow.",
@@ -194,13 +196,13 @@ val IDEAS = mapOf(
     VizStyle.Conway to "Cells live with two or three neighbours and are born with three.",
     VizStyle.Turing to "Two substances that spread and react, the way a leopard may get its spots.",
     VizStyle.Poincare to "Seven-sided tiles of equal size, possible only where space itself is curved.",
-    VizStyle.Apollonius to "Between any three touching circles there is always room for one more.",
+    VizStyle.Apollonius to "Between three circles that all touch, there is always room for one more.",
     VizStyle.Julia to "The Mandelbrot rule with the added number held still. Each number has its own shape.",
     VizStyle.Raphson to "Newton's way of solving an equation. Colour shows which answer each point falls into.",
-    VizStyle.Hopf to "A ball in four dimensions is made of circles, and every two of them are linked.",
-    VizStyle.Dragon to "Fold a strip of paper in half again and again, then open every fold.",
-    VizStyle.Ulam to "Count in a spiral and light up the primes. They fall into lines, and nobody fully knows why.",
-    VizStyle.Tables to "Join each number on a circle to its multiple, and heart shapes appear.",
+    VizStyle.Hopf to "The surface of a four-dimensional ball is made of circles, and every two of them are linked.",
+    VizStyle.Dragon to "Fold a strip of paper in half again and again, then open every fold to a right angle.",
+    VizStyle.Ulam to "Count in a spiral and light up the primes. Many fall into lines, and nobody has proved why.",
+    VizStyle.Tables to "Join each number on a circle to its double and a heart appears. Other multiples draw petals.",
     VizStyle.Tesseract to "The shadow of a four-dimensional cube as it turns.",
     VizStyle.Einstein to "Gravity bends light, so you see the far side of the glowing disc above the black hole.",
     VizStyle.Young to "Waves through two slits add up in some places and cancel in others.",

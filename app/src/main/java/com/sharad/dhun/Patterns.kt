@@ -317,12 +317,12 @@ class Patterns(private val rnd: Random = Random.Default) : Strokes() {
     private fun newton() {
         val turn = m.t * 0.16f; val r = s * (0.17f + 0.012f * m.kick)
         val bands = 16; val corner = TAU / 6
-        val into = (54 + 9 * sin(m.t * 0.45f)) * TAU / 360
+        val into = (54 + 5 * sin(m.t * 0.45f)) * TAU / 360
         e.add = true
         for (k in 0 until 3) {
             val a = turn + k * TAU / 3
             val gx = cx + cos(a) * r * 0.866f; val gy = cy + sin(a) * r * 0.866f
-            val back = a - into + 0.5f
+            val back = a - into
             val fx = gx + cos(back) * far * 1.5f; val fy = gy + sin(back) * far * 1.5f
             for ((wide, al) in listOf(0.040f to 0.06f, 0.018f to 0.16f, 0.006f to 0.9f)) { p(fx, fy); p(gx, gy); lines(s * wide * (0.8f + 0.7f * m.loud), fade(-1, al * (0.6f + 0.5f * m.loud))) }
             // Snell's law, once on the way in and once on the way out
@@ -331,7 +331,7 @@ class Patterns(private val rnd: Random = Random.Default) : Strokes() {
                 val glass = 1.42f + 0.29f * b / bands
                 val inside = asin(sin(into) / glass)
                 val leave = asin((glass * sin(corner - inside)).coerceIn(-1f, 1f))
-                spread[b] = out - 0.62f + leave
+                spread[b] = out + leave
             }
             val ex = -sin(out); val ey = cos(out)
             for (b in 0 until bands) {
@@ -742,7 +742,7 @@ class Patterns(private val rnd: Random = Random.Default) : Strokes() {
 
     private fun lorenz() {
         val count = storm.size / 3; val turn = -0.785f + 0.75f * sin(m.t * 0.22f); val c = cos(turn); val z = sin(turn); val tip = 0.25f * sin(m.t * 0.23f)
-        val ct = cos(tip); val st = sin(tip); val wide = min(s * 0.56f, w * 0.52f) * (1 + 0.05f * m.bass); val tall = min(h * 0.42f, wide * 1.6f)
+        val ct = cos(tip); val st = sin(tip); val wide = min(s * 0.56f, w * 0.445f) * (1 + 0.05f * m.bass); val tall = min(h * 0.42f, wide * 1.6f)
         fun put(i: Int) {
             val x = storm[i * 3] * c - storm[i * 3 + 1] * z; val d = storm[i * 3] * z + storm[i * 3 + 1] * c; val y = -storm[i * 3 + 2]
             val near = 1 / (1 - 0.22f * (d * ct - y * st)); p(cx + x * wide * near, cy + (y * ct + d * st) * tall * near)
@@ -821,7 +821,7 @@ class Patterns(private val rnd: Random = Random.Default) : Strokes() {
         for (tile in 0 until tiles) for (j in 0 until 1024 step chunk) {
             val at = j / 1024f; val q = tile + at
             for (i in j..min(1023, j + chunk)) {
-                val a = maze[i * 2 + 1]; val b = maze[i * 2]; val along = (tile + b - tiles / 2f) * size; val across = ((if (tile % 2 == 0) a else a) - 0.5f) * size
+                val a = maze[i * 2 + 1]; val b = maze[i * 2]; val along = (tile + b - tiles / 2f) * size; val across = (a - 0.5f) * size
                 if (up) p(cx + across, cy + along) else p(cx + along, cy + across)
             }
             val l = m.level(fract(q * 2)); val run = (1 - fract(q * 1.5f - m.t * 0.16f)).pow(4); val c = pong(q * 2.4f - m.t * 0.2f)

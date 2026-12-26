@@ -71,6 +71,7 @@ class PlaybackService : MediaSessionService() {
             .build()
         tracker = Tracker(this, player)
         player.addListener(tracker)
+        player.addListener(Skipper(player))
         val checker = QualityChecker(this, player)
         player.addListener(checker)
         Shared.onEnhanceOn = { checker.check() }
@@ -110,7 +111,9 @@ class PlaybackService : MediaSessionService() {
 /** Remembers the queue so it can be restored after the app is closed. */
 object SavedQueue {
     private fun prefs(ctx: Context) = ctx.getSharedPreferences("queue", Context.MODE_PRIVATE)
-    fun savePaths(ctx: Context, paths: List<String>) = prefs(ctx).edit().putString("paths", paths.joinToString("\n")).apply()
+    /** [original] is the order before shuffling. */
+    fun savePaths(ctx: Context, paths: List<String>, original: List<String>) = prefs(ctx).edit().putString("paths", paths.joinToString("\n")).putString("original", original.joinToString("\n")).apply()
+    fun original(ctx: Context): List<String> = prefs(ctx).getString("original", "").orEmpty().split('\n').filter { it.isNotEmpty() }
     fun savePlace(ctx: Context, index: Int, pos: Long) = prefs(ctx).edit().putInt("index", index).putLong("pos", pos).apply()
     fun load(ctx: Context): Triple<List<String>, Int, Long> = prefs(ctx).let { p ->
         Triple(p.getString("paths", "").orEmpty().split('\n').filter { it.isNotEmpty() }, p.getInt("index", 0), p.getLong("pos", 0))
@@ -157,7 +160,8 @@ private class Tracker(private val ctx: Context, private val player: Player) : Pl
     override fun onTimelineChanged(timeline: Timeline, reason: Int) {
         if (reason != Player.TIMELINE_CHANGE_REASON_PLAYLIST_CHANGED || player.mediaItemCount == 0) return
         val paths = (0 until player.mediaItemCount).map { player.getMediaItemAt(it).mediaId }
-        io.launch { SavedQueue.savePaths(ctx, paths) }
+        val original = Shared.original
+        io.launch { SavedQueue.savePaths(ctx, paths, original) }
         savePlace()
     }
 
@@ -217,6 +221,19 @@ private class QualityChecker(private val ctx: Context, private val player: Playe
     }
 }
 
+/** Moves on when a file can't be played, also while the app's screen is closed. Music that was paused stays paused. */
+private class Skipper(private val player: Player) : Player.Listener {
+    private var failed = 0
+    override fun onPlaybackStateChanged(playbackState: Int) { if (playbackState == Player.STATE_READY) failed = 0 }
+    override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
+        Events.unplayable.tryEmit(player.currentMediaItem?.mediaMetadata?.title?.toString().orEmpty())
+        // Gives up once every song has failed, or a repeating queue of missing files would go round for ever
+        if (player.hasNextMediaItem() && ++failed < player.mediaItemCount) { player.seekToNextMediaItem(); player.prepare() }
+    }
+}
+
 object Events {
     val played = kotlinx.coroutines.flow.MutableSharedFlow<Unit>(extraBufferCapacity = 8)
+    /** Titles of songs that wouldn't play. */
+    val unplayable = kotlinx.coroutines.flow.MutableSharedFlow<String>(extraBufferCapacity = 8, onBufferOverflow = kotlinx.coroutines.channels.BufferOverflow.DROP_OLDEST)
 }

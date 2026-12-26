@@ -56,7 +56,7 @@ private val fields = listOf("Title" to "TITLE", "Artist" to "ARTIST", "Album" to
 @Composable
 fun EditScreen(vm: Vm, paths: List<String>) {
     val scope = rememberCoroutineScope()
-    val songs = remember(paths) { paths.mapNotNull { vm.byPath[it] } }
+    val songs = remember(paths) { paths.mapNotNull { vm.songAt(it) } }
     val one = songs.singleOrNull()
     if (songs.isEmpty()) return Empty("This song is no longer here", "It may have been moved or deleted.", "Go back") { vm.back() }
 
@@ -298,7 +298,7 @@ private fun FixRow(vm: Vm, e: FixEntry, ticked: Boolean, tick: (Boolean) -> Unit
         Row(Modifier.padding(start = 8.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Checkbox(ticked, tick, Modifier.semantics { contentDescription = "Select ${e.song.fileName}" })
             Text(e.song.fileName, Modifier.weight(1f).clickable { tick(!ticked) }.padding(vertical = 8.dp), style = MaterialTheme.typography.bodyMedium, color = if (current) c.tertiary else c.onSurface, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            IconBtn(if (current && vm.playing) Ic.Pause else Ic.Play, if (current && vm.playing) "Pause" else "Listen to ${e.song.fileName}") { if (current) vm.toggle() else vm.play(listOf(vm.byPath[e.song.path] ?: e.song)) }
+            IconBtn(if (current && vm.playing) Ic.Pause else Ic.Play, if (current && vm.playing) "Pause" else "Listen to ${e.song.fileName}") { if (current) vm.toggle() else vm.play(listOf(vm.songAt(e.song.path) ?: e.song)) }
         }
         when (e.state) {
             FixState.Looking, FixState.Saving -> LinearProgressIndicator(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 14.dp))

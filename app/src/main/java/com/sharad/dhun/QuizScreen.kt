@@ -182,6 +182,8 @@ private class Game(private val vm: Vm, private val scope: CoroutineScope, val pl
     fun pause(on: Boolean = !paused) { if (stage == Stage.Ask) { paused = on; if (on) player.pause() else player.play() } }
     fun replay() { if (stage == Stage.Ask && !paused || stage == Stage.Reveal) player.seekTo(startMs) }
     fun skip() { if (stage == Stage.Ask) choose(null) else next() }
+    /** Dhun has gone out of sight. The game waits where it is, and an answer stays up until it is tapped. */
+    fun rest() { if (stage == Stage.Ask) pause(true) else { job?.cancel(); player.pause() } }
     fun menu() { job?.cancel(); player.stop(); sel = 0; stage = Stage.Menu }
 }
 
@@ -203,7 +205,7 @@ fun QuizScreen(vm: Vm) {
     DisposableEffect(Unit) {
         goOn = vm.hush()
         view.keepScreenOn = true
-        val watch = LifecycleEventObserver { _, e -> if (e == Lifecycle.Event.ON_STOP) { if (g.stage == Stage.Ask) g.pause(true) else if (g.stage != Stage.Over) g.menu() } }
+        val watch = LifecycleEventObserver { _, e -> if (e == Lifecycle.Event.ON_STOP) g.rest() else if (e == Lifecycle.Event.ON_START && g.stage == Stage.Loading) g.ask() }
         life.lifecycle.addObserver(watch)
         onDispose { life.lifecycle.removeObserver(watch); view.keepScreenOn = false; g.player.release(); if (goOn && !handedOver) vm.resume() }
     }

@@ -162,7 +162,9 @@ fun LibraryScreen(vm: Vm) {
         }
         if (searching) {
             val q = norm(query)
-            val hits = remember(q, vm.songs) { if (q.isEmpty()) emptyList() else vm.songs.filter { q in norm("${it.title} ${it.artist} ${it.album} ${it.fileName}") } }
+            // Prepared once, so that typing stays quick in a large library
+            val names = remember(vm.songs) { vm.songs.map { norm("${it.title} ${it.artist} ${it.album} ${it.fileName}") } }
+            val hits = remember(q, vm.songs) { if (q.isEmpty()) emptyList() else vm.songs.filterIndexed { i, _ -> q in names[i] } }
             if (q.isNotEmpty() && hits.isEmpty()) Empty("No matches", "Nothing in your library matches \"$query\".") else SongList(vm, hits)
             return@Column
         }
@@ -459,7 +461,7 @@ fun StatsScreen(vm: Vm) {
                 }
             }
             items(list) { x ->
-                val s = vm.byPath[x.path]
+                val s = vm.songAt(x.path)
                 if (s != null) SongRow(s, vm.now?.path == s.path, note = "${s.artist}, ${count(x.plays, "play")}", trailing = { IconBtn(Ic.More, "Options for ${s.title}") { vm.menuFor = s } }) { vm.play(listOf(s)) }
                 else Text("${x.name}, ${count(x.plays, "play")} (no longer on this device)", Modifier.padding(horizontal = 20.dp, vertical = 10.dp), style = MaterialTheme.typography.bodyMedium, color = c.onSurfaceVariant)
             }

@@ -12,6 +12,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -77,7 +78,7 @@ fun DuplicatesScreen(vm: Vm) {
                 Switch(vm.dupEverywhere, { vm.changeDupEverywhere(it) })
             }
         }
-        if (groups.isEmpty()) return@Column Column { listen(); Empty("No duplicates found", if (vm.dupHeard) "Every song in your library sounds different." else "No two files share a name or details.", "Back to music") { vm.back() } }
+        if (groups.isEmpty()) return@Column Column(Modifier.verticalScroll(rememberScrollState())) { listen(); Empty("No duplicates found", if (vm.dupHeard) "Every song in your library sounds different." else "No two files share a name or details.", "Back to music") { vm.back() } }
         Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Button({ vm.deleteDups() }, enabled = ticked.isNotEmpty()) { Text(if (ticked.isEmpty()) "Nothing ticked" else "Delete ${ticked.size} (${mb(ticked.sumOf { it.size })})") }
             TextButton({ vm.tickExtras() }) { Text("Tick all extras") }

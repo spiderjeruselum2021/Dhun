@@ -31,6 +31,7 @@ import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.geometry.CornerRadius
@@ -282,7 +283,7 @@ private fun SeekRow(p: Player, pos: Long, moved: (Long) -> Unit) {
     val at = held ?: (pos.toFloat() / dur).coerceIn(0f, 1f)
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(time((at * dur).toLong()), style = MaterialTheme.typography.labelSmall, color = c.onSurfaceVariant)
-        Slider(at, { held = it }, Modifier.weight(1f).height(34.dp).padding(horizontal = 8.dp), onValueChangeFinished = { held?.let { p.seekTo((it * dur).toLong()); moved((it * dur).toLong()) }; held = null })
+        Slider(at, { held = it }, Modifier.semantics { contentDescription = "Position in the song" }.weight(1f).height(34.dp).padding(horizontal = 8.dp), onValueChangeFinished = { held?.let { p.seekTo((it * dur).toLong()); moved((it * dur).toLong()) }; held = null })
         Text(time(dur), style = MaterialTheme.typography.labelSmall, color = c.onSurfaceVariant)
     }
 }
@@ -379,7 +380,7 @@ private fun ShapedPlayer(p: Player, song: Song, playing: Boolean, repeat: Int, p
     val e = remember(points) { reach(points) }
     val d = LocalDensity.current.density
     val clip = remember(points, r, d) { GenericShape { _, _ -> addPath(pathOf(points, r.value * d, Offset((r.value * e[0] + rim.value) * d, (r.value * e[1] + rim.value) * d))) } }
-    val colours = paletteOf(Shared.viz, null)
+    val colours = paletteOf(Shared.viz, if (Shared.viz.colours == VizColours.Cover) coverTint(song) else null)
     val white = Color.White
     val dim = Color(0xD9FFFFFF)
     val lit = colours[2]

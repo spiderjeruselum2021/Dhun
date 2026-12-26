@@ -406,6 +406,23 @@ private fun rememberCoverArt(song: Song, size: Int): State<Bitmap?> {
     return art
 }
 
+/** The colour that stands out most on a song's cover. Null until it is known, and for songs without a cover. */
+@Composable
+fun coverTint(song: Song?): Color? {
+    val ctx = LocalContext.current
+    var tint by remember { mutableStateOf<Color?>(null) }
+    LaunchedEffect(song?.art) {
+        val r = song?.let { ctx.imageLoader.execute(ImageRequest.Builder(ctx).data(it.art).size(120).allowHardware(false).build()) }
+        tint = (r as? SuccessResult)?.let { ok ->
+            withContext(Dispatchers.Default) {
+                val p = coverPalette(ok.drawable.toBitmap())
+                (p.vibrantSwatch ?: p.mutedSwatch ?: p.dominantSwatch)?.let { Color(it.rgb) }
+            }
+        }
+    }
+    return tint
+}
+
 /** The main colours of a cover. The usual rules throw away skin tones, which would leave nothing of an all-orange cover, so those are asked again without them. */
 fun coverPalette(b: Bitmap): Palette = Palette.from(b).generate().let { if (it.swatches.isNotEmpty()) it else Palette.from(b).clearFilters().generate() }
 

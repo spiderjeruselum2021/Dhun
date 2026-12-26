@@ -402,10 +402,11 @@ class Db private constructor(ctx: Context) : SQLiteOpenHelper(ctx, "dhun.db", nu
         out
     }
 
-    /** A deleted copy hands its history, heart and playlist places to the copy that was kept. */
+    /** A deleted copy hands its history, heart, category and playlist places to the copy that was kept. */
     fun handOver(moves: Map<String, String>) = tx {
         for ((from, to) in moves) {
             execSQL("UPDATE plays SET path=? WHERE path=?", arrayOf(to, from))
+            execSQL("INSERT OR IGNORE INTO categories(path,name) SELECT ?,name FROM categories WHERE path=?", arrayOf(to, from))
             execSQL("UPDATE OR IGNORE favs SET path=? WHERE path=?", arrayOf(to, from))
             delete("favs", "path=?", arrayOf(from))
             execSQL("DELETE FROM playlist_songs WHERE path=? AND pid IN (SELECT pid FROM playlist_songs WHERE path=?)", arrayOf(from, to))

@@ -18,6 +18,8 @@ class Physics(private val rnd: Random = Random.Default) : Strokes() {
 
     fun draw(style: VizStyle, easel: Easel, mood: Mood, colours: IntArray) {
         if (!begin(easel, mood, colours)) return
+        // Trails are kept as places on the screen, so they start again when its shape changes
+        if (w != oldW || h != oldH) { oldW = w; oldH = h; pathN = 0; trackN = 0; reach = 0f }
         when (style) {
             VizStyle.Hopf -> hopf(); VizStyle.Dragon -> dragon(); VizStyle.Ulam -> ulam(); VizStyle.Tables -> tables(); VizStyle.Tesseract -> tesseract()
             VizStyle.Maxwell -> maxwell(); VizStyle.Doppler -> doppler(); VizStyle.Pendulum -> pendulum(); VizStyle.Huygens -> huygens(); VizStyle.Bodies -> bodies(); VizStyle.Tesla -> tesla()
@@ -25,6 +27,8 @@ class Physics(private val rnd: Random = Random.Default) : Strokes() {
         }
         e.add = false
     }
+
+    private var oldW = 0f; private var oldH = 0f
 
     // ---- The scenes that the graphics chip works out. See [EFFECTS] for how they look.
 
@@ -88,7 +92,7 @@ class Physics(private val rnd: Random = Random.Default) : Strokes() {
     // ---- Hopf: a ball in four dimensions is made of circles, and every two of them are linked
 
     private fun hopf() {
-        val steps = 56; val size = s * 0.235f * (1 + 0.05f * m.bass); val spin = m.t * 0.35f; val ca = cos(m.t * 0.17f); val sa = sin(m.t * 0.17f); val tip = 0.5f + 0.35f * sin(m.t * 0.13f); val ct = cos(tip); val st = sin(tip)
+        val steps = 72; val size = s * 0.212f * (1 + 0.05f * m.bass); val spin = m.t * 0.35f; val ca = cos(m.t * 0.17f); val sa = sin(m.t * 0.17f); val tip = 0.5f + 0.35f * sin(m.t * 0.13f); val ct = cos(tip); val st = sin(tip)
         e.add = true
         for (band in 0 until 4) {
             val lat = 0.55f + band * 0.52f + 0.18f * sin(m.t * 0.3f + band); val l = m.level(band / 4f + 0.05f); val a = cos(lat / 2); val b = sin(lat / 2); val many = 9 + band * 3
@@ -121,7 +125,7 @@ class Physics(private val rnd: Random = Random.Default) : Strokes() {
             val sn = if (lefts[i]) sa else -sa; val nx = dx * ca - dy * sn; dy = dx * sn + dy * ca; dx = nx
         }
         // Turned so that its ends lie along the longer side of the screen, swaying a little
-        val lean = (if (h > w) TAU / 4 else 0f) - kotlin.math.atan2(y, x) + 0.35f + 0.16f * sin(m.t * 0.17f); val cl = cos(lean); val sl = sin(lean)
+        val lean = (if (h > w) TAU / 4 else 0f) - kotlin.math.atan2(y, x) + 0.05f + 0.16f * sin(m.t * 0.17f); val cl = cos(lean); val sl = sin(lean)
         for (i in 0 until folds) { val u = at[i * 2] * cl - at[i * 2 + 1] * sl; val v = at[i * 2] * sl + at[i * 2 + 1] * cl; at[i * 2] = u; at[i * 2 + 1] = v; x0 = min(x0, u); x1 = max(x1, u); y0 = min(y0, v); y1 = max(y1, v) }
         val fit = max((x1 - x0) / (w * 0.92f), (y1 - y0) / (h * 0.92f)).coerceAtLeast(1e-3f); val ease = if (reach == 0f) 1f else min(1f, m.dt * 2)
         midX += ((x0 + x1) / 2 - midX) * ease; midY += ((y0 + y1) / 2 - midY) * ease; reach += (fit - reach) * ease
@@ -163,7 +167,8 @@ class Physics(private val rnd: Random = Random.Default) : Strokes() {
     // ---- Times tables: join each point on a circle to its double, its triple, and everything between
 
     private fun tables() {
-        val points = 260; val times = 2 + m.t * 0.10f; val r = s * 0.45f; val turn = -TAU / 4; val groups = 13
+        // Lingers at whole numbers, where the hearts and petals close, and turns back before the lines become a tangle
+        val at = 2 + 9 * pong(m.t * 0.011f); val points = 260; val times = at - 0.13f * sin(TAU * at); val r = s * 0.45f; val turn = -TAU / 4; val groups = 13
         e.add = true
         for (g in 0 until groups) {
             var i = g; val l = m.level(g / (groups - 1f))
@@ -208,7 +213,7 @@ class Physics(private val rnd: Random = Random.Default) : Strokes() {
             for (i in x.indices) { p(x[i], y[i]); val held = n; flares(held, s * (0.03f + 0.05f * d[i] + 0.03f * m.kick), fade(tone(1f), 0.16f)); dots(s * (0.010f + 0.020f * d[i]), fade(blend(tone(1f), -1, 0.6f), 0.95f)) }
         }
         e.add = true; val grow = 1 + 0.06f * m.bass + 0.04f * m.kick
-        show(cell24, s * 1.05f * grow, true); show(cube, s * 0.62f * grow, false); show(cube, s * 0.27f * grow, false)
+        show(cell24, s * 0.98f * grow, true); show(cube, s * 0.56f * grow, false); show(cube, s * 0.25f * grow, false)
     }
 
     // ---- Maxwell: magnets and the lines of their fields
@@ -248,10 +253,11 @@ class Physics(private val rnd: Random = Random.Default) : Strokes() {
     private val waves = ArrayDeque<FloatArray>(); private var sinceWave = 0f; private var way = 0f; private var srcX = 0f; private var srcY = 0f
 
     private fun doppler() {
-        val old = floatArrayOf(srcX, srcY); way += m.dt * (0.35f + 1.0f * m.loud)
-        srcX = sin(way * 0.9f) * min(0.40f * w / s, 0.75f); srcY = sin(way * 0.63f + 0.8f) * min(0.40f * h / s, 0.75f)
-        val speed = 0.55f; sinceWave += m.dt
-        if (sinceWave > 0.10f && (waves.isEmpty() || old[0] != 0f)) { sinceWave = 0f; val v = max(1e-3f, m.dt); waves.addFirst(floatArrayOf(srcX, srcY, 0f, (srcX - old[0]) / v, (srcY - old[1]) / v, m.bass, m.kick)) }
+        val speed = 0.55f; val sx = min(0.40f * w / s, 0.75f); val sy = min(0.40f * h / s, 0.75f); sinceWave += m.dt
+        // Always slower than its own waves, or they would no longer run ahead of it
+        val pace = hypot(cos(way * 0.9f) * 0.9f * sx, cos(way * 0.63f + 0.8f) * 0.63f * sy); way += m.dt * min(0.35f + 1.0f * m.loud, speed * 0.78f / max(pace, 1e-3f))
+        val oldX = srcX; val oldY = srcY; srcX = sin(way * 0.9f) * sx; srcY = sin(way * 0.63f + 0.8f) * sy
+        if (sinceWave > 0.10f && (oldX != 0f || oldY != 0f)) { sinceWave = 0f; val v = max(1e-3f, m.dt); waves.addFirst(floatArrayOf(srcX, srcY, 0f, (srcX - oldX) / v, (srcY - oldY) / v, m.bass, m.kick)) }
         for (q in waves) q[2] += m.dt * speed
         while (waves.isNotEmpty() && (waves.last()[2] > far / s + 0.8f || waves.size > 46)) waves.removeLast()
         e.add = true
@@ -261,7 +267,7 @@ class Physics(private val rnd: Random = Random.Default) : Strokes() {
             for (i in 0 until parts) {
                 val a = i * TAU / parts; val b = (i + 1) * TAU / parts; val ca = cos(a); val sa = sin(a); val cb = cos(b); val sb = sin(b)
                 // Ahead of the source the pitch is higher, behind it lower
-                val shift = ((q[3] * cos((a + b) / 2) + q[4] * sin((a + b) / 2)) / speed).coerceIn(-0.9f, 0.9f); val c = fade(tone(0.5f - shift * 0.62f), age * age * (0.20f + 0.5f * q[5]) * (1 + shift * 0.6f) + 0.03f); val none = c and 0xFFFFFF
+                val shift = ((q[3] * cos((a + b) / 2) + q[4] * sin((a + b) / 2)) / speed).coerceIn(-0.9f, 0.9f); val c = fade(tone(0.5f - shift * 0.62f), age * age * (0.30f + 0.55f * q[5]) * (1 + shift * 0.6f) + 0.03f); val none = c and 0xFFFFFF
                 q(x + ca * (r - fat), y + sa * (r - fat), x + cb * (r - fat), y + sb * (r - fat), x + cb * r, y + sb * r, x + ca * r, y + sa * r, none, c)
                 q(x + ca * r, y + sa * r, x + cb * r, y + sb * r, x + cb * (r + fat), y + sb * (r + fat), x + ca * (r + fat), y + sa * (r + fat), c, none)
             }
@@ -272,7 +278,7 @@ class Physics(private val rnd: Random = Random.Default) : Strokes() {
 
     // ---- Chaos: seven double pendulums let go almost alike. Within seconds each goes its own way.
 
-    private val swings = 7; private val swing = Array(swings) { DoubleArray(4) }; private val path = Array(swings) { FloatArray(2 * 190) }; private var pathN = 0; private var swingAt = -1; private var sincePath = 0f
+    private val swings = 7; private val swing = Array(swings) { DoubleArray(4) }; private val path = Array(swings) { FloatArray(2 * 190) }; private var pathN = 0; private var swingAt = -1; private var sincePath = 0f; private var seen = 0f
 
     private fun pull(v: DoubleArray, o: DoubleArray) {
         val d = v[0] - v[1]; val k = 3 - cos(2 * d); val g = 9.8
@@ -284,7 +290,9 @@ class Physics(private val rnd: Random = Random.Default) : Strokes() {
 
     private fun pendulum() {
         val now = m.beats / 40
-        if (now != swingAt) { swingAt = now; val a = 1.7 + rnd.nextDouble() * 1.2; val b = 1.2 + rnd.nextDouble() * 2.0; for (i in 0 until swings) { swing[i][0] = a + i * 0.004; swing[i][1] = b; swing[i][2] = 0.0; swing[i][3] = 0.0 }; pathN = 0 }
+        // The old set fades away before a new one is let go
+        seen = if (now != swingAt) seen - m.dt * 1.4f else min(1f, seen + m.dt * 1.4f)
+        if (now != swingAt && seen <= 0f) { seen = 0f; swingAt = now; val a = 1.7 + rnd.nextDouble() * 1.2; val b = 1.2 + rnd.nextDouble() * 2.0; for (i in 0 until swings) { swing[i][0] = a + i * 0.004; swing[i][1] = b; swing[i][2] = 0.0; swing[i][3] = 0.0 }; pathN = 0 }
         val time = m.dt * (0.5f + 1.1f * m.loud); val parts = 6; val dt = time / parts.toDouble()
         for (v in swing) repeat(parts) {
             pull(v, k1); for (i in 0..3) tmp[i] = v[i] + dt / 2 * k1[i]; pull(tmp, k2); for (i in 0..3) tmp[i] = v[i] + dt / 2 * k2[i]; pull(tmp, k3); for (i in 0..3) tmp[i] = v[i] + dt * k3[i]; pull(tmp, k4)
@@ -296,9 +304,9 @@ class Physics(private val rnd: Random = Random.Default) : Strokes() {
             val v = swing[i]; val x1 = cx + sin(v[0]).toFloat() * arm; val y1 = oy + cos(v[0]).toFloat() * arm; val x2 = x1 + sin(v[1]).toFloat() * arm; val y2 = y1 + cos(v[1]).toFloat() * arm; val q = path[i]; val c = tone(i / (swings - 1f)); val l = m.level(i / (swings - 1f) * 0.9f)
             if (pathN > 0) { q[pathN * 2 - 2] = x2; q[pathN * 2 - 1] = y2 }
             val chunk = 19
-            for (j in 0 until pathN - 1 step chunk) { for (k in j..min(pathN - 1, j + chunk)) p(q[k * 2], q[k * 2 + 1]); val on = ((j + chunk) / pathN.toFloat()).coerceAtMost(1f); if (on > 0.55f) glowing(s * (0.0018f + 0.004f * l * on), c, on * on * (0.45f + 0.5f * l)) else line(s * 0.0032f, fade(c, on * on * 0.9f)) }
-            p(cx, oy); p(x1, y1); p(x2, y2); line(s * 0.005f, fade(blend(c, -1, 0.3f), 0.55f))
-            p(x1, y1); p(x2, y2); val held = n; flares(held, s * (0.050f + 0.03f * m.kick), fade(c, 0.25f)); dots(s * 0.022f, blend(c, -1, 0.5f))
+            for (j in 0 until pathN - 1 step chunk) { for (k in j..min(pathN - 1, j + chunk)) p(q[k * 2], q[k * 2 + 1]); val on = ((j + chunk) / pathN.toFloat()).coerceAtMost(1f) * seen; if (on > 0.55f) glowing(s * (0.0018f + 0.004f * l * on), c, on * on * (0.45f + 0.5f * l)) else line(s * 0.0032f, fade(c, on * on * 0.9f)) }
+            p(cx, oy); p(x1, y1); p(x2, y2); line(s * 0.005f, fade(blend(c, -1, 0.3f), 0.55f * seen))
+            p(x1, y1); p(x2, y2); val held = n; flares(held, s * (0.050f + 0.03f * m.kick), fade(c, 0.25f * seen)); dots(s * 0.022f, fade(blend(c, -1, 0.5f), seen))
         }
         p(cx, oy); dots(s * 0.018f, -1)
     }
