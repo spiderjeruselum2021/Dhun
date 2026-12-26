@@ -146,26 +146,27 @@ uniform float2 turn;
 uniform float top;
 uniform float go;
 uniform float kick;
-float3 inside(float2 c) { float d = length(float2(c.x + 0.3, c.y)); return shade(pong(d * 5.0 - go * 0.7), 0.05 + 0.30 * level(fract(d * 1.3)) + 0.08 * kick); }
+float3 inside(float2 c) { float d = length(float2(c.x + 0.3, c.y)); return shade(pong(d * 5.0 - go * 0.7), 0.05 + 0.30 * level(pong(d * 1.3)) + 0.08 * kick); }
 half4 main(float2 xy) {
     float k = 2.0 * zoom / min(size.x, size.y); float2 p = (xy - size / 2.0) * k;
     float2 c = float2(cam.x - (p.x * turn.y + p.y * turn.x), cam.y + p.x * turn.x - p.y * turn.y);
     float a = c.x - 0.25; float q = a * a + c.y * c.y;
-    if (q * (q + a) <= 0.25 * c.y * c.y || (c.x + 1.0) * (c.x + 1.0) + c.y * c.y <= 0.0625) return done(inside(c), xy);
+    // Every pixel leaves through the same door at the end. Leaving early here and there left specks on some graphics chips.
+    float still = q * (q + a) <= 0.25 * c.y * c.y || (c.x + 1.0) * (c.x + 1.0) + c.y * c.y <= 0.0625 ? 1.0 : 0.0;
     float2 z = float2(0.0); float2 d = float2(0.0); float r = 0.0; float n = 0.0; float2 mark = float2(9.0); float next = 8.0;
     for (int i = 0; i < 160; i++) {
-        if (n >= top || r > 256.0) break;
+        if (still > 0.5 || n >= top || r > 256.0) break;
         d = 2.0 * float2(z.x * d.x - z.y * d.y, z.x * d.y + z.y * d.x) + float2(1.0, 0.0);
         z = float2(z.x * z.x - z.y * z.y, 2.0 * z.x * z.y) + c; r = dot(z, z); n += 1.0;
         // A point that comes back to where it was will go round for ever
-        float2 v = z - mark; if (dot(v, v) < 1e-11) break; if (n >= next) { mark = z; next *= 1.6; }
+        float2 v = z - mark; if (dot(v, v) < 1e-11) still = 1.0; if (n >= next) { mark = z; next *= 1.6; }
     }
-    if (r <= 256.0) return done(inside(c), xy);
-    float deep = sqrt(max(0.0, n + 1.0 - log(log(r) / 2.0) * 1.4427)); float l = level(fract(deep * 0.16));
+    float free = r > 256.0 ? 1.0 : 0.0; r = max(r, 256.0);
+    float deep = sqrt(max(0.0, n + 1.0 - log(log(r) / 2.0) * 1.4427)); float l = level(pong(deep * 0.16));
     float3 out1 = shade(pong(deep * 0.75 - go), min(1.35, 0.10 + 0.085 * deep * (0.7 + 1.1 * l) + 0.55 * l * min(1.0, deep / 4.0) + 0.15 * kick));
     // How far the edge of the set is, in pixels: threads thinner than one pixel fade instead of sparkling
     float away = sqrt(r) * log(r) / 2.0 / max(length(d), 1e-9) / k;
-    return done(mix(inside(c), out1, clamp(away * 1.6, 0.0, 1.0)), xy);
+    return done(mix(inside(c), out1, free * clamp(away * 1.6, 0.0, 1.0)), xy);
 }
 """,
     "turing" to BASE + LEVELS + SMOOTH + """
@@ -231,27 +232,26 @@ uniform float2 turn;
 uniform float zoom;
 half4 main(float2 xy) {
     float k = 2.0 * zoom / min(size.x, size.y); float2 p = (xy - size / 2.0) * k; float2 z = float2(p.x * turn.x - p.y * turn.y, p.x * turn.y + p.y * turn.x);
-    float d = 1.0; float r = dot(z, z); float n = 0.0; float trap = 9.0; float2 mark = float2(9.0); float next = 8.0;
-    for (int i = 0; i < 130; i++) { if (r > 256.0) break; d = 2.0 * sqrt(r) * d; z = float2(z.x * z.x - z.y * z.y, 2.0 * z.x * z.y) + c; r = dot(z, z); trap = min(trap, r); n += 1.0; float2 v = z - mark; if (dot(v, v) < 1e-10) break; if (n >= next) { mark = z; next *= 1.6; } }
-    float glow = sqrt(trap); float3 core = shade(pong(glow * 3.0 - t * 0.25), 0.10 + 0.55 * level(fract(glow * 1.7)) + 0.1 * kick);
-    if (r <= 256.0) return done(core, xy);
-    float deep = max(0.0, n + 1.0 - log(log(r) / 2.0) * 1.4427); float s = sqrt(deep); float l = level(fract(s * 0.2));
+    float d = 1.0; float r = dot(z, z); float n = 0.0; float trap = 9.0; float2 mark = float2(9.0); float next = 8.0; float still = 0.0;
+    for (int i = 0; i < 130; i++) { if (still > 0.5 || r > 256.0) break; d = 2.0 * sqrt(r) * d; z = float2(z.x * z.x - z.y * z.y, 2.0 * z.x * z.y) + c; r = dot(z, z); trap = min(trap, r); n += 1.0; float2 v = z - mark; if (dot(v, v) < 1e-10) still = 1.0; if (n >= next) { mark = z; next *= 1.6; } }
+    float glow = sqrt(trap); float3 core = shade(pong(glow * 3.0 - t * 0.25), 0.10 + 0.55 * level(pong(glow * 1.7)) + 0.1 * kick);
+    float free = r > 256.0 ? 1.0 : 0.0; r = max(r, 256.0);
+    float deep = max(0.0, n + 1.0 - log(log(r) / 2.0) * 1.4427); float s = sqrt(deep); float l = level(pong(s * 0.2));
     float away = sqrt(r) * log(r) / 2.0 / max(d, 1e-9) / k;
     float3 o = shade(pong(s * 0.7 - t * 0.3), min(1.5, 0.05 + 0.13 * s * (0.5 + l) + 0.30 * l * min(1.0, s / 3.0) + 0.5 * exp(-away / 7.0) * (0.4 + l)));
-    return done(mix(core, o, clamp(away * 1.6, 0.0, 1.0)), xy);
+    return done(mix(core, o, free * clamp(away * 1.6, 0.0, 1.0)), xy);
 }
 """,
     "raphson" to BASE + MUSIC + """
 uniform float2 root[5];
 uniform float2 rate;
 half4 main(float2 xy) {
-    float k = 3.0 / min(size.x, size.y); float2 z = (xy - size / 2.0) * k; float n = 0.0; float near = 9.0; float sum = 0.0;
-    for (int i = 0; i < 48; i++) {
+    float k = 3.0 / min(size.x, size.y); float2 z = (xy - size / 2.0) * k; float near = 9.0; float sum = 0.0;
+    for (int i = 0; i < 40; i++) {
         float2 q = float2(0.0); near = 9.0;
         for (int j = 0; j < 5; j++) { float2 v = z - root[j]; float m = max(dot(v, v), 1e-12); near = min(near, m); q += float2(v.x, -v.y) / m; }
-        if (near < 1e-5) break;
-        float m = max(dot(q, q), 1e-12); float2 w = float2(q.x, -q.y) / m; z -= float2(w.x * rate.x - w.y * rate.y, w.x * rate.y + w.y * rate.x);
-        n += 1.0; sum += 1.0 - exp(-sqrt(near) * 6.0);
+        float m = max(dot(q, q), 1e-12); float2 w = float2(q.x, -q.y) / m; float go = near < 1e-6 ? 0.0 : 1.0; z -= go * float2(w.x * rate.x - w.y * rate.y, w.x * rate.y + w.y * rate.x);
+        sum += 1.0 - exp(-sqrt(near) * 6.0);
     }
     float who = 0.0; float best = 9.0; for (int j = 0; j < 5; j++) { float2 v = z - root[j]; float m = dot(v, v); if (m < best) { best = m; who = float(j); } }
     float smooth1 = sum * 1.6; float l = level(who / 5.0 + 0.08);
