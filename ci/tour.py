@@ -3,6 +3,7 @@ t0=time.time(); mark=lambda n:print('AT',n,int(time.time()-t0),'s',flush=True)
 start()
 lg=open('out/stream.txt','w'); sp.Popen(['adb','logcat','-v','time','*:E','dhun:I'],stdout=lg)
 go('--es screen home',3)
+go('--es viz Bars --es colours Cyber',4); sh('input tap 925 636'); time.sleep(2); back()
 for p in ('Dna','Panda'):
     go(f'--es viz {p} --es colours Cyber --ez full false',5); shot(p+'_player')
     go(f'--es viz {p} --es colours Cyber',6); shot(p+'_full'); frames(p+' full screen')
