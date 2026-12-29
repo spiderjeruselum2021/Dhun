@@ -98,7 +98,7 @@ class PandaStage(private val rnd: Random) : Figures() {
 
     // ---- One picture
 
-    private val panda = Effect("panda"); private val joints = FloatArray(18); private val grips = FloatArray(6); private val tips = FloatArray(6); private val hue = IntArray(2)
+    private val panda = Effect("panda"); private val limbs = FloatArray(12); private val bones = FloatArray(12); private val ways = FloatArray(12); private val grips = FloatArray(6); private val tips = FloatArray(6); private val hue = IntArray(2)
 
     fun draw(easel: Easel, mood: Mood, colours: IntArray) {
         if (!begin(easel, mood, colours)) return
@@ -114,7 +114,7 @@ class PandaStage(private val rnd: Random) : Figures() {
         sky(); grove(); floor(); lanes()
         // Whatever flies behind the panda, then the panda, then the rest
         flying(true)
-        if (!model(lean)) bear(u, feet, hue, quiet)
+        if (!model(lean)) bear(u, feet, hue, quiet) else hilts()
         for (i in 0..1) blade(i)
         for (b in blocks.sortedBy { it.due }) block(b)
         for (x in halves) half(x)
@@ -124,14 +124,30 @@ class PandaStage(private val rnd: Random) : Figures() {
 
     private fun model(lean: Float): Boolean {
         light = false; pour(); n = 0
-        val x = panda; for (i in 0..1) { shoulder[i].copyInto(joints, i * 9); elbow[i].copyInto(joints, i * 9 + 3); hand[i].copyInto(joints, i * 9 + 6); grip[i].copyInto(grips, i * 3); tip[i].copyInto(tips, i * 3) }
-        val happy = smooth(joy * 6f); val tilt = lean * 0.6f + bend * 0.08f
+        val x = panda
+        for (i in 0..1) {
+            grip[i].copyInto(grips, i * 3); tip[i].copyInto(tips, i * 3)
+            // Each arm is two straight pieces: where it starts, where it goes, and the same divided by its length squared
+            for (k in 0..1) { val a = if (k == 0) shoulder[i] else elbow[i]; val b = if (k == 0) elbow[i] else hand[i]; val o = i * 6 + k * 3; var d = 1e-5f; for (c in 0..2) { limbs[o + c] = a[c]; bones[o + c] = b[c] - a[c]; d += bones[o + c] * bones[o + c] }; for (c in 0..2) ways[o + c] = bones[o + c] / d }
+        }
+        val happy = smooth(joy * 6f); val tilt = lean * 0.6f + bend * 0.08f; val yaw = 0.16f * look + 0.05f * sin(clock * 0.9f); val shutNow = if (happy > 0.02f) 0f else shut
         x.put("t", clock % 7200f); x.put("kick", m.kick); x.put("bass", m.bass); x.put("loud", m.loud); x.put("camx", camX)
         x.put("view", u / w, feet / h, 0.62f + 0.35f * m.kick + 1.25f * arms[0].hit * arms[0].hit, 0.62f + 0.35f * m.kick + 1.25f * arms[1].hit * arms[1].hit)
-        x.put("joint", *joints); x.put("grip", *grips); x.put("tip", *tips)
-        x.put("glow1", look, 0.012f, if (bend > 0) abs(bend) * 0.10f else 0f); x.put("lean", leanC, leanS, dip, if (bend < 0) abs(bend) * 0.10f else 0f)
-        x.put("skull", bend * 0.05f, 0.05f * m.kick, cos(tilt), sin(tilt)); x.put("mood", happy, if (shut > 0.5f) 0f else happy, shut * (1 - happy), 0.16f * look + 0.05f * sin(clock * 0.9f))
+        x.put("limb", *limbs); x.put("bone", *bones); x.put("along1", *ways); x.put("grip", *grips); x.put("tip", *tips)
+        // Turns a place in space into one on the upright body and on the head. Columns first, as the graphics chip wants them.
+        val by = -(0.25f - dip); x.put("bodyturn", leanC, leanS, 0f, -leanS, leanC, 0f, 0f, 0f, 1f); x.put("bodyat", -leanS * by, leanC * by + 0.25f, 0f)
+        val ct = cos(lean + tilt); val st = sin(lean + tilt); val ca = cos(yaw); val sa = sin(yaw); val c0 = cos(tilt); val s0 = sin(tilt)
+        val hx = -leanS * by - 0.05f * bend; val hy = leanC * by + 0.25f - 2.04f + 0.05f * m.kick; val hz = -0.04f; val ox = c0 * hx - s0 * hy; val oy = s0 * hx + c0 * hy
+        x.put("headturn", ca * ct, st, sa * ct, -ca * st, ct, -sa * st, -sa, 0f, ca); x.put("headat", ca * ox - sa * hz, oy, sa * ox + ca * hz)
+        x.put("look", look, happy, if (happy > 0.02f) happy else -shutNow, 0.505f - 0.17f * max(happy, shutNow)); x.put("feet1", if (bend < 0) abs(bend) * 0.10f else 0f, if (bend > 0) abs(bend) * 0.10f else 0f)
         return give(x)
+    }
+
+    /** The metal grips, from the hands to where the light begins. */
+    private fun hilts() {
+        for (i in 0..1) { val a = hand[i]; val b = grip[i]; see(mixed(a[0], b[0], 0.55f), mixed(a[1], b[1], 0.55f), mixed(a[2], b[2], 0.55f)); val ax = at[0]; val ay = at[1]; pt(b); val bx = at[0]; val by = at[1]; val k = u * at[2]
+            bar(ax, ay, bx, by, k * 0.125f, 0xFF5B5F7C.toInt()); bar(ax, ay, bx, by, k * 0.055f, 0xFFD6DAEE.toInt()); oval(bx, by, k * 0.088f, k * 0.088f, 0f, 0xFFC4C9E2.toInt(), blend(0xFF4A4D68.toInt(), hue[i], 0.35f)) }
+        pour()
     }
 
     // ---- The panda's arms, and what it cuts

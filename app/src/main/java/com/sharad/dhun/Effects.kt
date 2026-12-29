@@ -549,37 +549,35 @@ half4 main(float2 xy) {
     "panda" to BASE + MUSIC + """
 uniform float4 view;
 uniform float camx;
-uniform float3 joint[6];
+uniform float3x3 bodyturn;
+uniform float3 bodyat;
+uniform float3x3 headturn;
+uniform float3 headat;
+uniform float3 limb[4];
+uniform float3 bone[4];
+uniform float3 along1[4];
 uniform float3 grip[2];
 uniform float3 tip[2];
-uniform float3 glow1;
-uniform float4 lean;
-uniform float4 skull;
-uniform float4 mood;
-float ell(float3 p, float3 r) { float a = length(p / r); float b = length(p / (r * r)); return a * (a - 1.0) / max(b, 1e-4); }
-float seg(float3 p, float3 a, float3 b, float r0, float r1) { float3 d = b - a; float k = clamp(dot(p - a, d) / max(dot(d, d), 1e-5), 0.0, 1.0); return length(p - a - d * k) - mix(r0, r1, k); }
-float blendy(float a, float b, float k) { float q = max(k - abs(a - b), 0.0) / k; return min(a, b) - q * q * k * 0.25; }
-float2 rot(float2 p, float2 a) { return float2(p.x * a.x - p.y * a.y, p.x * a.y + p.y * a.x); }
+uniform float4 look;
+uniform float2 feet1;
+// Android allows such a program only a limited length with every step of its loops counted, so this figure is built from few and simple parts
+float egg(float3 p, float3 k, float r) { return (length(p * k) - 1.0) * r; }
+float bent(float a, float b, float k) { float q = max(k - abs(a - b), 0.0); return min(a, b) - q * q * 0.25 / k; }
 float smoothn(float2 p) { float2 i = floor(p); float2 f = p - i; f = f * f * (3.0 - 2.0 * f); return mix(mix(hash(i), hash(i + float2(1.0, 0.0)), f.x), mix(hash(i + float2(0.0, 1.0)), hash(i + float2(1.0, 1.0)), f.x), f.y); }
-float3 trunk(float3 p) { float3 q = p - float3(0.0, 0.25 - lean.z, 0.0); q.xy = rot(q.xy, lean.xy); q.y += 0.25; return q; }
-float3 inhead(float3 p) { float3 q = trunk(p) - float3(skull.x, 2.04 - skull.y, 0.04); q.xy = rot(q.xy, skull.zw); q.xz = rot(q.xz, float2(cos(mood.w), sin(mood.w))); return q; }
+float tube(float3 p, float3 d, float3 u, float r, float s) { float k = clamp(dot(p, u), 0.0, 1.0); return length(p - d * k) - r + s * k; }
+float skull(float3 h) { h.x *= 1.0 + 0.16 * h.y; return egg(h, float3(1.31, 1.60, 1.60), 0.63); }
+float torso(float3 q) { return egg(q - float3(0.0, 0.90, 0.0), float3(1.43, 1.35, 1.67), 0.62); }
+float gear(float3 h, float x) { float2 b = max(abs(float2(length(h.xy * float2(1.0, 1.21)) - 0.80, h.z - 0.10)) - float2(0.018, 0.050), 0.0); float2 c = max(float2(length(h.yz + float2(0.03, 0.02)) - 0.215, abs(x - 0.80) - 0.075), 0.0); return min(max(length(b) - 0.022, -h.y - 0.05), length(c) - 0.035); }
 // x is the white fur, y the black fur, z the things that are not fur
 float3 parts(float3 p) {
-    float3 q = trunk(p); float3 m = float3(abs(q.x), q.y, q.z); float3 h = inhead(p); float3 g = float3(abs(h.x), h.y, h.z);
-    float body = ell(q - float3(0.0, 0.90, 0.0), float3(0.70, 0.74, 0.60));
-    float face = ell(h, float3(0.75, 0.62, 0.62)); face = blendy(face, ell(g - float3(0.40, -0.19, 0.16), float3(0.34, 0.29, 0.38)), 0.16); face = blendy(face, ell(h - float3(0.0, -0.20, 0.50), float3(0.25, 0.175, 0.24)), 0.09);
-    float white = min(body, face);
-    float ear = ell(g - float3(0.57, 0.50, -0.14), float3(0.250, 0.250, 0.15)); ear = max(ear, 0.15 - length(g - float3(0.58, 0.52, 0.09)));
-    float black = min(ear, seg(m, float3(0.0, 1.35, 0.0), float3(0.44, 1.34, 0.02), 0.36, 0.235));
-    float foot = q.x < 0.0 ? lean.w : glow1.z; float3 l = p; l.x = abs(l.x);
-    black = min(black, blendy(seg(l, float3(0.30, 0.52, 0.02), float3(0.43, 0.20 + foot, 0.10), 0.29, 0.21), ell(l - float3(0.48, 0.22 + foot, 0.27), float3(0.245, 0.225, 0.19)), 0.10));
-    float a0 = blendy(seg(p, joint[0], joint[1], 0.205, 0.175), seg(p, joint[1], joint[2], 0.175, 0.150), 0.05); float a1 = blendy(seg(p, joint[3], joint[4], 0.205, 0.175), seg(p, joint[4], joint[5], 0.175, 0.150), 0.05);
-    a0 = blendy(a0, length(p - joint[2]) - 0.185, 0.04); a1 = blendy(a1, length(p - joint[5]) - 0.185, 0.04); black = min(black, min(a0, a1));
-    float nose = ell(h - float3(0.0, -0.105, 0.725), float3(0.090, 0.060, 0.055)); float eyes = length(g - float3(0.262, 0.045, 0.505 - 0.17 * max(mood.y, mood.z))) - 0.100;
-    float2 b = float2(length(h.xy * float2(1.0, 1.21)) - 0.80, h.z - 0.10); float band = max(length(max(abs(b) - float2(0.018, 0.050), 0.0)) - 0.022, -h.y - 0.05);
-    float2 c = float2(length(float2(h.y + 0.03, h.z + 0.02)) - 0.215, abs(g.x - 0.80) - 0.075); float cup = min(max(c.x, c.y), 0.0) + length(max(c, 0.0)) - 0.035;
-    float hold = min(seg(p, joint[2] * 1.25 - grip[0] * 0.25, grip[0], 0.052, 0.052), seg(p, joint[5] * 1.25 - grip[1] * 0.25, grip[1], 0.052, 0.052)); hold = min(hold, min(length(p - grip[0]), length(p - grip[1])) - 0.082);
-    return float3(white, black, min(min(min(nose, eyes), min(band, cup)), hold));
+    float3 q = bodyturn * p + bodyat; float3 h = headturn * p + headat; float x = abs(h.x); float s = abs(q.x);
+    float white = min(torso(q), bent(skull(h), egg(h - float3(0.0, -0.20, 0.50), float3(4.0, 5.7, 4.2), 0.19), 0.09));
+    float ear = max(egg(float3(x - 0.57, h.y - 0.50, h.z + 0.14), float3(4.0, 4.0, 6.7), 0.17), 0.15 - length(float3(x - 0.58, h.y - 0.52, h.z - 0.09)));
+    float black = min(ear, length(float3(max(s - 0.34, 0.0), q.y - 1.33, q.z)) - 0.27);
+    float3 l = float3(abs(p.x), p.y - (p.x < 0.0 ? feet1.x : feet1.y), p.z); black = min(black, bent(tube(l - float3(0.30, 0.52, 0.02), float3(0.13, -0.32, 0.08), float3(1.03, -2.54, 0.64), 0.29, 0.08), egg(l - float3(0.48, 0.22, 0.27), float3(4.1, 4.4, 5.3), 0.21), 0.10));
+    black = min(black, min(bent(tube(p - limb[0], bone[0], along1[0], 0.205, 0.03), tube(p - limb[1], bone[1], along1[1], 0.175, -0.01), 0.05), bent(tube(p - limb[2], bone[2], along1[2], 0.205, 0.03), tube(p - limb[3], bone[3], along1[3], 0.175, -0.01), 0.05)));
+    float nose = egg(h - float3(0.0, -0.105, 0.725), float3(11.1, 16.7, 18.2), 0.058); float eyes = length(float3(x - 0.262, h.y - 0.045, h.z - look.w)) - 0.100;
+    return float3(white, black, min(min(nose, eyes), gear(h, x)));
 }
 float map(float3 p) { float3 d = parts(p); return min(min(d.x, d.y), d.z); }
 float3 lightfrom(float3 p, float3 n, float3 a, float3 b, float3 c, float on, float wrap1) { float3 d = b - a; float3 v = a + d * clamp(dot(p - a, d) / dot(d, d), 0.0, 1.0) - p; float r = length(v); return c * on * max(0.0, dot(n, v / r) + wrap1) / (1.0 + wrap1) / (0.10 + 1.55 * r * r); }
@@ -587,62 +585,59 @@ half4 main(float2 xy) {
     float u = view.x * size.x; float2 at = float2(xy.x - 0.5 * size.x, view.y * size.y - xy.y) / u; float3 ro = float3(camx, 2.4, 7.0); float3 rd = normalize(float3(at, 0.0) - ro); float px = 1.0 / (u * 7.0);
     // Only what can touch the panda is followed any further
     float3 lo = (float3(-1.62, -0.02, -0.85) - ro) / rd; float3 hi = (float3(1.62, 2.98, 1.20) - ro) / rd; float3 n0 = min(lo, hi); float3 f0 = max(lo, hi); float from = max(max(n0.x, n0.y), n0.z); float to = min(min(f0.x, f0.y), f0.z);
-    float3 col = float3(0.0); float alpha = 0.0; float3 p = ro; float near1 = 9.0; float at1 = from; bool hit = false; bool mirror = false;
-    if (to > from) {
-        float d = 0.0; float k = from;
-        for (int i = 0; i < 46; i++) { d = map(ro + rd * k); float w = d / (px * k); if (w < near1) { near1 = w; at1 = k; } if (w < 0.6 || k > to) break; k += d * 0.92; }
-        hit = near1 < 2.6; p = ro + rd * at1; alpha = 1.0 - smoothstep(0.6, 2.6, near1);
+    // One loop follows the light: straight to the panda, or, where that misses, off the polished floor and up to it
+    float land = -ro.y / rd.y; float3 g = ro + rd * land; bool shiny = rd.y < 0.0 && abs(g.x) < 2.1 && g.z > -1.4 && g.z < 2.6; float dark = shiny ? 0.80 * exp(-dot(g.xz * float2(1.0, 1.35) - float2(0.0, 0.10), g.xz * float2(1.0, 1.35) - float2(0.0, 0.10)) * 1.25) : 0.0;
+    float3 col = float3(0.0); float alpha = 0.0; float near1 = 9.0; float at1 = from; bool mirror = to <= from; float k = mirror ? 0.02 : from; float end = mirror ? 3.0 : to; float3 o = ro; float3 way1 = rd; if (mirror) { o = g; way1.y = -rd.y; }
+    if (!mirror || shiny) {
+        for (int i = 0; i < 44; i++) {
+            float d = map(o + way1 * k); float w = d / (mirror ? 0.010 : px * k); if (w < near1) { near1 = w; at1 = k; } k += d * 0.96;
+            if (w < 0.6) break;
+            if (k > end) { if (mirror || near1 < 2.6 || !shiny) break; mirror = true; o = g; way1.y = -rd.y; k = 0.02; end = 3.0; near1 = 9.0; }
+        }
     }
-    // The floor holds the shadow, and shines enough to show the panda upside down
-    float land = -ro.y / rd.y; float3 g = ro + rd * land; float dark = 0.0;
-    if (!hit && rd.y < 0.0 && abs(g.x) < 2.1 && g.z > -1.4 && g.z < 2.6) {
-        dark = 0.80 * exp(-dot(g.xz * float2(1.0, 1.35) - float2(0.0, 0.10), g.xz * float2(1.0, 1.35) - float2(0.0, 0.10)) * 1.25);
-        float3 rm = float3(rd.x, -rd.y, rd.z); float k = 0.02; float d = 0.0; float best = 9.0; float where1 = 0.0;
-        for (int i = 0; i < 26; i++) { d = map(g + rm * k); if (d < best) { best = d; where1 = k; } if (d < 0.012 || k > 3.2) break; k += d * 0.95; }
-        if (best < 0.03) { hit = true; mirror = true; ro = g; rd = rm; p = g + rm * where1; alpha = (1.0 - smoothstep(0.012, 0.03, best)) * 0.42 * exp(-p.y * 1.25); }
-    }
+    bool hit = near1 < 2.6; float3 p = o + way1 * at1; rd = way1; alpha = hit ? 1.0 - smoothstep(0.6, 2.6, near1) : 0.0; if (mirror) { alpha *= 0.42 * exp(-max(p.y, 0.0) * 1.25); }
     if (hit) {
         float2 e = float2(0.0035, -0.0035); float3 n = normalize(e.xyy * map(p + e.xyy) + e.yyx * map(p + e.yyx) + e.yxy * map(p + e.yxy) + e.xxx * map(p + e.xxx)); float3 v = -rd;
-        float3 d = parts(p); float3 h = inhead(p); float3 q = trunk(p); float3 a = float3(abs(h.x), h.y, h.z); float side = h.x < 0.0 ? -1.0 : 1.0; bool fur = d.z > min(d.x, d.y);
+        float3 d = parts(p); float3 h = headturn * p + headat; float3 q = bodyturn * p + bodyat; float3 a = float3(abs(h.x), h.y, h.z); float side = h.x < 0.0 ? -1.0 : 1.0; bool fur = d.z > min(d.x, d.y);
         float grain = 0.0; float3 skin = float3(0.0); float gloss = 0.0; float3 lit = float3(0.0); float3 lamp0 = c0; float3 lamp1 = c2;
         if (fur) {
             // Hair: fine strands that follow the body, bending the light a little
             float2 way = float2(atan(p.x, p.z + 0.9) * 34.0, p.y * 17.0); float s1 = smoothn(way * float2(1.5, 1.0)); float s2 = smoothn(way * float2(3.6, 1.9) + 9.0); grain = s1 * 0.5 + s2 * 0.5 - 0.5;
             n = normalize(n + float3(grain * 0.34, (s2 - 0.5) * 0.24, (s1 - 0.5) * 0.14));
-            float dye = smoothstep(-0.018, 0.022, d.x - d.y + grain * 0.03); bool onhead = ell(h, float3(0.75, 0.62, 0.62)) < min(ell(q - float3(0.0, 0.90, 0.0), float3(0.70, 0.74, 0.60)), 0.30); dye = onhead ? dye : max(dye, smoothstep(1.10, 1.17, q.y + 0.10 * abs(q.x) + grain * 0.05));
+            float dye = smoothstep(-0.018, 0.022, d.x - d.y + grain * 0.03); bool onhead = skull(h) < min(torso(q), 0.30); dye = onhead ? dye : max(dye, smoothstep(1.10, 1.17, q.y + 0.10 * abs(q.x) + grain * 0.05));
             // The patches round its eyes lean outwards
-            float2 z = rot(a.xy - float2(0.285, 0.015), float2(0.85, 0.53)); float patch1 = onhead && h.z > 0.0 ? 1.0 - smoothstep(0.90, 1.06, length(z / float2(0.165, 0.225)) + grain * 0.12) : 0.0; dye = max(dye, patch1);
+            float2 z = a.xy - float2(0.285, 0.015); z = float2(z.x * 0.85 - z.y * 0.53, z.x * 0.53 + z.y * 0.85); float patch1 = onhead && h.z > 0.0 ? 1.0 - smoothstep(0.90, 1.06, length(z / float2(0.165, 0.225)) + grain * 0.12) : 0.0; dye = max(dye, patch1);
             skin = mix(float3(0.93, 0.915, 0.95), float3(0.042, 0.040, 0.060), dye) * (1.0 + grain * 0.24);
             // Pink cheeks, ears and soles
             if (onhead && h.z > 0.0) { float2 c = (a.xy - float2(0.475, -0.215)) / float2(0.14, 0.10); skin = mix(skin, float3(1.0, 0.50, 0.60), 0.52 * exp(-dot(c, c)) * (1.0 - dye)); }
             float2 o = (a.xy - float2(0.58, 0.52)) / 0.145; skin = mix(skin, float3(0.30, 0.17, 0.25), dye * smoothstep(1.1, 0.7, length(o)) * smoothstep(-0.10, -0.06, h.z) * step(h.z, 0.10));
-            float foot = p.x < 0.0 ? lean.w : glow1.z; float2 l = float2(abs(p.x) - 0.49, p.y - 0.20 - foot); float pad = 1.0 - smoothstep(0.85, 1.05, length(l / float2(0.125, 0.095))); pad = max(pad, 1.0 - smoothstep(0.8, 1.1, length((float2(abs(l.x) - 0.075, l.y - 0.135 + abs(l.x) * 0.22)) / float2(0.042, 0.042)))); pad = max(pad, 1.0 - smoothstep(0.8, 1.1, length((l - float2(0.0, 0.140)) / 0.040))); skin = mix(skin, float3(0.86, 0.46, 0.55), pad * step(0.30, p.z) * step(p.y, 0.55));
+            float foot = p.x < 0.0 ? feet1.x : feet1.y; float2 l = float2(abs(p.x) - 0.49, p.y - 0.20 - foot); float pad = 1.0 - smoothstep(0.85, 1.05, length(l / float2(0.125, 0.095))); pad = max(pad, 1.0 - smoothstep(0.8, 1.1, length((float2(abs(l.x) - 0.075, l.y - 0.135 + abs(l.x) * 0.22)) / float2(0.042, 0.042)))); pad = max(pad, 1.0 - smoothstep(0.8, 1.1, length((l - float2(0.0, 0.140)) / 0.040))); skin = mix(skin, float3(0.86, 0.46, 0.55), pad * step(0.30, p.z) * step(p.y, 0.55));
             // The smile, which opens after a good cut
             if (onhead && h.z > 0.40) {
-                float open = mood.x; float2 w = float2(abs(h.x) - 0.058, h.y + 0.215); float line1 = abs(length(w * float2(1.0, 1.15)) - 0.058); line1 = w.y < 0.0 ? line1 : 9.0; float mouth = 1.0 - smoothstep(0.008, 0.017, line1);
+                float open = look.y; float2 w = float2(abs(h.x) - 0.058, h.y + 0.215); float line1 = abs(length(w * float2(1.0, 1.15)) - 0.058); line1 = w.y < 0.0 ? line1 : 9.0; float mouth = 1.0 - smoothstep(0.008, 0.017, line1);
                 // An open mouth is a half moon below the smile, dark with a pink tongue
                 float2 y = float2(h.x, h.y + 0.262) / float2(0.074, 0.075); float gap = (1.0 - smoothstep(0.90, 1.06, length(y))) * smoothstep(0.10, -0.02, y.y - 0.12) * smoothstep(0.05, 0.4, open); skin = mix(skin, float3(0.10, 0.05, 0.09), mouth * (1.0 - gap));
                 float tongue = 1.0 - smoothstep(0.75, 1.0, length(float2(y.x, y.y + 0.75) / float2(0.72, 0.60))); skin = mix(skin, mix(float3(0.20, 0.03, 0.07), float3(1.0, 0.42, 0.50), tongue), gap);
                 float drop = smoothstep(0.014, 0.006, abs(h.x)) * step(-0.215, h.y) * step(h.y, -0.13); skin = mix(skin, float3(0.10, 0.05, 0.09), drop);
             }
             // Eyes that smile or are shut are drawn as lines
-            float shut = max(mood.y, mood.z); if (shut > 0.02 && onhead && h.z > 0.25) { float2 w = a.xy - float2(0.262, mood.y > mood.z ? 0.010 : 0.075); float r = abs(length(w) - 0.088); float arch = mood.y > mood.z ? step(0.012, w.y) : step(w.y, -0.030); skin = mix(skin, float3(1.0, 0.98, 1.0), shut * arch * (1.0 - smoothstep(0.012, 0.024, r))); }
+            float shut = abs(look.z); if (shut > 0.02 && onhead && h.z > 0.25) { bool glad = look.z > 0.0; float2 w = a.xy - float2(0.262, glad ? 0.010 : 0.075); float r = abs(length(w) - 0.088); float arch = glad ? step(0.012, w.y) : step(w.y, -0.030); skin = mix(skin, float3(1.0, 0.98, 1.0), shut * arch * (1.0 - smoothstep(0.012, 0.024, r))); }
             gloss = 0.05 + 0.10 * dye;
         } else {
-            float nose = ell(h - float3(0.0, -0.105, 0.725), float3(0.090, 0.060, 0.055)); float eyes = length(a - float3(0.262, 0.045, 0.505 - 0.17 * max(mood.y, mood.z))) - 0.100;
+            float nose = egg(h - float3(0.0, -0.105, 0.725), float3(11.1, 16.7, 18.2), 0.058); float eyes = length(a - float3(0.262, 0.045, look.w)) - 0.100;
             if (eyes < 0.012) {
-                float2 w = a.xy - float2(0.262, 0.045); w.x = h.x - side * 0.262 - glow1.x * 0.030; w.y -= glow1.y; float r = length(w); skin = mix(float3(0.96, 0.95, 1.0), float3(0.17, 0.09, 0.07), 1.0 - smoothstep(0.064, 0.072, r)); skin = mix(skin, float3(0.012, 0.010, 0.02), 1.0 - smoothstep(0.044, 0.054, r)); gloss = 1.6;
+                float2 w = a.xy - float2(0.262, 0.045); w.x = h.x - side * 0.262 - look.x * 0.030; w.y -= 0.012; float r = length(w); skin = mix(float3(0.96, 0.95, 1.0), float3(0.17, 0.09, 0.07), 1.0 - smoothstep(0.064, 0.072, r)); skin = mix(skin, float3(0.012, 0.010, 0.02), 1.0 - smoothstep(0.044, 0.054, r)); gloss = 1.6;
                 float2 s1 = w - float2(0.022, 0.028); float2 s2 = w + float2(0.020, 0.024); lit += float3(1.5) * (1.0 - smoothstep(0.013, 0.020, length(s1))) + float3(0.7) * (1.0 - smoothstep(0.006, 0.012, length(s2)));
             } else if (nose < 0.012) { skin = float3(0.045, 0.040, 0.055); gloss = 1.1; }
             else if (a.x > 0.66 && abs(h.y + 0.03) < 0.30 && abs(h.z) < 0.34 && q.y > 1.55) {
                 // Headphones, whose rings follow the music
                 float r = length(float2(h.y + 0.03, h.z + 0.02)); float3 c = side < 0.0 ? c0 : c2; skin = float3(0.13, 0.13, 0.20); gloss = 0.9; float ringy = 1.0 - smoothstep(0.012, 0.024, abs(r - 0.150)); float rim1 = 1.0 - smoothstep(0.010, 0.022, abs(a.x - 0.80)); lit += c * (step(0.86, a.x) * (ringy * (1.0 + 2.2 * kick) + 0.8 * step(r, 0.075)) + rim1 * step(0.20, r) * (0.8 + 1.8 * kick));
-            } else if (length(p - joint[2]) < 0.55 || length(p - joint[5]) < 0.55) { skin = float3(0.62, 0.65, 0.74); gloss = 1.5; if (h.y > 0.2 && length(h.xy) < 0.90 && abs(h.z - 0.10) < 0.12) { skin = float3(0.13, 0.13, 0.20); } }
+            }
             else { skin = float3(0.13, 0.13, 0.20); gloss = 0.9; lit += tone(pong(h.x + 0.5)) * (1.0 - smoothstep(0.010, 0.020, abs(h.z - 0.10))) * smoothstep(0.0, 0.2, h.y) * (0.5 + 0.8 * loud); }
         }
         // Light: a soft lamp high on the left, the moon behind, the glow of the floor, and the blades
         float3 key = normalize(float3(-0.45, 0.80, 0.62)); float ao = clamp(0.30 + 0.70 * map(p + n * 0.10) / 0.10, 0.0, 1.0) * clamp(0.45 + 0.55 * map(p + n * 0.30) / 0.30, 0.0, 1.0); float shadow = 1.0;
-        if (!mirror) { float k = 0.05; for (int i = 0; i < 9; i++) { float s1 = map(p + n * 0.02 + key * k); shadow = min(shadow, 0.5 + 0.5 * s1 / (0.16 * k + 0.02)); k += clamp(s1, 0.05, 0.22); if (shadow < 0.0) break; } shadow = smoothstep(0.0, 1.0, max(shadow, 0.0)); }
+        if (!mirror) { k = 0.05; for (int i = 0; i < 6; i++) { float s1 = map(p + n * 0.02 + key * k); shadow = min(shadow, 0.5 + 0.5 * s1 / (0.16 * k + 0.02)); k += clamp(s1, 0.08, 0.30); if (shadow < 0.0) break; } shadow = smoothstep(0.0, 1.0, max(shadow, 0.0)); }
         float round1 = fur ? 0.35 : 0.0; float day = max(0.0, (dot(n, key) + round1) / (1.0 + round1)); float rim = pow(1.0 - max(0.0, dot(n, v)), fur ? 2.6 : 4.0);
         float3 light = mix(float3(0.80, 0.84, 1.0), mix(c1, float3(1.0), 0.6), 0.25) * day * mix(0.35, 1.0, shadow) * 0.78 + (float3(0.13, 0.14, 0.23) + c1 * 0.06) * ao + mix(c1, float3(0.5), 0.35) * (0.10 + 0.14 * kick) * max(0.0, -n.y * 0.6 + 0.4) * ao;
         float2 on = view.zw; float3 blade = lightfrom(p, n, grip[0], tip[0], lamp0, on.x, round1) + lightfrom(p, n, grip[1], tip[1], lamp1, on.y, round1); light += blade * (0.35 + 0.65 * ao);
@@ -652,7 +647,7 @@ half4 main(float2 xy) {
         col += mix(c1, float3(1.0), 0.40) * rim * (fur ? 0.62 : 0.35) * (0.55 + 0.45 * n.y) * ao * (0.75 + 0.55 * kick) * (1.0 + grain * 0.8);
         col = col * (1.0 + col * 0.12) / (1.0 + col * 0.42); col = pow(max(col, float3(0.0)), float3(0.86));
     }
-    float all1 = alpha + (mirror || !hit ? dark * (1.0 - alpha) : 0.0); float n1 = (hash(xy * 0.37) - 0.5) / 255.0;
+    float all1 = alpha + dark * (1.0 - alpha); float n1 = (hash(xy * 0.37) - 0.5) / 255.0;
     return half4(half3(clamp(col + n1, 0.0, 1.0) * alpha), clamp(all1, 0.0, 1.0));
 }
 """,
