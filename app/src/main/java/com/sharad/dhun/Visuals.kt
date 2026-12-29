@@ -139,6 +139,10 @@ private class Engine {
     private var tint = IntArray(3)
     private val patterns by lazy { Patterns() }
     private val physics by lazy { Physics() }
+    private val scenes by lazy { Scenes() }
+    // A second pair of ears that listens a moment ahead, for visuals that must be ready before the beat
+    private val ahead by lazy { Ahead() }
+    private val later by lazy { FloatArray(4096) }
     private val easel by lazy { CanvasEasel() }
     private val mood = Mood()
 
@@ -169,9 +173,12 @@ private class Engine {
         if (levels.size != v.bars) levels = Levels(v.bars)
         val ring = SoundTap.ring
         if (playing) {
-            ring.read(samples, head.advance(dt, ring.written, ring.rate, SoundTap.BUFFER_SEC + v.delay))
+            val heard = head.advance(dt, ring.written, ring.rate, SoundTap.BUFFER_SEC + v.delay)
+            ring.read(samples, heard)
+            mood.soon = if (v.style == VizStyle.Panda) { ring.read(later, heard + (Ahead.LEAD * ring.rate).toLong()); ahead.step(dt, later, ring.rate, v.gain, v.fall) } else -1f
             spectrum.bars(samples, ring.rate, v.gain, levels.target)
         } else {
+            mood.soon = -1f
             for (i in samples.indices) samples[i] *= 0.86f
             levels.target.fill(0f)
         }
@@ -531,7 +538,7 @@ private class Engine {
         if (v.style.maths) {
             for (i in 0..2) tint[i] = colours[i].toArgb()
             easel.on = drawContext.canvas.nativeCanvas; easel.w = w; easel.h = h
-            if (v.style.ordinal >= VizStyle.Poincare.ordinal) physics.draw(v.style, easel, mood, tint) else patterns.draw(v.style, easel, mood, tint)
+            if (v.style == VizStyle.Dna || v.style == VizStyle.Panda) scenes.draw(v.style, easel, mood, tint) else if (v.style.ordinal >= VizStyle.Poincare.ordinal) physics.draw(v.style, easel, mood, tint) else patterns.draw(v.style, easel, mood, tint)
         } else when (v.style) {
             VizStyle.Bars -> {
                 val gap = w * 0.22f / n

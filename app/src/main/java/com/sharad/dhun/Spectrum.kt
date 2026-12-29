@@ -141,6 +141,31 @@ class PlayHead {
     }
 }
 
+/** Listens to the sound that is about to be heard, so a visual can be ready when a beat arrives. */
+class Ahead {
+    private val spectrum = Spectrum()
+    private val levels = Levels(28)
+    private var calm = 0f
+    private var since = 1f
+
+    /** Seconds until a beat that has just been noticed, or -1. [s] is the sound up to [LEAD] seconds from now. */
+    fun step(dt: Float, s: FloatArray, rate: Int, gain: Float, fall: Float): Float {
+        spectrum.bars(s, rate, gain, levels.target); levels.step(dt, fall)
+        val bass = levels.bass; since += dt
+        val beat = bass > calm + 0.09f && since > 0.22f
+        if (beat) since = 0f
+        calm += (bass - calm) * min(1f, dt * 3)
+        return if (beat) LEAD - LATE else -1f
+    }
+
+    companion object {
+        /** How far ahead it listens. Dhun prepares its sound 0.4 seconds early, so this much is always there. */
+        const val LEAD = 0.30f
+        /** How long after its sound a beat is noticed. */
+        const val LATE = 0.05f
+    }
+}
+
 /** Where a wave should start being drawn so that it stands still instead of jittering. */
 fun waveStart(s: FloatArray, room: Int): Int {
     for (i in 1 until room) if (s[i - 1] < 0 && s[i] >= 0) return i
@@ -148,7 +173,7 @@ fun waveStart(s: FloatArray, room: Int): Int {
 }
 
 /** Which family a visual belongs to. */
-enum class Family(val label: String) { Classic("Classic"), Club("Club"), Maths("Maths"), Physics("Physics") }
+enum class Family(val label: String) { Classic("Classic"), Club("Club"), Maths("Maths"), Physics("Science") }
 
 /** [maths] is true for everything in Patterns.kt and Physics.kt. Those marked [chip] can only be drawn by the graphics chip, on Android 13 or later. */
 enum class VizStyle(val label: String, val maths: Boolean = false, val chip: Boolean = false, val physics: Boolean = false, val club: Boolean = false) { Bars("Bars"), Mirror("Mirror bars"), Wave("Wave"), Ring("Ring"), Swirl("Swirl"), Fire("Fire"),
@@ -164,7 +189,8 @@ enum class VizStyle(val label: String, val maths: Boolean = false, val chip: Boo
     Einstein("Einstein black hole", true, true, true), Young("Young double slit", true, true, true), Schrodinger("Schrödinger atom", true, true, true), Chladni("Chladni sand", true, true, true), Fresnel("Fresnel soap film", true, true, true),
     Maxwell("Maxwell fields", true, false, true), Doppler("Doppler waves", true, false, true), Pendulum("Double pendulum", true, false, true), Huygens("Huygens pendulums", true, false, true), Bodies("Three bodies", true, false, true), Tesla("Tesla globe", true, false, true),
     Mirrorball("Mirror ball", true, true, club = true), Dancefloor("Dance floor", true, true, club = true), Crowd("Club crowd", true, true, club = true),
-    Spotlights("Light show", true, true, club = true), Vinyl("Spinning record", true, true, club = true), Groove("Seventies groove", true, true, club = true);
+    Spotlights("Light show", true, true, club = true), Vinyl("Spinning record", true, true, club = true), Groove("Seventies groove", true, true, club = true),
+    Dna("DNA sequencing", true, false, true), Panda("Panda blades", true, club = true);
 
     val family get() = if (club) Family.Club else if (physics) Family.Physics else if (maths) Family.Maths else Family.Classic
 }
@@ -223,6 +249,8 @@ val IDEAS = mapOf(
     VizStyle.Spotlights to "Lamps moving through the haze, with a new figure every few beats.",
     VizStyle.Vinyl to "Inner grooves glow with the low notes, outer ones with the high notes.",
     VizStyle.Groove to "Wide ribbons of colour in the taste of the seventies.",
+    VizStyle.Dna to "The real human gene for insulin, read one letter at a time. A pairs with T, and C with G.",
+    VizStyle.Panda to "It hears each beat a moment before you do, so every cut lands on it.",
 )
 
 enum class VizAuto(val label: String) { Off("Never"), Song("Every song"), Half("Every 30 seconds") }

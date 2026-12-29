@@ -204,14 +204,32 @@ class BrainTest {
             override fun mesh(xy: FloatArray, n: Int, colours: IntArray) { ok(xy, n); assertEquals(0, n % 6) }
             override fun picture(px: IntArray, w: Int, h: Int) { drawn++; assertEquals(w * h, px.size) }
         }
-        assertEquals(29, VizStyle.entries.count { it.family == Family.Maths }); assertEquals(11, VizStyle.entries.count { it.physics }); assertEquals(6, VizStyle.entries.count { it.family == Family.Club }); assertEquals(VizStyle.entries.filter { it.maths }.toSet(), IDEAS.keys)
+        assertEquals(29, VizStyle.entries.count { it.family == Family.Maths }); assertEquals(12, VizStyle.entries.count { it.physics }); assertEquals(7, VizStyle.entries.count { it.family == Family.Club }); assertEquals(VizStyle.entries.filter { it.maths }.toSet(), IDEAS.keys)
         for (s in VizStyle.entries.filter { it.chip }) assertTrue(s.name, s.name.lowercase() in EFFECTS)
         for (s in VizStyle.entries.filter { it.maths && !it.chip }) for ((w, h) in listOf(1080f to 2400f, 2960f to 1848f, 300f to 300f, 640f to 90f, 60f to 400f)) {
-            val p = Patterns(kotlin.random.Random(2)); val p2 = Physics(kotlin.random.Random(2)); val m = Mood(); val c = Check(w, h); m.dt = 0.03f
-            for (i in 0 until 60) { val l = if (i % 3 == 0) 0f else 1f; m.bars.fill(l); m.loud = l; m.bass = l; m.kick = l; m.beats = i / 2; m.t += if (i % 20 == 0) 60f else 0.05f; val was = c.drawn; val inks = intArrayOf(-1, -256, -65536); if (s.ordinal < VizStyle.Poincare.ordinal) p.draw(s, c, m, inks) else p2.draw(s, c, m, inks); assertTrue("$s $w x $h", c.drawn > was) }
+            val p = Patterns(kotlin.random.Random(2)); val p2 = Physics(kotlin.random.Random(2)); val p3 = Scenes(kotlin.random.Random(2)); val m = Mood(); val c = Check(w, h); m.dt = 0.03f
+            for (i in 0 until 60) { val l = if (i % 3 == 0) 0f else 1f; m.bars.fill(l); m.loud = l; m.bass = l; m.kick = l; m.beats = i / 2; m.soon = if (i % 9 == 4) 0.25f else -1f; m.t += if (i % 20 == 0) 60f else 0.05f; val was = c.drawn; val inks = intArrayOf(-1, -256, -65536); if (s.ordinal < VizStyle.Poincare.ordinal) p.draw(s, c, m, inks) else if (s >= VizStyle.Dna) p3.draw(s, c, m, inks) else p2.draw(s, c, m, inks); assertTrue("$s $w x $h", c.drawn > was) }
         }
         // The first zero of the zeta function sits at 14.1347
         val z = Patterns(); val i = Math.round(14.1347f / z.zetaStep); assertTrue(kotlin.math.hypot(z.zeta[i * 2], z.zeta[i * 2 + 1]) < 0.03f)
+    }
+
+    @Test fun theGeneIsReallyInsulin() {
+        val order = "TCAG"; val table = "FFLLSSSSYY**CC*WLLLLPPPPHHQQRRRRIIIMTTTTNNKKSSRRVVVVAAAADDEEGGGG"
+        val protein = INSULIN.chunked(3).joinToString("") { c -> table[order.indexOf(c[0]) * 16 + order.indexOf(c[1]) * 4 + order.indexOf(c[2])].toString() }
+        assertEquals("MALWMRLLPLLALLALWGPDPAAAFVNQHLCGSHLVEALYLVCGERGFFYTPKTRREAEDLQVGQVELGGGPGAGSLQPLALEGSLQKRGIVEQCCTSICSLYQLENYCN*", protein)
+    }
+
+    /** The beats foretold have to be the beats that are then heard. */
+    @Test fun beatsAreForetoldInTime() {
+        for (bpm in listOf(90, 120, 140)) {
+            val rate = 48000; val beat = rate * 60 / bpm; val r = kotlin.random.Random(4)
+            val sound = FloatArray(rate * 14) { i -> val t = (i % beat) / rate.toFloat(); (0.75 * Math.exp(-t * 9.0) * Math.sin(2 * Math.PI * (52 * t + 3 * (1 - Math.exp(-t * 30.0)))) + 0.05 * (r.nextFloat() - 0.5)).toFloat() }
+            val ears = Ahead(); val s = FloatArray(4096); var time = 1f; val off = ArrayList<Float>(); val dt = 1 / 60f
+            while (time < 12f) { val end = ((time + Ahead.LEAD) * rate).toInt(); System.arraycopy(sound, end - 4096, s, 0, 4096); val soon = ears.step(dt, s, rate, 1f, 1.6f); if (soon >= 0 && time > 3) { val at = (time + soon) * bpm / 60; off += (at - Math.round(at)) * 60f / bpm }; time += dt }
+            println("beats at $bpm: ${off.size} found, off by ${off.map { Math.round(it * 1000) }.distinct()} ms")
+            assertTrue("$bpm: ${off.size}", off.size >= 9 * bpm / 60 - 2); assertTrue("$bpm: $off", off.all { kotlin.math.abs(it) < 0.045f })
+        }
     }
 
     @Test fun soundtracksAreToldApart() {

@@ -44,6 +44,8 @@ class Mood {
     var loud = 0f
     var kick = 0f
     var beats = 0
+    /** Seconds until a beat that has just been noticed ahead of the sound, or below zero when there is none. */
+    var soon = -1f
     var bars = FloatArray(28)
     var gain = 1f
 
