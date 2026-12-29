@@ -11,17 +11,17 @@ import kotlin.math.sin
 import kotlin.math.sqrt
 import kotlin.random.Random
 
-/* A panda with two blades of light, in a bamboo grove at night. Blocks fly in on the beat and are cut at that very moment.
+/* A panda with two blades of light, in a bamboo grove at night. Peaches fly in on the beat and are cut at that very moment.
    Everything has a real place in space: x to the right, y up, z towards us, in units of about a third of the panda's height. The panda
    itself is the "panda" program in Effects.kt, which looks from the same place. */
 
 class PandaStage(private val rnd: Random) : Figures() {
 
     private class Block(val side: Int, var due: Float, val spin: Float, val both: Boolean) { var sure = false; var struck = false; var age = 0f }
-    /** Something small that flies. [kind] is 0 for a spark, 1 for a splinter, 2 for an ember. */
-    private class Mote(val kind: Int, var x: Float, var y: Float, var z: Float, var vx: Float, var vy: Float, var vz: Float, val c: Int, val size: Float, val life: Float) { var age = 0f; val turn = x * 7f + y * 13f }
-    /** Half a block, tumbling. */
-    private class Half(val body: Array<Facet>, var x: Float, var y: Float, var z: Float, var vx: Float, var vy: Float, var vz: Float, val c: Int, val turn: FloatArray, val rx: Float, val ry: Float, val rz: Float) { var age = 0f }
+    /** Something small that flies. [kind] is 0 for a spark, 1 for a drop of juice, 2 for an ember. */
+    private class Mote(val kind: Int, var x: Float, var y: Float, var z: Float, var vx: Float, var vy: Float, var vz: Float, val c: Int, val size: Float, val life: Float) { var age = 0f; var down = false; val turn = x * 7f + y * 13f }
+    /** Half a peach, tumbling. */
+    private class Half(val body: Fruit, var x: Float, var y: Float, var z: Float, var vx: Float, var vy: Float, var vz: Float, val side: Int, val turn: FloatArray, val rx: Float, val ry: Float, val rz: Float) { var age = 0f }
     private class Ring(val x: Float, val y: Float, val z: Float, val c: Int, val big: Float) { var age = 0f }
     private class Arm { var a = 0f; var from = 0f; var to = 0f; var strike = 9f; val past = FloatArray(9); val since = FloatArray(9) { 9f }; var hit = 0f }
 
@@ -111,7 +111,7 @@ class PandaStage(private val rnd: Random) : Figures() {
         look += (side - look) * min(1f, dt * 9f); val blink = if (quiet || fract(clock / 3.7f) > 0.965f) 1f else 0f; shut += (blink - shut) * min(1f, dt * 14f)
         val lean = bend * 0.10f + 0.020f * sin(clock * 1.7f); leanC = cos(lean); leanS = sin(lean); dip = 0.055f * m.kick + 0.05f * bounce * bounce + 0.012f * sin(clock * 2.4f); for (i in 0..1) place(i)
 
-        sky(); grove(); floor(); lanes()
+        sky(); grove(); floor(); crowd(); lanes()
         // Whatever flies behind the panda, then the panda, then the rest
         flying(true)
         if (!model(lean)) bear(u, feet, hue, quiet) else hilts()
@@ -168,16 +168,16 @@ class PandaStage(private val rnd: Random) : Figures() {
 
     private fun cut(b: Block) {
         val z = if (b.side == 0) -1 else 1; val down = arms[b.side].to > 0.5f; val c = hue[b.side]; val x = z * hitX; arms[b.side].hit = 1f; bend = z * 1f; joy = 0.42f; bounce = 1f; if (b.both) boom = 1f
-        val push = if (down) -1.0f else 1.0f; val turn = FloatArray(9); turned(turn, 0.25f, b.spin * 0.6f + z * 0.18f, b.spin * 0.4f)
+        val push = if (down) -1.0f else 1.0f; val turn = FloatArray(9); turned(turn, 0.30f, b.spin * 0.6f - z * 0.5f, -z * 0.25f)
         val pair = if ((z > 0) == down) splitA else splitB
-        for (k in 0..1) { val way = if (k == 0) 1f else -1f; halves += Half(pair[k], x, hitY, hitZ, z * (0.7f + 0.9f * rnd.nextFloat()), way * 1.35f + push * 0.7f, 0.5f + 0.9f * rnd.nextFloat(), c, turn, way * (2.5f + 3f * rnd.nextFloat()), (rnd.nextFloat() - 0.5f) * 5f, way * z * (1.5f + 2.5f * rnd.nextFloat())) }
+        for (k in 0..1) { val way = if (k == 0) 1f else -1f; halves += Half(pair[k], x, hitY, hitZ, z * (0.7f + 0.9f * rnd.nextFloat()), way * 1.35f + push * 0.7f, 0.5f + 0.9f * rnd.nextFloat(), b.side, turn, way * (2.5f + 3f * rnd.nextFloat()), (rnd.nextFloat() - 0.5f) * 5f, way * z * (1.5f + 2.5f * rnd.nextFloat())) }
         rings += Ring(x, hitY, hitZ, c, if (b.both) 1.5f else 1f); val power = 0.75f + 0.5f * m.bass
         repeat((30 * power).toInt()) {
             // Most sparks follow the blade, some go anywhere
             val a = rnd.nextFloat() * TAU; val v = (1.2f + 4.4f * rnd.nextFloat() * rnd.nextFloat()) * power; val t = rnd.nextFloat() * 2 - 1; val o = sqrt(1 - t * t); val with = if (it % 3 == 0) 0f else 2.4f * rnd.nextFloat()
             motes += Mote(0, x, hitY + t * 0.15f, hitZ, cos(a) * o * v + z * with * 0.5f, t * v + push * with + 0.8f, sin(a) * o * v * 0.8f, if (it % 4 == 0) blend(c, -1, 0.7f) else c, 0.010f + 0.012f * rnd.nextFloat(), 0.45f + 0.6f * rnd.nextFloat())
         }
-        repeat(9) { val a = rnd.nextFloat() * TAU; motes += Mote(1, x, hitY, hitZ, cos(a) * 1.8f + z * 0.8f, sin(a) * 1.8f + push + 0.8f, 1.6f * rnd.nextFloat(), c, 0.05f + 0.06f * rnd.nextFloat(), 0.8f + 0.5f * rnd.nextFloat()) }
+        repeat((24 * power).toInt()) { val a = rnd.nextFloat() * TAU; val v = 0.6f + 2.2f * rnd.nextFloat(); motes += Mote(1, x + cos(a) * 0.12f, hitY + sin(a) * 0.08f, hitZ, cos(a) * v + z * 0.6f, sin(a) * v * 0.8f + push * 0.6f + 1.3f, 1.4f * (rnd.nextFloat() - 0.2f), blend(kind(b.side)[if (it % 3 == 0) 3 else 2], kind(b.side)[5], 0.35f), 0.018f + 0.034f * rnd.nextFloat() * rnd.nextFloat(), 0.8f + 0.6f * rnd.nextFloat()) }
         repeat(9) { motes += Mote(2, x + (rnd.nextFloat() - 0.5f) * 0.5f, hitY + (rnd.nextFloat() - 0.5f) * 0.5f, hitZ, (rnd.nextFloat() - 0.5f) * 1.1f, 0.3f + 0.9f * rnd.nextFloat(), (rnd.nextFloat() - 0.5f), c, 0.018f + 0.016f * rnd.nextFloat(), 1.0f + 1.0f * rnd.nextFloat()) }
         // Two fountains of sparks behind the panda whenever both blades cut at once
         if (b.both) repeat(26) { val v = 3.6f + 2.4f * rnd.nextFloat(); motes += Mote(0, z * 1.55f + (rnd.nextFloat() - 0.5f) * 0.24f, 0.9f * rnd.nextFloat() * rnd.nextFloat(), -1.7f, (rnd.nextFloat() - 0.5f) * 1.1f, v, (rnd.nextFloat() - 0.5f) * 0.8f, if (it % 3 == 0) blend(c, -1, 0.6f) else c, 0.012f + 0.010f * rnd.nextFloat(), 0.9f + 0.6f * rnd.nextFloat()) }
@@ -188,101 +188,125 @@ class PandaStage(private val rnd: Random) : Figures() {
         for (x in motes) {
             x.age += dt; x.x += x.vx * dt; x.y += x.vy * dt; x.z += x.vz * dt
             if (x.kind == 2) { x.vx += sin(clock * 3f + x.turn) * dt * 1.2f; x.vy += (0.25f - x.vy) * min(1f, dt * 1.5f); x.vx *= 1 - min(0.5f, dt * 1.2f) } else x.vy -= dt * 6.2f
-            // Sparks and splinters bounce on the floor
-            if (x.y < 0.01f && x.vy < 0) { x.y = 0.01f; x.vy *= -0.42f; x.vx *= 0.7f; x.vz *= 0.7f }
+            // Drops of juice stay where they land, sparks bounce
+            if (x.kind == 1 && x.y < 0.01f && x.vy < 0) { x.y = 0.005f; x.vy = 0f; x.vx = 0f; x.vz = 0f; x.down = true } else if (x.down) { x.y = 0.005f; x.vy = 0f }
+            else if (x.y < 0.01f && x.vy < 0) { x.y = 0.01f; x.vy *= -0.42f; x.vx *= 0.7f; x.vz *= 0.7f }
         }
         motes.removeAll { it.age > it.life || it.z > 5.8f }
         for (x in halves) { x.age += dt; x.x += x.vx * dt; x.y += x.vy * dt; x.z += x.vz * dt; x.vy -= dt * 5.6f; if (x.y < 0.16f && x.vy < 0) { x.y = 0.16f; x.vy *= -0.38f; x.vx *= 0.7f } }
         halves.removeAll { it.age > 1.05f }; for (x in rings) x.age += dt; rings.removeAll { it.age > 0.5f }
     }
 
-    // ---- Solid blocks
+    // ---- Peaches
 
-    /** One flat side: its corners, the way it faces, and whether it is a face (0), a bevel (1) or a fresh cut (2). */
-    private class Facet(val v: FloatArray, val nx: Float, val ny: Float, val nz: Float, val kind: Int)
-    private val half0 = 0.285f
-    private val cube: Array<Facet> = run {
-        val a = half0; val b = a * 0.80f; val out = ArrayList<Facet>(); fun s(i: Int) = if (i == 0) -1f else 1f
-        fun axis(k: Int, x: Float, y: Float, z: Float) = when (k) { 0 -> floatArrayOf(x, y, z); 1 -> floatArrayOf(z, x, y); else -> floatArrayOf(y, z, x) }
-        for (k in 0..2) for (i in 0..1) { val n = axis(k, s(i), 0f, 0f); val v = arrayOf(axis(k, a * s(i), -b, -b), axis(k, a * s(i), b, -b), axis(k, a * s(i), b, b), axis(k, a * s(i), -b, b)); out += Facet(FloatArray(12) { v[it / 3][it % 3] }, n[0], n[1], n[2], 0) }
-        val r = sqrt(0.5f); for (k in 0..2) for (i in 0..1) for (j in 0..1) { val n = axis(k, s(i) * r, s(j) * r, 0f); val v = arrayOf(axis(k, a * s(i), b * s(j), -b), axis(k, b * s(i), a * s(j), -b), axis(k, b * s(i), a * s(j), b), axis(k, a * s(i), b * s(j), b)); out += Facet(FloatArray(12) { v[it / 3][it % 3] }, n[0], n[1], n[2], 1) }
-        val c = sqrt(1 / 3f); for (i in 0..1) for (j in 0..1) for (k in 0..1) out += Facet(floatArrayOf(a * s(i), b * s(j), b * s(k), b * s(i), a * s(j), b * s(k), b * s(i), b * s(j), a * s(k)), c * s(i), c * s(j), c * s(k), 1)
-        out.toTypedArray()
-    }
-    private val splitA = arrayOf(sliced(0.36f, 0.92f, 0.16f), sliced(-0.36f, -0.92f, -0.16f)); private val splitB = arrayOf(sliced(-0.36f, 0.92f, 0.16f), sliced(0.36f, -0.92f, -0.16f))
+    /** A round body made of [rows] rings of [segs] points round an axis, with the way each point faces and where it sits on the fruit. A half also has its cut side. */
+    private class Fruit(val rows: Int, val segs: Int, val v: FloatArray, val f: FloatArray, val red: FloatArray, val dark: FloatArray, val ax: Float, val ay: Float, val az: Float, val cut: Boolean, val stone: Boolean)
+    private val whole0 = 0.315f
 
-    /** The part of the cube on the side of a plane through its middle that (x, y, z) points to, closed with a new side. */
-    private fun sliced(x: Float, y: Float, z: Float): Array<Facet> {
-        val out = ArrayList<Facet>(); val rim = ArrayList<FloatArray>()
-        for (f in cube) {
-            val v = ArrayList<Float>(); val k = f.v.size / 3
-            for (i in 0 until k) {
-                val j = (i + 1) % k; val ax = f.v[i * 3]; val ay = f.v[i * 3 + 1]; val az = f.v[i * 3 + 2]; val bx = f.v[j * 3]; val by = f.v[j * 3 + 1]; val bz = f.v[j * 3 + 2]; val da = ax * x + ay * y + az * z; val db = bx * x + by * y + bz * z
-                if (da >= 0) { v += ax; v += ay; v += az }
-                if ((da >= 0) != (db >= 0)) { val q = da / (da - db); val o = floatArrayOf(mixed(ax, bx, q), mixed(ay, by, q), mixed(az, bz, q)); v += o[0]; v += o[1]; v += o[2]; rim += o }
-            }
-            if (v.size >= 9) out += Facet(v.toFloatArray(), f.nx, f.ny, f.nz, f.kind)
+    /** How far the skin is from the middle, towards (x, y, z): a hollow at the stem, a small tip below, and a furrow down the front. */
+    private fun skin(x: Float, y: Float, z: Float): Float { val up = kotlin.math.acos(y.coerceIn(-1f, 1f)); val down = PI.toFloat() - up; val round = kotlin.math.atan2(x, z); return whole0 * (1f - 0.26f * exp(-up * up / 0.13f) + 0.17f * exp(-down * down / 0.05f) - 0.13f * exp(-round * round / 0.05f) * sin(up) + 0.03f * sin(up)) }
+
+    private fun fruit(ax: Float, ay: Float, az: Float, half: Boolean, stone: Boolean): Fruit {
+        val d = sqrt(ax * ax + ay * ay + az * az); val nx = ax / d; val ny = ay / d; val nz = az / d; val h = hypot(nx, ny).coerceAtLeast(1e-3f); val px = ny / h; val py = -nx / h; val qx = -nz * py; val qy = nz * px; val qz = nx * py - ny * px
+        val rows = if (half) 7 else 12; val segs = 20; val v = FloatArray((rows + 1) * segs * 3); val f = FloatArray(v.size); val red = FloatArray((rows + 1) * segs); val dark = FloatArray(red.size)
+        fun at(a: Float, b: Float, o: FloatArray, i: Int) { val s = sin(a); val c = cos(a); val u = s * cos(b); val w = s * sin(b); val x = nx * c + px * u + qx * w; val y = ny * c + py * u + qy * w; val z = nz * c + qz * w; val r = skin(x, y, z); o[i] = x * r; o[i + 1] = y * r; o[i + 2] = z * r }
+        val t = FloatArray(12)
+        for (i in 0..rows) for (j in 0 until segs) {
+            val a = i * PI.toFloat() * (if (half) 0.5f else 1f) / rows; val b = j * TAU / segs; val k = (i * segs + j) * 3; at(a, b, v, k); val e = 0.04f; val a1 = a.coerceIn(0.05f, PI.toFloat() - 0.05f)
+            at(a1 + e, b, t, 0); at(a1 - e, b, t, 3); at(a1, b + e, t, 6); at(a1, b - e, t, 9); val ux = t[0] - t[3]; val uy = t[1] - t[4]; val uz = t[2] - t[5]; val wx = t[6] - t[9]; val wy = t[7] - t[10]; val wz = t[8] - t[11]
+            var fx = uy * wz - uz * wy; var fy = uz * wx - ux * wz; var fz = ux * wy - uy * wx; val l = sqrt(fx * fx + fy * fy + fz * fz) + 1e-9f; val s = if (fx * v[k] + fy * v[k + 1] + fz * v[k + 2] < 0) -1 else 1; fx *= s / l; fy *= s / l; fz *= s / l; f[k] = fx; f[k + 1] = fy; f[k + 2] = fz
+            // The blush sits on one cheek, with a ragged edge; the furrow and the hollow are darker
+            val x = v[k] / whole0; val y = v[k + 1] / whole0; val z = v[k + 2] / whole0; red[i * segs + j] = smooth(0.52f + 0.55f * (x * 0.62f + y * 0.10f + z * 0.55f) + 0.10f * sin(x * 9f + y * 5f) + 0.08f * sin(y * 11f - z * 6f)); val g = kotlin.math.atan2(x, z); dark[i * segs + j] = max(0.55f * exp(-g * g / 0.02f) * hypot(x, z).coerceAtMost(1f), if (y > 0) 0.65f * exp(-(x * x + z * z) / 0.05f) else 0f)
         }
-        // The new side, its corners put in order round its middle
-        val ux = y; val uy = -x; val d = hypot(ux, uy); val px = ux / d; val py = uy / d; val qx = -z * py; val qy = z * px; val qz = x * py - y * px
-        val round = rim.sortedBy { kotlin.math.atan2(it[0] * qx + it[1] * qy + it[2] * qz, it[0] * px + it[1] * py) }
-        out += Facet(FloatArray(round.size * 3) { round[it / 3][it % 3] }, -x, -y, -z, 2)
-        return out.toTypedArray()
+        return Fruit(rows, segs, v, f, red, dark, nx, ny, nz, half, stone)
     }
+    private val whole = fruit(0f, 1f, 0f, false, false)
+    private val splitA = arrayOf(fruit(0.40f, 0.90f, 0.10f, true, true), fruit(-0.40f, -0.90f, -0.10f, true, false)); private val splitB = arrayOf(fruit(-0.40f, 0.90f, 0.10f, true, true), fruit(0.40f, -0.90f, -0.10f, true, false))
+
+    // Left are the ripe ones, right the green ones: cheek, blush, flesh, the flesh near the stone, the stone, and the light they give off
+    private val ripe = intArrayOf(0xFFFFB24E.toInt(), 0xFFEE3F4E.toInt(), 0xFFFFD27A.toInt(), 0xFFD8323F.toInt(), 0xFF7A3B22.toInt(), 0xFFFF7A5E.toInt())
+    private val green = intArrayOf(0xFFC9E26A.toInt(), 0xFF5FAE3C.toInt(), 0xFFEDF5B4.toInt(), 0xFFB7CF62.toInt(), 0xFF8A6A3C.toInt(), 0xFF9BEA62.toInt())
+    private fun kind(side: Int) = if (side == 0) ripe else green
 
     private fun turned(o: FloatArray, a: Float, b: Float, c: Float) {
         val ca = cos(a); val sa = sin(a); val cb = cos(b); val sb = sin(b); val cc = cos(c); val sc = sin(c)
         o[0] = cc * cb; o[1] = cc * sb * sa - sc * ca; o[2] = cc * sb * ca + sc * sa; o[3] = sc * cb; o[4] = sc * sb * sa + cc * ca; o[5] = sc * sb * ca - cc * sa; o[6] = -sb; o[7] = cb * sa; o[8] = cb * ca
     }
     private val one = FloatArray(9); private val two = FloatArray(9)
-    private val scr = FloatArray(40)
+    private val scr = FloatArray(13 * 20 * 2); private val inks = IntArray(13 * 20); private val vis = FloatArray(13 * 20)
 
-    /** Tinted glass with bright edges and a light inside. [r] turns it, [size] makes it bigger, [heat] is how fresh its cut is. */
-    private fun solid(body: Array<Facet>, x: Float, y: Float, z: Float, r: FloatArray, size: Float, c: Int, on: Float, heat: Float) {
-        val pale = blend(c, -1, 0.55f); val deep = blend(DARK, c, 0.30f)
-        for (pass in 0..1) {
-            for (f in body) {
-                val a = f.nx * r[0] + f.ny * r[1] + f.nz * r[2]; val b = f.nx * r[3] + f.ny * r[4] + f.nz * r[5]; val d = f.nx * r[6] + f.ny * r[7] + f.nz * r[8]; val k = f.v.size / 3; var mx = 0f; var my = 0f
-                val fx = x + (f.v[0] * r[0] + f.v[1] * r[1] + f.v[2] * r[2]) * size; val fy = y + (f.v[0] * r[3] + f.v[1] * r[4] + f.v[2] * r[5]) * size; val fz = z + (f.v[0] * r[6] + f.v[1] * r[7] + f.v[2] * r[8]) * size
-                val vx = camX - fx; val vy = eyeY - fy; val vz = eyeZ - fz; val far = sqrt(vx * vx + vy * vy + vz * vz); val face = (a * vx + b * vy + d * vz) / far
-                if ((face > 0) != (pass == 1)) continue
-                for (i in 0 until k) { val p0 = f.v[i * 3]; val p1 = f.v[i * 3 + 1]; val p2 = f.v[i * 3 + 2]; see(x + (p0 * r[0] + p1 * r[1] + p2 * r[2]) * size, y + (p0 * r[3] + p1 * r[4] + p2 * r[5]) * size, z + (p0 * r[6] + p1 * r[7] + p2 * r[8]) * size); scr[i * 2] = at[0]; scr[i * 2 + 1] = at[1]; mx += at[0]; my += at[1] }
-                mx /= k; my /= k
-                // Lit from above, brighter where it turns away, and flashing when it catches the lamp
-                val hx = vx / far - 0.45f; val hy = vy / far + 0.80f; val hz = vz / far + 0.62f; val hd = sqrt(hx * hx + hy * hy + hz * hz); val gl = max(0f, (a * hx + b * hy + d * hz) / hd); val glint = gl * gl * gl * gl * gl * gl * gl * gl; val lit = 0.42f + 0.34f * max(0f, b) + 0.30f * (1 - abs(face)) + 0.12f * m.kick
-                val inner: Int; val outer: Int
-                if (pass == 0) { inner = fade(deep, 0.85f * on); outer = fade(blend(DARK, c, 0.55f), 0.9f * on) }
-                else if (f.kind == 2) { inner = fade(blend(blend(c, -1, 0.15f), -1, heat), on); outer = fade(blend(c, -1, 0.35f + 0.5f * heat), on) }
-                else if (f.kind == 1) { inner = fade(blend(blend(DARK, c, min(1f, lit + 0.45f)), -1, 0.18f + 0.62f * glint), 0.96f * on); outer = inner }
-                else { inner = fade(blend(blend(DARK, c, lit * 0.40f), -1, 0.35f * glint), 0.72f * on); outer = fade(blend(blend(DARK, c, lit * 0.92f), -1, 0.55f * glint), 0.93f * on) }
-                for (i in 0 until k) { val j = (i + 1) % k; q(mx, my, mx, my, scr[j * 2], scr[j * 2 + 1], scr[i * 2], scr[i * 2 + 1], inner, outer) }
-                if (pass == 1) for (i in 0 until k) { val j = (i + 1) % k; rim(scr[i * 2], scr[i * 2 + 1], scr[j * 2], scr[j * 2 + 1], mx, my, outer) }
-                // A square of light set into every face
-                if (pass == 1 && f.kind == 0 && k == 4 && heat == 0f) { for (i in 0 until k) { val j = (i + 1) % k; bar(mixed(mx, scr[i * 2], 0.60f), mixed(my, scr[i * 2 + 1], 0.60f), mixed(mx, scr[j * 2], 0.60f), mixed(my, scr[j * 2 + 1], 0.60f), max(1.2f, size * u * at[2] * 0.020f), fade(pale, (0.35f + 0.55f * face + 0.3f * m.kick) * on)) } }
-                if (f.kind == 2 && pass == 1) { pour(); n = 0; for (i in 0 until k) p(scr[i * 2], scr[i * 2 + 1]); light = true; glowing(u * at[2] * 0.016f, blend(c, -1, heat), on, true); light = false }
+    /** Draws a peach or half of one, turned by [r]. [c] holds its colours and [heat] says how fresh its cut is. */
+    private fun peach(b: Fruit, x: Float, y: Float, z: Float, r: FloatArray, size: Float, c: IntArray, blade: Int, on: Float, heat: Float) {
+        val moon = blend(tone(0.5f), -1, 0.45f); val s = b.segs
+        val vx = camX - x; val vy = eyeY - y; val vz = eyeZ - z; val far = sqrt(vx * vx + vy * vy + vz * vz); val ex = vx / far; val ey = vy / far; val ez = vz / far
+        fun turnX(a: Float, d: Float, e: Float) = a * r[0] + d * r[1] + e * r[2]
+        fun turnY(a: Float, d: Float, e: Float) = a * r[3] + d * r[4] + e * r[5]
+        fun turnZ(a: Float, d: Float, e: Float) = a * r[6] + d * r[7] + e * r[8]
+        fun put(a: Float, d: Float, e: Float): FloatArray = see(x + turnX(a, d, e) * size, y + turnY(a, d, e) * size, z + turnZ(a, d, e) * size)
+        // The stem and its leaf go first when they are on the far side
+        val back = turnX(0f, 1f, 0f) * ex + turnY(0f, 1f, 0f) * ey + turnZ(0f, 1f, 0f) * ez < 0.05f; val leafy = !b.cut || b.ay > 0; pour(); n = 0
+        if (leafy && back) leaf(::put, c, on, size)
+        val capX = turnX(-b.ax, -b.ay, -b.az); val capY = turnY(-b.ax, -b.ay, -b.az); val capZ = turnZ(-b.ax, -b.ay, -b.az)
+        for (i in 0 until (b.rows + 1) * s) {
+            val k = i * 3; put(b.v[k], b.v[k + 1], b.v[k + 2]); scr[i * 2] = at[0]; scr[i * 2 + 1] = at[1]
+            val fx = turnX(b.f[k], b.f[k + 1], b.f[k + 2]); val fy = turnY(b.f[k], b.f[k + 1], b.f[k + 2]); val fz = turnZ(b.f[k], b.f[k + 1], b.f[k + 2]); val face = fx * ex + fy * ey + fz * ez; vis[i] = face
+            // A soft lamp high on the left, the moon on its fuzzy edge, and a wide gentle shine
+            val day = max(0f, (fx * -0.40f + fy * 0.72f + fz * 0.56f + 0.35f) / 1.35f); val edge = 1 - max(0f, face); val fuzz = edge * edge * edge; val sh = max(0f, fx * (ex - 0.40f) * 0.55f + fy * (ey + 0.72f) * 0.55f + fz * (ez + 0.56f) * 0.55f); val shine = sh * sh * sh * sh * sh * sh
+            val blush = if (blade == 1) 0.62f * smooth((b.red[i] - 0.80f) * 5f) else 0f; val skin = blend(blend(blend(c[0], c[1], b.red[i]), 0xFFF08A62.toInt(), blush), blend(c[1], DARK, 0.6f), b.dark[i] * 0.75f); var ink = blend(DARK, skin, 0.50f + 0.62f * day); ink = blend(ink, blend(skin, moon, 0.35f), 0.45f * fuzz); inks[i] = fade(blend(ink, -1, 0.30f * shine), on)
+        }
+        // A thin soft edge first, so the fruit looks downy and its outline is never jagged
+        see(x, y, z); val mx = at[0]; val my = at[1]
+        for (pass in 0..1) for (i in 0 until b.rows) for (j in 0 until s) {
+            val a = i * s + j; val d = i * s + (j + 1) % s; val e = a + s; val f = d + s; if (max(max(vis[a], vis[d]), max(vis[e], vis[f])) < -0.12f) continue
+            if (pass == 0) { val o = 1.014f
+            fun ox(k: Int) = mx + (scr[k * 2] - mx) * o
+            fun oy(k: Int) = my + (scr[k * 2 + 1] - my) * o
+            val soft = fade(blend(DARK, c[1], 0.80f), 0.45f * on); if (vis[a] < 0.70f) { tri(ox(a), oy(a), ox(d), oy(d), ox(f), oy(f), soft); tri(ox(a), oy(a), ox(f), oy(f), ox(e), oy(e), soft) } }
+            else { tri(scr[a * 2], scr[a * 2 + 1], scr[d * 2], scr[d * 2 + 1], scr[f * 2], scr[f * 2 + 1], inks[a], inks[d], inks[f]); tri(scr[a * 2], scr[a * 2 + 1], scr[f * 2], scr[f * 2 + 1], scr[e * 2], scr[e * 2 + 1], inks[a], inks[f], inks[e]) }
+        }
+        if (b.cut && capX * ex + capY * ey + capZ * ez > 0) {
+            // The cut side: skin, pale flesh, red near the middle, and the stone or the hollow it left
+            val o = b.rows * s * 3; val lit = 0.62f + 0.38f * max(0f, capX * -0.40f + capY * 0.72f + capZ * 0.56f)
+            fun wet(k: Int, q: Float) = fade(blend(blend(DARK, k, lit), -1, 0.10f + 0.45f * heat * q), on)
+            val steps = floatArrayOf(1.0f, 0.955f, 0.60f, 0.43f, 0.36f, 0.31f, 0f); val stone = b.stone; val col = intArrayOf(wet(blend(c[0], c[1], 0.6f), 0f), wet(c[2], 1f), wet(blend(c[2], c[0], 0.5f), 1f), wet(c[3], 0.4f), wet(blend(c[3], c[4], 0.5f), 0f), wet(if (stone) blend(c[4], -1, 0.10f) else blend(c[4], DARK, 0.45f), 0f), wet(if (stone) blend(c[4], -1, 0.34f) else blend(c[4], DARK, 0.72f), 0f))
+            for (q in 0 until steps.size - 1) for (j in 0 until s) {
+                val k = (j + 1) % s; val oval1 = if (q >= 2) 1 + 0.16f * cos(j * TAU / s * 2) else 1f; val oval2 = if (q >= 2) 1 + 0.16f * cos(k * TAU / s * 2) else 1f; val i0 = steps[q]; val i1 = steps[q + 1]; val grain = if (q == 4 && j % 2 == 0) blend(col[4], DARK, 0.35f) else col[q]; val lift = if (stone && q >= 5) 0.05f else 0f
+                fun spot(jj: Int, f: Float, up: Float) { val a = o + jj * 3; put(b.v[a] * f - b.ax * up, b.v[a + 1] * f - b.ay * up, b.v[a + 2] * f - b.az * up) }
+                spot(j, i0 * oval1, 0f); val ax = at[0]; val ay = at[1]; spot(k, i0 * oval2, 0f); val bx = at[0]; val by = at[1]; spot(k, i1 * oval2, lift); val cx1 = at[0]; val cy1 = at[1]; spot(j, i1 * oval1, lift); tri(ax, ay, bx, by, cx1, cy1, grain, grain, col[q + 1]); tri(ax, ay, cx1, cy1, at[0], at[1], grain, col[q + 1], col[q + 1])
             }
-            pour()
-            // The light inside shines through the front
-            if (pass == 0) { light = true; see(x, y, z); glow(at[0], at[1], u * at[2] * size * (0.62f + 0.16f * m.kick), blend(c, -1, 0.35f), (0.50f + 0.4f * m.kick) * on); light = false }
+        }
+        if (leafy && !back) leaf(::put, c, on, size)
+        paint()
+        if (heat > 0.05f && b.cut && capX * ex + capY * ey + capZ * ez > 0) { light = true; for (j in 0 until s) { val a = (b.rows * s + j) * 2; p(scr[a], scr[a + 1]) }; glowing(u * 0.022f, hue[blade], heat * on, true); n = 0; light = false }
+    }
+
+    private fun leaf(put: (Float, Float, Float) -> FloatArray, c: IntArray, on: Float, size: Float) {
+        val top = whole0 * 0.72f; val a = put(0f, top, 0f); val ax = a[0]; val ay = a[1]; put(0.015f, top + 0.13f, 0.01f); val bx = at[0]; val by = at[1]; val d = hypot(bx - ax, by - ay) + 1e-3f; val r = 0.018f * u * size * at[2]; val ox = -(by - ay) / d * r; val oy = (bx - ax) / d * r; val wood = fade(0xFF7A5530.toInt(), on)
+        tri(ax - ox, ay - oy, ax + ox, ay + oy, bx + ox, by + oy, wood); tri(ax - ox, ay - oy, bx + ox, by + oy, bx - ox, by - oy, wood)
+        val wave = 0.03f * sin(clock * 5f); val dark = fade(0xFF1F6B35.toInt(), on); val pale = fade(0xFF7FD45A.toInt(), on); var lx = 0f; var ly = 0f; var rx = 0f; var ry = 0f; var mx = 0f; var my = 0f
+        for (i in 0..6) {
+            val t = i / 6f; val wide = 0.085f * sin(PI.toFloat() * t.coerceIn(0.04f, 0.985f)) * (1.15f - 0.4f * t); val x = 0.02f + 0.36f * t; val y = top + 0.09f + 0.10f * sin(t * 2.4f) - 0.05f * t + wave * t
+            put(x, y, 0.02f); val m1 = at[0]; val m2 = at[1]; put(x, y + 0.03f, 0.02f + wide); val l1 = at[0]; val l2 = at[1]; put(x, y + 0.03f, 0.02f - wide); val r1 = at[0]; val r2 = at[1]
+            if (i > 0) { tri(mx, my, m1, m2, l1, l2, dark, dark, pale); tri(mx, my, l1, l2, lx, ly, dark, pale, pale); tri(mx, my, m1, m2, r1, r2, pale, pale, dark); tri(mx, my, r1, r2, rx, ry, pale, dark, dark) }; lx = l1; ly = l2; rx = r1; ry = r2; mx = m1; my = m2
         }
     }
 
     private fun block(b: Block) {
         val go = 1 - b.due / flight; if (go < 0) return
         val on = smooth(min(go * 7f, b.age * 6f)); along(go, b.side); val x = spot[0]; val y = spot[1]; val z = spot[2]; val side = if (b.side == 0) -1 else 1; val rest = 1 - smooth(go)
-        turned(one, 0.25f + rest * (2.6f + b.spin * 3), b.spin * 0.6f + side * 0.18f + rest * side * 3.4f, b.spin * 0.4f + rest * b.spin * 3)
+        turned(one, 0.30f + rest * (4.2f + b.spin * 3), b.spin * 0.6f - side * 0.5f + rest * side * 3.4f, -side * 0.25f + rest * b.spin * 4)
         see(x, y, z); val sx = at[0]; val sy = at[1]; val k = at[2]
         light = true
         // The streak behind it, its glow, and its light on the floor
-        along(go - 0.14f, b.side); if (go > 0.14f) { see(spot[0], spot[1], spot[2]); val tx = at[0]; val ty = at[1]; shaft(sx, sy, tx, ty, u * k * 0.20f, u * at[2] * 0.06f, hue[b.side], 0.34f * on) }
-        glow(sx, sy, u * k * 0.95f, hue[b.side], 0.24f * on); pool(x, z, 0.85f, hue[b.side], 0.30f * on); light = false
-        solid(cube, x, y, z, one, 0.75f + 0.25f * on, hue[b.side], on, 0f)
+        along(go - 0.14f, b.side); if (go > 0.14f) { see(spot[0], spot[1], spot[2]); val tx = at[0]; val ty = at[1]; shaft(sx, sy, tx, ty, u * k * 0.20f, u * at[2] * 0.06f, kind(b.side)[5], 0.34f * on) }
+        glow(sx, sy, u * k * 0.85f, kind(b.side)[5], 0.26f * on); pool(x, z, 0.85f, kind(b.side)[5], 0.26f * on); light = false
+        peach(whole, x, y, z, one, 0.75f + 0.25f * on, kind(b.side), b.side, on, 0f)
     }
 
     private fun half(x: Half) {
         val on = 1 - smooth((x.age - 0.55f) / 0.5f); turned(one, x.rx * x.age, x.ry * x.age, x.rz * x.age); for (i in 0..2) for (j in 0..2) two[i * 3 + j] = one[i * 3] * x.turn[j] + one[i * 3 + 1] * x.turn[3 + j] + one[i * 3 + 2] * x.turn[6 + j]
-        light = true; pool(x.x, x.z, 0.6f, x.c, 0.22f * on); light = false
-        solid(x.body, x.x, x.y, x.z, two, 1f, x.c, on, max(0.02f, 1 - x.age * 2.2f))
+        light = true; pool(x.x, x.z, 0.6f, kind(x.side)[5], 0.18f * on); light = false
+        peach(x.body, x.x, x.y, x.z, two, 1f, kind(x.side), x.side, on, max(0f, 1 - x.age * 2.2f))
     }
 
     // ---- Lights and small things
@@ -326,17 +350,23 @@ class PandaStage(private val rnd: Random) : Figures() {
             val on = (1 - x.age / x.life).let { it * (2 - it) }; see(x.x, x.y, x.z); val sx = at[0]; val sy = at[1]; val k = at[2] * u
             when (x.kind) {
                 0 -> { val tail = min(0.050f, x.age * 0.7f); see(x.x - x.vx * tail, x.y - x.vy * tail, x.z - x.vz * tail); streak(sx, sy, at[0], at[1], max(0.8f, x.size * k), x.c, on); if (x.y < 0.7f) { see(x.x, -x.y, x.z); glow(at[0], at[1], x.size * k * 4, x.c, 0.22f * on) } }
-                1 -> { val a = x.turn + x.age * 9f; val f = cos(x.age * 11f + x.turn); val r = x.size * k; val lit = 0.35f + 0.65f * abs(f); val px = cos(a) * r; val py = sin(a) * r; val ox = -sin(a) * r * 0.55f * f; val oy = cos(a) * r * 0.55f * f; q(sx + px, sy + py, sx + ox, sy + oy, sx - px * 0.7f, sy - py * 0.7f, sx - ox, sy - oy, fade(blend(x.c, -1, 0.7f * lit), on * lit), fade(x.c, on * lit * 0.6f)) }
+                1 -> {}
                 else -> { val f = 0.6f + 0.4f * sin(x.age * 17f + x.turn); glow(sx, sy, x.size * k * 4.2f, x.c, 0.55f * on * f); glow(sx, sy, x.size * k * 1.3f, blend(x.c, -1, 0.7f), on * f) }
             }
         }
-        pour()
+        light = false
+        for (x in motes) if (x.kind == 1 && (x.z < -0.2f) == back) {
+            val on = min(1f, (1 - x.age / x.life) * 2.5f); see(x.x, x.y, x.z); val sx = at[0]; val sy = at[1]; val k = at[2] * u * x.size; val shine = blend(x.c, -1, 0.75f)
+            if (x.down) oval(sx, sy, k * 2.2f, k * 0.6f, 0f, fade(blend(x.c, -1, 0.3f), 0.7f * on), fade(x.c, 0.5f * on), 0f)
+            else { val fast = min(1.9f, 1 + 0.16f * hypot(x.vx, x.vy)); oval(sx, sy, k * fast, k / fast.coerceAtMost(1.5f), kotlin.math.atan2(-x.vy, x.vx), fade(blend(x.c, -1, 0.25f), on), fade(x.c, on), 0f); if (k > 2.5f) oval(sx - k * 0.25f, sy - k * 0.3f, k * 0.28f, k * 0.22f, 0f, fade(shine, on), fade(shine, 0.7f * on), 0f) }
+        }
+        light = true
         // Fireflies wander all the time, and leaves come down slowly
         for (i in 0 until 20) { val z = -3.4f + 6.0f * fract(i * 0.618f); if ((z < -0.2f) != back) continue; val x = (fract(i * 0.377f) - 0.5f) * 6.4f + 0.4f * sin(clock * 0.5f + i * 2f); val y = 0.35f + 3.2f * fract(i * 0.733f) + 0.25f * sin(clock * 0.8f + i); val on = max(0f, sin(clock * 1.4f + i * 1.7f)) * (0.35f + 0.5f * m.level(fract(i * 0.29f))); see(x, y, z); glow(at[0], at[1], u * 0.10f * at[2], tone(fract(i * 0.21f)), on); glow(at[0], at[1], u * 0.022f * at[2], -1, on) }
         light = false
-        for (i in 0 until 12) {
+        for (i in 0 until 22) {
             val z = -2.6f + 5.4f * fract(i * 0.618f + 0.2f); if ((z < -0.2f) != back) continue; val q = fract(clock * (0.055f + 0.02f * fract(i * 0.37f)) + i * 0.29f); val y = 5.4f * (1 - q) - 0.2f; val x = (fract(i * 0.733f) - 0.5f) * 5.6f + 0.5f * sin(clock * 0.9f + i * 2.1f); val f = cos(clock * 1.9f + i); val on = smooth(q * 8) * smooth((y + 0.1f) * 3)
-            see(x, y, z); val c = tone(fract(i * 0.31f)); val r = 0.115f * u * at[2]; val a = 0.6f * sin(clock * 1.1f + i * 1.3f) + 0.5f; oval(at[0], at[1], r, max(r * 0.10f, r * 0.30f * abs(f)), a, fade(blend(blend(DARK, c, 0.65f), -1, 0.25f * max(0f, f)), on), fade(blend(DARK, c, 0.38f), on), 0f)
+            see(x, y, z); val petal = i % 4 != 0; val c = if (petal) 0xFFFFA9C6.toInt() else 0xFF7FC75A.toInt(); val r = (if (petal) 0.075f else 0.115f) * u * at[2]; val a = 0.6f * sin(clock * 1.1f + i * 1.3f) + 0.5f; oval(at[0], at[1], r, max(r * 0.10f, r * (if (petal) 0.62f else 0.30f) * abs(f)), a, fade(blend(blend(DARK, c, 0.80f), -1, 0.25f * max(0f, f)), on), fade(blend(DARK, c, 0.55f), on), 0f)
         }
         pour()
     }
@@ -393,10 +423,62 @@ class PandaStage(private val rnd: Random) : Figures() {
         for (i in 0 until 7) { val a = i * 2.4f + 0.6f; val d = r * (0.24f + 0.52f * fract(i * 0.618f)); val z = r * (0.10f + 0.13f * fract(i * 0.37f)); oval(mx + cos(a) * d, my + sin(a) * d * 0.95f, z, z * 0.86f, a, fade(rim, 0.36f), fade(rim, 0.10f), 0f) }; pour()
         light = true
         for (i in 0 until 72) { val a = -TAU / 4 + (i - 35.5f) * TAU / 72; val l = m.level(abs(i - 35.5f) / 36f); val r0 = r * 1.08f; val r1 = r0 + u * (0.03f + 0.62f * l); bar(mx + cos(a) * r0, my + sin(a) * r0, mx + cos(a) * r1, my + sin(a) * r1, u * 0.030f, fade(tone(abs(i - 35.5f) / 36f), 0.30f + 0.6f * l)) }
+        light = false; night(mx, my, r); light = true
         // Beams that sway above the grove
         for (i in 0 until 4) { val s = if (i % 2 == 0) -1 else 1; val c = tone(i / 3f); val l = m.level(0.1f + i * 0.25f); val a = s * (0.30f + 0.22f * (i / 2)) + 0.26f * sin(clock * (0.5f + 0.11f * i) + i * 1.9f); see(-s * (1.2f + 1.5f * (i / 2)), 0.2f, -4.4f); val x = at[0]; val y = at[1]; val len = u * 7f; val dx = sin(a) * len; val dy = -cos(a) * len; val r1 = u * 0.9f; val on = 0.10f + 0.30f * l * l + 0.12f * m.kick
             shaft(x, y, x + dx, y + dy, u * 0.10f, r1, c, on * 1.25f) }
         pour(); light = false
+    }
+
+    private class Burst(val x: Float, val y: Float, val c: Int, val seed: Float) { var age = 0f }
+    private val bursts = ArrayList<Burst>(); private var burstBeat = -1
+
+    /** Everything that lives in the sky and on the hills: clouds, cranes, lanterns, shooting stars, fireworks and a pagoda. */
+    private fun night(mx: Float, my: Float, r: Float) {
+        val sea = feet - u * 0.95f; val haze = blend(DARK, tone(0.5f), 0.20f + 0.06f * m.kick)
+        // Hills far away, the nearer ones darker
+        for (row in 0..1) { val base = sea + u * 0.10f; var px = 0f; var py = 0f; val ink = blend(haze, DARK, 0.25f + 0.35f * row); val k = 26; for (i in 0..k) { val x = w * i / k; val q = (x - cx) / u + camX * (0.10f + 0.10f * row) + row * 5.3f; val y = base - u * ((if (row == 0) 0.95f else 0.55f) + 0.34f * sin(q * 0.9f + row) + 0.16f * sin(q * 2.3f + 1f)); if (i > 0) q(px, py, x, y, x, base, px, base, ink, blend(ink, haze, 0.7f)); px = x; py = y } }
+        // A pagoda on the hill, its windows lit by the music
+        for (side in intArrayOf(-1, 1)) { val x = cx + side * u * (if (h > w) 1.95f else 3.5f) - camX * u * 0.16f; val ink = blend(DARK, haze, 0.30f); var y = sea - u * 0.30f; for (f in 0..4) { val wide = u * (0.36f - 0.055f * f); val tall = u * 0.20f; q(x - wide * 0.7f, y, x + wide * 0.7f, y, x + wide * 0.62f, y - tall, x - wide * 0.62f, y - tall, ink, ink); for (z in intArrayOf(-1, 1)) { q(x, y - tall * 1.55f, x, y - tall * 0.95f, x + z * wide * 1.12f, y - tall * 0.98f, x + z * wide * 1.12f, y - tall * 1.06f, ink, blend(ink, tone(0.5f), 0.25f)) }; val l = m.level(f / 5f + 0.05f); for (z in -1..1) { val a = x + z * wide * 0.36f; q(a - wide * 0.10f, y - tall * 0.2f, a + wide * 0.10f, y - tall * 0.2f, a + wide * 0.10f, y - tall * 0.72f, a - wide * 0.10f, y - tall * 0.72f, fade(0xFFFFC978.toInt(), 0.35f + 0.65f * l), fade(0xFFFFE2A8.toInt(), 0.35f + 0.65f * l)) }; y -= tall * 1.12f } ; bar(x, y, x, y - u * 0.16f, u * 0.02f, ink) }
+        pour()
+        // Clouds drift past the moon
+        for (i in 0 until 6) { val z = 0.7f + 0.5f * fract(i * 0.618f); val span = w + u * 5f; val x = fract(clock * 0.010f * z + i * 0.377f) * span - u * 2.5f; val y = my + r * (-1.5f + 0.52f * i) * (if (h > w) 1.1f else 0.65f); if (y > sea - u * 0.4f) continue; val c = blend(blend(DARK, tone(0.5f), 0.42f), -1, 0.16f); for (j in 0..4) { val a = j - 2f; oval(x + a * u * 0.52f * z, y + abs(a) * u * 0.035f, u * (0.62f - 0.10f * abs(a)) * z, u * (0.13f - 0.018f * abs(a)) * z, 0f, fade(c, 0.20f), c and 0xFFFFFF, 0.3f) } }
+        // Cranes cross the sky in a wedge
+        val trip = fract(clock / 26f); for (i in 0 until 7) { val row = (i + 1) / 2; val z = if (i % 2 == 0) 1 else -1; val x = -u + (w + u * 3) * trip * 1.15f - row * u * 0.42f; val y = my - r * 0.45f + z * row * u * 0.17f - u * 0.5f * sin(trip * PI.toFloat()) + u * 0.05f * sin(clock * 1.3f + i); val a = sin(clock * 5.2f + i * 0.7f); val k = u * 0.24f; val c = blend(tone(0.5f), -1, 0.82f); val dim = blend(c, DARK, 0.35f)
+            for (s in intArrayOf(-1, 1)) { val lift = -a * k * 0.62f; val ex = x - k * 0.10f - s * k * 0.05f; val inkW = if (s < 0) dim else c; q(x - k * 0.16f, y, x + k * 0.18f, y, ex + k * 0.16f, y + lift * 0.75f - k * 0.10f * s, ex - k * 0.16f, y + lift * 0.70f - k * 0.10f * s, inkW, inkW); q(ex - k * 0.16f, y + lift * 0.70f - k * 0.10f * s, ex + k * 0.16f, y + lift * 0.75f - k * 0.10f * s, ex - k * 0.22f, y + lift * 1.35f - k * 0.14f * s, ex - k * 0.22f, y + lift * 1.35f - k * 0.14f * s, inkW, blend(inkW, DARK, 0.5f)) }
+            oval(x, y, k * 0.30f, k * 0.075f, 0f, c, c, 0f); bar(x + k * 0.25f, y, x + k * 0.62f, y - k * 0.05f, k * 0.06f, c); bar(x - k * 0.25f, y, x - k * 0.62f, y + k * 0.05f, k * 0.035f, dim) }
+        pour(); light = true
+        // Now and then a shooting star
+        for (i in 0..1) { val q = fract(clock / (7.3f + 4.1f * i) + i * 0.4f) * 9f; if (q < 1f) { val n1 = kotlin.math.floor(clock / (7.3f + 4.1f * i) + i * 0.4f); val x0 = w * (0.15f + 0.6f * fract(n1 * 0.618f + i * 0.3f)); val y0 = max(h * 0.03f, my - r * (2.3f - 1.2f * fract(n1 * 0.377f))); val d = u * 2.6f; val x = x0 + d * q; val y = y0 + d * 0.42f * q; streak(x, y, x - u * 0.9f, y - u * 0.38f, u * 0.022f, blend(tone(0.8f), -1, 0.5f), sin(q * PI.toFloat())) } }
+        // Fireworks open above the grove on every eighth beat, and when both blades cut at once
+        if (m.beats != burstBeat) { if (burstBeat >= 0 && (m.beats % 8 == 0 || boom > 0.95f) && bursts.size < 5) repeat(if (boom > 0.95f) 2 else 1) { bursts += Burst(w * (0.12f + 0.76f * rnd.nextFloat()), max(h * 0.07f, my - r * (0.7f + 1.6f * rnd.nextFloat())), tone(rnd.nextFloat()), rnd.nextFloat()) }; burstBeat = m.beats }
+        for (b in bursts) { b.age += min(0.05f, m.dt); val q = b.age / 1.9f; val out = (1 - exp(-b.age * 3.2f)); val on = (1 - q) * (1 - q * 0.5f); val big = u * (0.95f + 0.5f * b.seed); glow(b.x, b.y, big * 1.3f * out, b.c, 0.34f * max(0f, 1 - b.age * 1.7f))
+            for (i in 0 until 44) { val ring = if (i % 2 == 0) 1f else 0.62f; val a = i * TAU / 44 + b.seed * 6f; val v = big * ring * (0.88f + 0.20f * fract(i * 0.618f)); val x = b.x + cos(a) * v * out; val y = b.y + sin(a) * v * out + u * 0.22f * b.age * b.age; val o0 = 1 - exp(-max(0f, b.age - 0.16f) * 3.2f); val g = max(0f, b.age - 0.16f); val twinkle = if (q > 0.45f) 0.45f + 0.55f * abs(sin(b.age * 23f + i * 2f)) else 1f; streak(x, y, b.x + cos(a) * v * o0, b.y + sin(a) * v * o0 + u * 0.22f * g * g, u * 0.018f, if (ring < 1f) blend(b.c, -1, 0.55f) else b.c, on.coerceIn(0f, 1f) * twinkle) } }
+        bursts.removeAll { it.age > 1.85f }; light = false
+        // Paper lanterns rise, glowing a little brighter with their own note
+        for (i in 0 until 14) {
+            val z = 0.45f + 0.75f * fract(i * 0.618f + 0.2f); val q = fract(clock * 0.013f * (0.7f + z * 0.6f) + i * 0.271f); val x = w * fract(i * 0.377f + 0.07f) + u * 0.22f * sin(clock * 0.35f + i * 2f) - camX * u * 0.3f * z; val y = sea - (sea + u) * q; val k = u * 0.17f * z; val on = smooth(q * 9f) * smooth((1 - q) * 9f); val l = m.level(fract(i * 0.29f)); val lean = 0.10f * sin(clock * 0.8f + i); val hot = blend(0xFFFFB04A.toInt(), -1, 0.15f + 0.30f * l); val rim = 0xFFC8442E.toInt()
+            light = true; glow(x, y, k * 3.4f, 0xFFFF9A3C.toInt(), (0.22f + 0.30f * l) * on); light = false
+            q(x - k * 0.62f + lean * k, y - k, x + k * 0.62f + lean * k, y - k, x + k * 0.46f, y + k * 0.85f, x - k * 0.46f, y + k * 0.85f, fade(blend(rim, hot, 0.35f + 0.3f * l), 0.95f * on), fade(hot, on)); oval(x + lean * k, y - k, k * 0.62f, k * 0.20f, 0f, fade(blend(rim, hot, 0.4f), on), fade(rim, on), 0f); oval(x, y + k * 0.85f, k * 0.46f, k * 0.14f, 0f, fade(-1, on), fade(hot, on), 0f)
+        }
+        pour()
+    }
+
+    /** Small pandas at the edge of the grove, hopping to the beat with sticks of light. */
+    private fun crowd() {
+        for (i in 0 until 8) {
+            val s = if (i % 2 == 0) -1 else 1; val z = -1.25f - 0.45f * ((i / 2) % 2); val x = s * (1.62f + 0.52f * (i / 2)); val beat = m.kick; val hop = 0.15f * sin(PI.toFloat() * (1 - beat).coerceIn(0f, 1f)) * (if ((m.beats + i) % 2 == 0) 1f else 0.35f) * (if (beat > 0.01f) 1f else 0f); see(x, hop, z); val k = u * at[2] * 0.40f; val sx = at[0]; val sy = at[1]; if (sx < -k * 2 || sx > w + k * 2) continue
+            val c = tone(fract(i * 0.29f + 0.1f)); val white = blend(blend(DARK, -1, 0.66f), c, 0.12f + 0.12f * beat); val grey = blend(white, DARK, 0.45f); val black = 0xFF14131F.toInt(); val rim = blend(black, tone(0.5f), 0.34f); val lean = 0.10f * sin(clock * 3f + i); val wave = sin(clock * 6.3f + i * 1.3f) * 0.42f
+            see(x, 0f, z); oval(at[0], at[1], k * 0.62f, k * 0.12f, 0f, fade(DARK, 0.7f), DARK and 0xFFFFFF, 0f)
+            for (q in intArrayOf(-1, 1)) oval(sx + q * k * 0.26f, sy - k * 0.12f, k * 0.20f, k * 0.15f, 0f, black, rim)
+            oval(sx, sy - k * 0.52f, k * 0.44f, k * 0.46f, lean, white, grey); oval(sx + lean * k * 0.2f, sy - k * 0.80f, k * 0.40f, k * 0.17f, lean, black, rim)
+            val hx = sx + lean * k * 0.6f; val hy = sy - k * 1.24f
+            for (q in intArrayOf(-1, 1)) { val a = -TAU / 4 + q * 0.50f + wave; val ax = sx + q * k * 0.34f; val ay = sy - k * 0.84f; val bx = ax + cos(a) * k * 0.52f; val by = ay + sin(a) * k * 0.52f; bar(ax, ay, bx, by, k * 0.20f, black); oval(bx, by, k * 0.11f, k * 0.11f, 0f, black, rim, 0f); val tx = bx + cos(a) * k * 0.62f; val ty = by + sin(a) * k * 0.62f; light = true; val ink = tone(fract(i * 0.29f + 0.5f + 0.25f * q)); for (o in 0..2) glow(mixed(bx, tx, o / 2f), mixed(by, ty, o / 2f), k * 0.26f, ink, 0.32f + 0.25f * beat); bar(bx, by, tx, ty, k * 0.085f, blend(ink, -1, 0.55f)); light = false }
+            for (q in intArrayOf(-1, 1)) oval(hx + q * k * 0.36f, hy - k * 0.32f, k * 0.16f, k * 0.16f, 0f, black, rim)
+            oval(hx, hy, k * 0.50f, k * 0.42f, lean, white, grey)
+            for (q in intArrayOf(-1, 1)) { oval(hx + q * k * 0.19f, hy - k * 0.02f, k * 0.12f, k * 0.15f, q * 0.5f, black, black, 0f); oval(hx + q * k * 0.18f + k * 0.02f, hy - k * 0.05f, k * 0.035f, k * 0.035f, 0f, -1, -1, 0f) }; oval(hx, hy + k * 0.10f, k * 0.055f, k * 0.04f, 0f, black, black, 0f); oval(hx, hy + k * 0.21f, k * 0.07f, k * 0.05f * (0.3f + beat), 0f, 0xFFD85A74.toInt(), 0xFF7A2A40.toInt(), 0f)
+        }
+        pour()
     }
 
     private val stalks = Array(30) { i -> val z = -1.5f - 3.6f * fract(i * 0.618f + 0.11f); val s = if (i % 2 == 0) -1 else 1; floatArrayOf(s * (1.25f + 0.29f * (i / 2) + 0.12f * fract(i * 0.37f)) * (1 + (-z - 1.5f) * 0.10f), z, 0.055f + 0.035f * fract(i * 0.71f), 2.7f + 1.7f * fract(i * 0.53f), (i / 2) / 14f) }.also { a -> a.sortBy { it[1] } }

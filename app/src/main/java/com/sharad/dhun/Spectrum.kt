@@ -250,7 +250,7 @@ val IDEAS = mapOf(
     VizStyle.Vinyl to "Inner grooves glow with the low notes, outer ones with the high notes.",
     VizStyle.Groove to "Wide ribbons of colour in the taste of the seventies.",
     VizStyle.Dna to "The real human gene for insulin, read one letter at a time. A pairs with T, and C with G.",
-    VizStyle.Panda to "It hears each beat a moment before you do, so every cut lands on it.",
+    VizStyle.Panda to "Ripe peaches and green ones. It hears each beat a moment before you do, so every cut lands on it.",
 )
 
 enum class VizAuto(val label: String) { Off("Never"), Song("Every song"), Half("Every 30 seconds") }
