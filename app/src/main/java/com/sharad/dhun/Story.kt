@@ -60,7 +60,9 @@ class Story {
         val want = if (topLow < 0.05f || sinceDrop < 4f) 0f else held1 * (0.65f * bright + 0.55f * rise).coerceIn(0f, 1f); build += (want - build) * (if (want > build) 0.05f else 0.10f)
         // Breaking loose: the bass is back at full strength after some seconds without it
         val wasLow = mean(low, 4, 40); val wasAll = mean(all, 4, 30)
-        if (ready < 0f && sinceDrop > 9f && nowLow > topLow * 0.86f && nowLow - wasLow > max(0.13f, topLow * 0.24f) && (nowAll - wasAll > 0.035f || nowAll > topAll * 0.75f)) ready = max(0f, ahead - 2 * STEP) + LATE
+        // In steady music an equally strong kick was heard a moment ago, so it has to beat the best of the last two seconds
+        var best = 0f; for (i in 3..20) best = max(best, mean(low, i, i + 2))
+        if (ready < 0f && sinceDrop > 9f && nowLow > topLow * 0.86f && nowLow - wasLow > max(0.09f, topLow * 0.14f) && nowLow > best * 1.08f && (nowAll - wasAll > 0.035f || nowAll > topAll * 0.75f)) ready = max(0f, ahead - 2 * STEP) + LATE
         // Quieter or fuller for a while: another part, without a bang
         val kind = if (energy < 0.32f) -1 else if (energy > 0.62f) 1 else 0; if (kind != 0 && kind != mood && sincePart > 12f) { held += STEP; if (held > 2.5f) part(kind) } else held = 0f
     }
