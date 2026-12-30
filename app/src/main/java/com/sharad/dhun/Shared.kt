@@ -15,6 +15,8 @@ import kotlin.math.roundToInt
 /** Settings used by both the app and the floating player, which can outlive the app's screen. */
 object Shared {
     /** Only for the automatic tests, whose pretend phone has no graphics chip. */
+    /** For tests: visuals change at once instead of melting into each other. */
+    var noMelt = false
     var alwaysSharp = false
 
     private lateinit var prefs: SharedPreferences

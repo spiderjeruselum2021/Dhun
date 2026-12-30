@@ -626,7 +626,7 @@ private class Engine {
             forget()
             // Over a video there is nothing to melt into, and a video itself is not in the recording
             val film = setOf(VizStyle.Video, VizStyle.Neon)
-            if (shown != null && shown !in film && rec1.hasDisplayList() && rec1.width == size.width.toInt() && rec1.height == size.height.toInt()) {
+            if (!Shared.noMelt && shown != null && shown !in film && rec1.hasDisplayList() && rec1.width == size.width.toInt() && rec1.height == size.height.toInt()) {
                 still = runCatching { Bitmap.createBitmap(Still(rec1, min(1f, 1600f / max(rec1.width, rec1.height)))) }.onFailure { android.util.Log.w("dhun", "melt: ${it.message}") }.getOrNull()
                 ghostFor = if (v.auto == VizAuto.Journey) 2.2f else 0.7f; meltAt = time
             }

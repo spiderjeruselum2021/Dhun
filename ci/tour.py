@@ -6,16 +6,17 @@ b=[n for n in nodes() if n[1]=='Next song']
 a=b[0][2]; sh(f'input tap 300 {(a[1]+a[3])//2}'); time.sleep(3)
 go('--es viz Tree --es colours Cyber'); sh('input tap 925 636'); time.sleep(6)
 mem=lambda n:print('MEM',n,re.findall(r'(TOTAL PSS|Graphics|GL mtrack|Native Heap):\s+(\d+)',sh('dumpsys meminfo com.sharad.dhun')),re.findall(r'MemAvailable:\s+(\d+)',sh('cat /proc/meminfo')),flush=True)
-mem('start')
-for a,b in (('Hopf','Mandelbrot'),('Fire','Warp')):
-    go(f'--es viz {a} --es colours Neon',5); sh(f'am start -n com.sharad.dhun/.MainActivity --es viz {b} --es colours Neon --es auto Journey'); shot('melt0_'+b); shot('melt1_'+b); time.sleep(4); print('ALIVE after melt',b,alive(),flush=True)
-go('--es screen home',3); print('C melted'); stress(6); mem('after C')
-go('--es viz Hopf --es colours Neon --es auto Journey',4); time.sleep(100); shot('journey'); mem('journey')
-go('--es screen home',3); print('D journey'); stress(6)
-go('--es viz Bars --es colours Classic --ez full false --es auto Journey',4)
-if tap('Visuals',wait=3):
-    shot('sheet_1')
-    for i in range(4): sh('input swipe 500 1900 500 900 400'); time.sleep(1.5); shot(f'sheet_{i+2}')
-    back()
-turn(1); go('--es viz Indraloka --es colours Cyber',5); shot('side_indraloka'); go('--es viz Fifths --es colours Cyber',5); shot('side_fifths'); go('--es viz Spotlights --es colours Rainbow',5); shot('side_spot'); turn(0)
-go('--es screen home',2); go('--es shape Star --ez float true',5); shot('float'); mem('float'); go('--es screen home',3); stress(15); go('--es screen home',3); shot('end_alive'); mark('end')
+def stage(n):
+    go('--es screen home',3); print('STAGE',n,alive(),flush=True); stress(3)
+N='--ez nomelt true'
+for p in ('Hopf','Mandelbrot'): go(f'--es viz {p} --es colours Neon {N}',5)
+stage('1 plain mandelbrot')
+for p in ('Fire','Warp'): go(f'--es viz {p} --es colours Neon {N}',5)
+stage('2 plain warp')
+N='--ez nomelt false'
+for p in ('Tree','Hopf'): go(f'--es viz {p} --es colours Neon {N}',5)
+stage('3 light melt')
+for p in ('Fire','Warp'): go(f'--es viz {p} --es colours Neon {N}',5)
+stage('4 warp melt')
+go(f'--es viz Hopf --es colours Neon --es auto Journey {N}',50); stage('5 journey')
+mark('end')
