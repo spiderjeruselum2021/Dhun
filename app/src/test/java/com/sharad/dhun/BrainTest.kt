@@ -205,7 +205,7 @@ class BrainTest {
             override fun mesh(xy: FloatArray, n: Int, colours: IntArray) { ok(xy, n); assertEquals(0, n % 6) }
             override fun picture(px: IntArray, w: Int, h: Int) { drawn++; assertEquals(w * h, px.size) }
         }
-        assertEquals(31, VizStyle.entries.count { it.family == Family.Maths }); assertTrue(Family.entries.all { f -> VizStyle.entries.any { it.family == f } }); assertEquals(14, VizStyle.entries.count { it.physics }); assertEquals(12, VizStyle.entries.count { it.family == Family.Club }); assertEquals(VizStyle.entries.filter { it.maths }.toSet(), IDEAS.keys)
+        assertEquals(31, VizStyle.entries.count { it.family == Family.Maths }); assertTrue(Family.entries.all { f -> VizStyle.entries.any { it.family == f } }); assertEquals(14, VizStyle.entries.count { it.physics }); assertEquals(15, VizStyle.entries.count { it.family == Family.Club }); assertEquals(VizStyle.entries.filter { it.maths }.toSet(), IDEAS.keys)
         for (s in VizStyle.entries.filter { it.chip }) assertTrue(s.name, s.name.lowercase() in EFFECTS)
         for (s in VizStyle.entries.filter { it.maths && !it.chip }) for ((w, h) in listOf(1080f to 2400f, 2960f to 1848f, 300f to 300f, 640f to 90f, 60f to 400f)) {
             val p = Patterns(kotlin.random.Random(2)); val p2 = Physics(kotlin.random.Random(2)); val p3 = Scenes(kotlin.random.Random(2)); val m = Mood(); val c = Check(w, h, s >= VizStyle.Panda && w > h); m.dt = 0.03f
