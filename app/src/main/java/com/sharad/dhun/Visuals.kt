@@ -137,7 +137,7 @@ private class Engine {
     private var hat = 0f
     private val ears = Ears()
     private val tuner = Tuner()
-    private val hits = ArrayDeque<Beat>()
+    private val hits = ArrayDeque<Hit>()
     private var told = -1L
     private var spin = 0f
     /** How much larger the whole picture is right now. Every visual answers the beat at least in this way. */

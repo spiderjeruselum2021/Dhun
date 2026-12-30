@@ -7,7 +7,7 @@ import kotlin.math.min
 /* How the visuals hear the music: where the beats are, and how lively each part of the sound is. No Android code, so it can be tested. */
 
 /** One hit: the place in the sound where it starts, how hard it is, from about 0.35 to 1, and its [kind]: 0 for a beat (mostly the kick drum), 1 for a snare or clap, 2 for a hi-hat. */
-class Beat(val at: Long, val power: Float, val kind: Int = 0)
+class Hit(val at: Long, val power: Float, val kind: Int = 0)
 
 /**
  * Finds beats in the sound that is about to be heard. It works through the sound in small steps of equal length, so it hears the same beats
@@ -28,14 +28,14 @@ class Ears {
     private val top = FloatArray(4)
 
     /** Listens on until [to] and calls [found] for every new beat. A [keen] listener also reports softer ones. */
-    fun hear(ring: SoundRing, to: Long, keen: Float, found: (Beat) -> Unit) {
+    fun hear(ring: SoundRing, to: Long, keen: Float, found: (Hit) -> Unit) {
         val end = min(to, ring.written); val rate = ring.rate
         // After a jump or a long pause there is no point in catching up
         if (done < 0 || end - done > rate || done - end > HOP) { done = end - end % HOP - HOP; count = 0; lastLow = 0; top.fill(0f); one.fill(0f); two.fill(0f) }
         while (done + HOP <= end) { done += HOP; step(ring, rate, keen, found) }
     }
 
-    private fun step(ring: SoundRing, rate: Int, keen: Float, found: (Beat) -> Unit) {
+    private fun step(ring: SoundRing, rate: Int, keen: Float, found: (Hit) -> Unit) {
         ring.read(sound, done); spectrum.magnitudes(sound, 0, mag)
         val hz = rate.toFloat() / SIZE; val lowTo = max(3, (160 / hz).toInt()); val allTo = min(mag.size - 1, (9000 / hz).toInt())
         var low = 0f; var all = 0f; var mid = 0f; var high = 0f; val midFrom = (900 / hz).toInt(); val midTo = (3600 / hz).toInt(); val highFrom = (6000 / hz).toInt()
@@ -53,10 +53,10 @@ class Ears {
         // Music without low hits still has a pulse: then every sudden sound counts
         val free = if (t - lastLow > 2.2f * rate / HOP) judge(1, t, keen) else 0f
         val power = max(strong, free * 0.8f)
-        if (power > 0 && report(0, at, rate * 0.20f)) found(Beat(at, power))
+        if (power > 0 && report(0, at, rate * 0.20f)) found(Hit(at, power))
         // A snare is a burst in the middle, a hi-hat one at the very top only
         val snare = judge(2, t, keen); val hat = judge(3, t, keen)
-        if (snare > 0.5f && report(1, at, rate * 0.16f)) found(Beat(at, snare, 1)) else if (hat > 0 && report(2, at, rate * 0.09f)) found(Beat(at, hat, 2))
+        if (snare > 0.5f && report(1, at, rate * 0.16f)) found(Hit(at, snare, 1)) else if (hat > 0 && report(2, at, rate * 0.09f)) found(Hit(at, hat, 2))
     }
     private fun report(kind: Int, at: Long, rest: Float): Boolean { if (lastAt[kind] in 0..at && at - lastAt[kind] <= rest) return false; lastAt[kind] = at; return true }
 
