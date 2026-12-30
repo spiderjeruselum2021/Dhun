@@ -15,7 +15,7 @@ import kotlin.random.Random
    Everything has a real place in space: x to the right, y up, z towards us, in units of about a third of the panda's height. The panda
    itself is the "panda" program in Effects.kt, which looks from the same place. */
 
-class PandaStage(private val rnd: Random) : Space() {
+class PandaStage(private val rnd: Random) : Shaped() {
 
     private class Block(val side: Int, var due: Float, val spin: Float, val both: Boolean) { var sure = false; var struck = false; var age = 0f }
     /** Something small that flies. [kind] is 0 for a spark, 1 for a drop of juice, 2 for an ember. */
@@ -113,7 +113,7 @@ class PandaStage(private val rnd: Random) : Space() {
         sky(); grove(); floor(); crowd(); lanes()
         // Whatever flies behind the panda, then the panda, then the rest
         flying(true)
-        if (!model(lean)) bear(u, feet, hue, quiet) else hilts()
+        if (!model(lean)) bear(u, feet, hue, quiet) else { wear(); hilts() }
         for (i in 0..1) blade(i)
         for (b in blocks.sortedBy { it.due }) block(b)
         for (x in halves) half(x)
@@ -139,7 +139,41 @@ class PandaStage(private val rnd: Random) : Space() {
         val hx = -leanS * by - 0.05f * bend; val hy = leanC * by + 0.25f - 1.90f + 0.04f * m.kick; val hz = -0.04f; val ox = c0 * hx - s0 * hy; val oy = s0 * hx + c0 * hy
         x.put("headturn", ca * ct, st, sa * ct, -ca * st, ct, -sa * st, -sa, 0f, ca); x.put("headat", ca * ox - sa * hz, oy, sa * ox + ca * hz)
         x.put("look", look, happy, 0f, 0.330f - 0.10f * shutNow); x.put("feet1", if (bend < 0) abs(bend) * 0.10f else 0f, if (bend > 0) abs(bend) * 0.10f else 0f)
+        val m1 = floatArrayOf(ca * ct, st, sa * ct, -ca * st, ct, -sa * st, -sa, 0f, ca); m1.copyInto(headM); headA[0] = ca * ox - sa * hz; headA[1] = oy; headA[2] = sa * ox + ca * hz
         return give(x)
+    }
+
+    private val headM = FloatArray(9); private val headA = FloatArray(3)
+    /** From the head's own place in space to a place on the screen. */
+    private fun onHead(a: Float, b: Float, c: Float): FloatArray { val x = a - headA[0]; val y = b - headA[1]; val z = c - headA[2]; return see(headM[0] * x + headM[1] * y + headM[2] * z, headM[3] * x + headM[4] * y + headM[5] * z, headM[6] * x + headM[7] * y + headM[8] * z) }
+    private val spot1 = FloatArray(3)
+    private fun onBody(a: Float, b: Float, c: Float): FloatArray { body(spot1, a, b, c); return pt(spot1) }
+    private fun curve(per: Int, onhead: Boolean, k: FloatArray, tint: (Float) -> Int) { val a = FloatArray(k.size / 4 * 3); for (i in 0 until k.size / 4) { val v = if (onhead) onHead(k[i * 4], k[i * 4 + 1], k[i * 4 + 2]) else onBody(k[i * 4], k[i * 4 + 1], k[i * 4 + 2]); a[i * 3] = v[0]; a[i * 3 + 1] = v[1]; a[i * 3 + 2] = k[i * 4 + 3] * u * v[2] }; form(a, per, 1f, tint) }
+
+    /** What the panda wears: a belt with a gold clasp, a silk scarf, and headphones whose lights are an equaliser. */
+    private fun wear() {
+        pour(); dusk = 0xFF0C0A18.toInt(); sunX = -0.45f; sunY = -0.8f; rimLight = blend(tone(0.5f), -1, 0.35f); val silk = blend(0xFFD8263A.toInt(), hue[1], 0.18f); val gold = 0xFFF0B850.toInt(); val dark = 0xFF2A2C40.toInt(); val sway = bend * 0.10f
+        // Belt: three cords twisted together, and a clasp with a note on it
+        for (j in 0..2) { val y = 0.655f - 0.045f * j; curve(7, false, floatArrayOf(-0.615f, y + 0.135f, 0.06f, 0.012f, -0.51f, y + 0.055f, 0.34f, 0.024f, -0.33f, y + 0.012f, 0.50f, 0.028f, 0f, y - 0.015f, 0.575f, 0.029f, 0.33f, y + 0.012f, 0.50f, 0.028f, 0.51f, y + 0.055f, 0.34f, 0.024f, 0.615f, y + 0.135f, 0.06f, 0.012f)) { t -> lit(silk, 0.80f + 0.22f * sin(t * 60f + j * 2f)) } }
+        for (z in 0..1) { val a = sin(clock * 2.3f + z) * 0.03f + sway; curve(8, false, floatArrayOf(0.03f, 0.58f, 0.60f, 0.030f, 0.06f + 0.05f * z + a * 0.5f, 0.42f, 0.64f, 0.042f, 0.05f + 0.10f * z + a, 0.27f, 0.68f, 0.046f, 0.09f + 0.13f * z + a * 1.8f, 0.13f + 0.05f * m.kick, 0.71f, 0.044f)) { t -> if (t > 0.88f || t in 0.76f..0.80f) gold else lit(silk, 0.95f - 0.1f * z) } }
+        val c1 = onBody(0f, 0.605f, 0.62f); val x0 = c1[0]; val y0 = c1[1]; val r = u * 0.088f * c1[2] * (1 + 0.06f * m.kick); oval(x0, y0, r, r, 0f, lit(gold, 1.15f), lit(gold, 0.45f)); oval(x0, y0, r * 0.74f, r * 0.74f, 0f, 0xFF7A1424.toInt(), 0xFF3A0A16.toInt()); oval(x0 - r * 0.20f, y0 + r * 0.26f, r * 0.21f, r * 0.15f, -0.3f, gold, lit(gold, 0.8f)); bar(x0 - r * 0.02f, y0 + r * 0.24f, x0 - r * 0.02f, y0 - r * 0.46f, r * 0.10f, gold); bar(x0 - r * 0.02f, y0 - r * 0.44f, x0 + r * 0.30f, y0 - r * 0.20f, r * 0.13f, gold)
+        for (k in 0 until 16) { val a = k * TAU / 16; oval(x0 + cos(a) * r * 0.87f, y0 + sin(a) * r * 0.87f, r * 0.055f, r * 0.055f, 0f, 0xFFFFF0C0.toInt(), lit(gold, 0.7f)) }
+        // Scarf: folds round the neck, a knot, and two ends that fly up on the beat
+        for (z in 0..1) { val s1 = if (z == 0) -1 else 1; val up = 0.10f * bounce + 0.06f * m.kick; val a = 0.03f * sin(clock * 2.1f + z * 2) + sway * 1.4f; curve(9, false, floatArrayOf(0.10f, 1.40f, 0.52f, 0.035f, 0.17f + 0.04f * s1 + a * 0.5f, 1.25f, 0.60f, 0.058f, 0.19f + 0.09f * s1 + a, 1.08f + up * 0.5f, 0.63f, 0.070f, 0.24f + 0.13f * s1 + a * 1.8f, 0.92f + up, 0.66f, 0.060f)) { t -> if (t > 0.90f || t in 0.80f..0.84f) gold else lit(silk, 1.0f + 0.10f * s1 + 0.16f * sin(t * 24f)) } }
+        for (j in 0..3) { val y = 1.500f - 0.047f * j; val d = 0.012f * j; curve(7, false, floatArrayOf(-0.43f, y + 0.135f, -0.08f, 0.010f, -0.375f, y + 0.060f, 0.13f + d, 0.028f, -0.25f, y - 0.005f, 0.33f + d, 0.034f, 0f, y - 0.050f, 0.455f + d, 0.037f, 0.25f, y - 0.005f, 0.33f + d, 0.034f, 0.375f, y + 0.060f, 0.13f + d, 0.028f, 0.43f, y + 0.135f, -0.08f, 0.010f)) { t -> lit(silk, 0.86f + 0.10f * j + 0.12f * sin(t * 34f + j * 1.7f)) } }
+        for (k in 0 until 13) { val t = k / 12f * 2 - 1; val v = onBody(t * 0.33f, 1.385f + 0.075f * t * t, 0.52f - 0.17f * t * t); val z = u * 0.018f * v[2]; val l = m.level(abs(t)); oval(v[0], v[1], z, z, 0f, lit(gold, 0.95f + 0.6f * l), lit(gold, 0.5f)) }
+        val kn = onBody(0.10f, 1.41f, 0.56f); oval(kn[0], kn[1], u * 0.060f * kn[2], u * 0.050f * kn[2], 0.4f, lit(silk, 1.15f), lit(silk, 0.55f)); hair(kn[0] - u * 0.04f, kn[1] - u * 0.012f, kn[0] + u * 0.04f, kn[1] + u * 0.014f, u * 0.008f, lit(silk, 0.45f), 0.7f)
+        // Headphones: a padded band over the head, and a cup on each side
+        val arc1 = FloatArray(9 * 4); for (k in 0..8) { val a = (k / 8f * 2 - 1) * 1.36f; arc1[k * 4] = sin(a) * 0.500f; arc1[k * 4 + 1] = cos(a) * 0.395f + 0.012f; arc1[k * 4 + 2] = 0.06f; arc1[k * 4 + 3] = 0.036f }
+        curve(6, true, arc1) { t -> if (abs(t - 0.5f) < 0.17f) lit(0xFF44485E.toInt(), 0.95f + 0.25f * sin(t * 170f)) else lit(0xFFB8BED4.toInt(), 0.95f) }; for (k in 0..8) arc1[k * 4 + 3] = 0.009f; curve(6, true, arc1) { t -> blend(hue[0], hue[1], t) }
+        for (i in 0..1) { val s1 = if (i == 0) -1 else 1; val ink = hue[i]
+            curve(6, true, floatArrayOf(s1 * 0.440f, 0.130f, 0.09f, 0.052f, s1 * 0.452f, 0.075f, 0.10f, 0.074f, s1 * 0.458f, -0.02f, 0.10f, 0.082f, s1 * 0.452f, -0.115f, 0.10f, 0.074f, s1 * 0.440f, -0.170f, 0.09f, 0.052f)) { dark }
+            curve(6, true, floatArrayOf(s1 * 0.505f, 0.100f, 0.11f, 0.030f, s1 * 0.522f, 0.050f, 0.12f, 0.046f, s1 * 0.528f, -0.02f, 0.12f, 0.050f, s1 * 0.522f, -0.090f, 0.12f, 0.046f, s1 * 0.505f, -0.140f, 0.11f, 0.030f)) { lit(0xFFD4D9EC.toInt(), 0.95f) }
+            pour(); light = true; for (k in 0 until 7) { val q1 = k / 6f; val l = m.level(if (i == 0) q1 * 0.5f else 0.5f + q1 * 0.5f); val v = onHead(s1 * 0.532f, -0.125f + 0.21f * q1, 0.175f); val x1 = v[0]; val y1 = v[1]; val z = u * v[2]; hair(x1 - z * 0.034f, y1, x1 + z * (-0.034f + 0.068f * (0.25f + 0.75f * l)), y1, z * 0.018f, ink, 0.55f + 0.45f * l); glow(x1, y1, z * (0.05f + 0.06f * l), ink, 0.20f + 0.65f * l) }
+            val v = onHead(s1 * 0.50f, -0.02f, 0.1f); glow(v[0], v[1], u * (0.26f + 0.14f * m.kick), ink, 0.16f + 0.34f * m.kick); light = false }
+        // Whiskers, and fine hairs on the ears
+        for (s1 in intArrayOf(-1, 1)) for (k in 0..3) { val a = onHead(s1 * 0.10f, -0.115f - 0.018f * k, 0.46f); val ax = a[0]; val ay = a[1]; val b = onHead(s1 * (0.30f - 0.012f * k), -0.075f - 0.045f * k + 0.006f * sin(clock * 3 + k), 0.44f); hair(ax, ay, b[0], b[1], 1.1f, 0xFFF0EEF8.toInt(), 0.34f) }
+        rimLight = 0; pour()
     }
 
     /** The metal grips, from the hands to where the light begins. */

@@ -14,10 +14,8 @@ import kotlin.random.Random
 
 /* Painted scenes with something solid in them: buildings, dancers, creatures and machines. The air behind them comes from Gallery.kt. */
 
-abstract class Halls : Space() {
-    protected var clock = 0f; protected var go = 0f; protected var hit = 0f; protected var beat = 0; protected var dt = 0f
-    protected fun pick(i: Int, k: Int) = fract(sin(i * 12.9898f + k * 78.233f) * 437.585f)
-    protected fun hue(c: Long) = c.toInt()
+/** Round shapes, cloth lines and boxes with light and shadow on them. */
+abstract class Shaped : Space() {
     /** What shadows turn into, and [lit]: colour [c] in light of strength [l], where 1 is full daylight. */
     protected var dusk = 0xFF0A0C1A.toInt()
     protected fun lit(c: Int, l: Float) = if (l <= 1) blend(dusk, c, max(0f, l)) else blend(c, -1, min(1f, l - 1))
@@ -63,6 +61,11 @@ abstract class Halls : Space() {
         q(X(4), Y(4), X(5), Y(5), X(6), Y(6), X(7), Y(7), fade(blend(top, -1, 0.55f), on), fade(blend(top, -1, 0.35f), on))
         if (shine > 0) for (i in 4 until 8) { val j = if (i == 7) 4 else i + 1; hair(X(i), Y(i), X(j), Y(j), 1.6f, -1, on * shine) }
     }
+}
+
+abstract class Halls : Shaped() {
+    protected var clock = 0f; protected var go = 0f; protected var hit = 0f; protected var beat = 0; protected var dt = 0f
+    protected fun pick(i: Int, k: Int) = fract(sin(i * 12.9898f + k * 78.233f) * 437.585f)
 }
 
 class HallStage(private val rnd: Random) : Halls() {

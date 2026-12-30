@@ -597,7 +597,7 @@ float3 parts(float3 p) {
     float black = min(ear, length(float3(max(s - 0.36, 0.0), q.y - 1.33, q.z)) - 0.245);
     float3 l = float3(abs(p.x), p.y - (p.x < 0.0 ? feet1.x : feet1.y), p.z); black = min(black, bent(tube(l - float3(0.40, 0.36, 0.05), float3(0.12, -0.14, 0.40), float3(0.63, -0.74, 2.11), 0.265, 0.07), egg(l - float3(0.545, 0.225, 0.52), float3(5.4, 4.5, 8.3), 0.16), 0.10));
     black = min(black, min(bent(tube(p - limb[0], bone[0], along1[0], 0.205, 0.045), tube(p - limb[1], bone[1], along1[1], 0.160, -0.015), 0.07), bent(tube(p - limb[2], bone[2], along1[2], 0.205, 0.045), tube(p - limb[3], bone[3], along1[3], 0.160, -0.015), 0.07)));
-    float nose = egg(h - float3(0.0, -0.050, 0.500), float3(17.0, 25.0, 26.0), 0.040); float eyes = length(float3(x - 0.142, h.y - 0.040, h.z - look.w)) - 0.045;
+    float nose = egg(h - float3(0.0, -0.050, 0.500), float3(17.0, 25.0, 26.0), 0.040); float eyes = length(float3(x - 0.145, h.y - 0.036, h.z - look.w)) - 0.056;
     return float3(white, black, min(nose, eyes));
 }
 float map(float3 p) { float3 d = parts(p); return min(min(d.x, d.y), d.z); }
@@ -626,26 +626,27 @@ half4 main(float2 xy) {
         if (fur) {
             // Hair lies along the body, in tufts of finer strands, and each part of the body carries its own
             bool onhead = min(skull(h), muzzle(h)) < min(torso(q), 0.10) || (d.y < d.x && h.y > 0.12 && a.x < 0.46); float2 way = onhead ? float2(atan(h.x, h.z + 0.25) * 26.0 + h.y * 5.0, length(h.xy) * 16.0) : float2(atan(q.x, q.z + 0.8) * 30.0, q.y * 9.0 + abs(q.x) * 4.0);
-            float s1 = smoothn(way * float2(0.9, 0.55)); float s2 = smoothn(way * float2(2.7, 1.1) + 9.0); float s3 = smoothn(way * float2(6.5, 1.7) + 31.0); grain = s1 * 0.30 + s2 * 0.35 + s3 * 0.35 - 0.5;
-            n = normalize(n + float3((s2 - 0.5) * 0.55 + (s3 - 0.5) * 0.50, (s1 - 0.5) * 0.50 - 0.10, (s3 - 0.5) * 0.18));
+            float s1 = smoothn(way * float2(0.9, 0.55)); float s2 = smoothn(way * float2(2.7, 1.1) + 9.0); float s3 = smoothn(way * float2(6.5, 1.7) + 31.0); float s4 = smoothn(way * float2(15.0, 2.6) + 57.0); float strand = mix(pow(1.0 - abs(s4 * 2.0 - 1.0), 2.0), 0.35, onhead ? 0.55 : 0.0); grain = s1 * 0.26 + s2 * 0.30 + s3 * 0.26 + s4 * 0.18 - 0.5;
+            n = normalize(n + float3((s2 - 0.5) * 0.55 + (s3 - 0.5) * 0.45 + (s4 - 0.5) * 0.55, (s1 - 0.5) * 0.50 - 0.10, (s3 - 0.5) * 0.18));
             float dye = smoothstep(-0.020, 0.024, d.x - d.y + grain * 0.045); dye = onhead ? dye : max(dye, smoothstep(1.02, 1.12, q.y + 0.12 * abs(q.x) + grain * 0.09));
             // The patches round its eyes hang outwards and down
             float2 z = a.xy - float2(0.155, 0.018); z = float2(z.x * 0.80 + z.y * 0.60, z.y * 0.80 - z.x * 0.60); float patch1 = onhead && h.z > 0.0 ? 1.0 - smoothstep(0.78, 1.10, length(z / float2(0.068, 0.108)) + grain * 0.35) : 0.0; dye = max(dye, patch1);
             // White fur is cream, warmer and duller low down; black fur has a trace of brown
-            float3 cream = mix(float3(0.80, 0.765, 0.70), float3(0.66, 0.585, 0.485), smoothstep(1.0, 0.1, q.y) * 0.55 + (onhead ? 0.0 : 0.10)); skin = mix(cream, float3(0.030, 0.026, 0.026), dye) * (1.0 + grain * mix(0.55, 0.9, dye));
+            float3 cream = mix(float3(0.80, 0.765, 0.70), float3(0.66, 0.585, 0.485), smoothstep(1.0, 0.1, q.y) * 0.55 + (onhead ? 0.0 : 0.10)); skin = mix(cream, float3(0.030, 0.026, 0.026), dye) * (1.0 + grain * mix(0.80, 1.2, dye)) * (0.84 + 0.30 * strand); skin += float3(0.055, 0.050, 0.060) * strand * dye * smoothstep(0.45, 0.8, s2);
             if (onhead) skin = mix(skin, cream * float3(0.86, 0.80, 0.76), (1.0 - smoothstep(0.0, 0.05, muzzle(h))) * 0.5 * (1.0 - dye));
             // Soles: dark skin with rough pads
             float foot = p.x < 0.0 ? feet1.x : feet1.y; float2 l = float2(abs(p.x) - 0.555, p.y - 0.205 - foot); float pad = 1.0 - smoothstep(0.80, 1.05, length((l + float2(0.0, 0.035)) / float2(0.110, 0.065))); pad = max(pad, 1.0 - smoothstep(0.75, 1.1, length(float2(abs(abs(l.x) - 0.055) - 0.028, l.y - 0.085 + abs(l.x) * 0.25) / 0.027))); skin = mix(skin, float3(0.135, 0.105, 0.100) * (0.8 + 0.5 * s3), pad * step(0.52, p.z) * step(p.y, 0.55));
+            float claw = 1.0 - smoothstep(0.75, 1.05, length(float2(abs(abs(l.x) - 0.055) - 0.028, l.y - 0.148 + abs(l.x) * 0.30) / float2(0.011, 0.024))); skin = mix(skin, mix(float3(0.62, 0.54, 0.44), float3(0.20, 0.15, 0.13), smoothstep(0.13, 0.17, l.y)), claw * step(0.45, p.z) * step(p.y, 0.62)); gloss += 0.5 * claw * step(0.45, p.z);
             // The mouth: a dark line under the nose that opens a little after a good cut
             if (onhead && h.z > 0.30) {
                 float2 w = float2(abs(h.x), h.y + 0.135); float curve = w.y + 0.014 - 1.6 * w.x * w.x; float line1 = (1.0 - smoothstep(0.003, 0.011, abs(curve))) * (1.0 - smoothstep(0.055, 0.082, w.x)); line1 = max(line1, (1.0 - smoothstep(0.003, 0.009, w.x)) * step(-0.150, h.y) * step(h.y, -0.075));
                 float gap = (1.0 - smoothstep(0.85, 1.05, length(float2(h.x, h.y + 0.150 + 0.022 * look.y) / float2(0.062, 0.006 + 0.036 * look.y)))) * smoothstep(0.1, 0.4, look.y); skin = mix(skin, float3(0.055, 0.035, 0.035), line1 * 0.85); skin = mix(skin, mix(float3(0.09, 0.02, 0.025), float3(0.42, 0.15, 0.16), smoothstep(-0.155, -0.185, h.y)), gap);
             }
-            gloss = 0.03 + 0.10 * dye;
+            gloss += 0.03 + 0.10 * dye;
         } else {
             float nose = egg(h - float3(0.0, -0.050, 0.500), float3(17.0, 25.0, 26.0), 0.040);
             if (nose < 0.010) { float2 w = float2(abs(h.x) - 0.024, h.y + 0.062); skin = float3(0.040, 0.034, 0.036) * (1.0 - 0.8 * (1.0 - smoothstep(0.5, 1.0, length(w / float2(0.012, 0.008))))) * (0.8 + 0.5 * hash(floor(h.xy * 260.0))); gloss = 0.75; }
-            else { float2 w = float2(h.x - side * 0.142 - look.x * 0.012, h.y - 0.040); float r = length(w); skin = mix(float3(0.075, 0.040, 0.022), float3(0.006), 1.0 - smoothstep(0.014, 0.020, r)); gloss = 1.8; lit += float3(0.9) * (1.0 - smoothstep(0.005, 0.009, length(w - float2(-0.012, 0.014)))); }
+            else { float2 w = float2(h.x - side * 0.145 - look.x * 0.013, h.y - 0.036); float r = length(w); float a1 = atan(w.y, w.x); float ray = smoothn(float2(a1 * 9.0, r * 60.0)); float3 iris = mix(float3(0.42, 0.20, 0.07), float3(0.85, 0.50, 0.18), ray * smoothstep(0.02, -0.03, w.y)) * (0.55 + 0.75 * smoothstep(0.03, -0.03, w.y)); skin = mix(iris, float3(0.004), 1.0 - smoothstep(0.017, 0.021, r)); skin = mix(skin, float3(0.012, 0.008, 0.008), smoothstep(0.034, 0.041, r)); skin *= 1.0 - 0.7 * smoothstep(0.012, 0.045, w.y); gloss = 1.6; lit += iris * 0.55 * smoothstep(0.018, 0.022, r) * smoothstep(0.041, 0.034, r) + float3(1.3) * (1.0 - smoothstep(0.008, 0.012, length(w - float2(-0.014, 0.017)))) + (lamp0 + float3(0.3)) * 0.8 * (1.0 - smoothstep(0.004, 0.007, length(w - float2(0.014, -0.014)))); }
         }
         // Light: a soft lamp high on the left, the moon behind, the glow of the floor, and the blades
         float3 key = normalize(float3(-0.45, 0.80, 0.62)); float ao = clamp(0.30 + 0.70 * map(p + n * 0.10) / 0.10, 0.0, 1.0) * clamp(0.45 + 0.55 * map(p + n * 0.30) / 0.30, 0.0, 1.0); float shadow = 1.0; float3 moon = mix(c1, float3(1.0), 0.45);
