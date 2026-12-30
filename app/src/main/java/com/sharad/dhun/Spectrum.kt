@@ -186,7 +186,11 @@ enum class VizStyle(val label: String, val maths: Boolean = false, val chip: Boo
     Symphony("Cosmic symphony", true, true, kind = Family.Space), Golden("Golden galaxy", true, true, kind = Family.Space), Bubbles("Spiral universe", true, true, kind = Family.Space), River("Star river", true, true, kind = Family.Space),
     Horizon("Black hole", true, true, kind = Family.Space), Web("Cosmic web", true, true, kind = Family.Space), Creation("Star pillars", true, true, kind = Family.Space), Lake("Milky Way lake", true, true, kind = Family.Nature),
     Skyline("Night skyline", true, true, kind = Family.Worlds), Street("Rain street", true, true, kind = Family.Worlds), Squares("Neon gates", true, true, kind = Family.Club), Lightroom("Room of lights", true, true, kind = Family.Club), Mirrors("Infinity mirror", true, true, kind = Family.Club), Ledtunnel("Light tunnel", true, true, kind = Family.Club),
-    Plates("Chladni plates", true, true, kind = Family.Physics), Stardust("Stardust", true, true, kind = Family.Flow), Silk("Silk ribbons", true, true, kind = Family.Flow), Plume("Smoke of sparks", true, true, kind = Family.Flow), Folds("Liquid folds", true, true, kind = Family.Flow), Threads("Threads of light", true, true, kind = Family.Flow), Veils("Rainbow veils", true, true, kind = Family.Flow), Glass("Glass bubble", true, true, kind = Family.Flow);
+    Plates("Chladni plates", true, true, kind = Family.Physics), Stardust("Stardust", true, true, kind = Family.Flow), Silk("Silk ribbons", true, true, kind = Family.Flow), Plume("Smoke of sparks", true, true, kind = Family.Flow), Folds("Liquid folds", true, true, kind = Family.Flow), Threads("Threads of light", true, true, kind = Family.Flow), Veils("Rainbow veils", true, true, kind = Family.Flow), Glass("Glass bubble", true, true, kind = Family.Flow),
+    Pillars("Ring of light", true, true, kind = Family.Club), Hologram("Hologram table", true, true, kind = Family.Club), Drum("Crystal drum", true, true, kind = Family.Club), Reactor("Sound reactor", true, true, kind = Family.Physics),
+    Cathedral("Star castle", true, true, kind = Family.Worlds), Moons("Temple of moons", true, true, kind = Family.Worlds), Palace("Palace of fountains", true, true, kind = Family.Worlds), Apsaras("Lotus dancers", true, true, kind = Family.Worlds), Petals("Petal dance", true, true, kind = Family.Worlds),
+    Blossom("Blossom bridge", true, true, kind = Family.Nature), Worldtree("World tree", true, true, kind = Family.Nature), Jellyfish("Jellyfish reef", true, true, kind = Family.Nature),
+    Prisms("Prism cube", true, true, kind = Family.Flow), Strands("Silk strands", true, true, kind = Family.Flow), Comets("Comet trails", true, true, kind = Family.Flow);
 
     /** Whether this one is a scene with colours of its own. */
     val painted get() = this in PAINTS
@@ -287,6 +291,21 @@ val IDEAS = mapOf(
     VizStyle.Threads to "Thirty-four threads, one for each step from bass to treble.",
     VizStyle.Veils to "Folded nets that shine where their threads lie close together.",
     VizStyle.Glass to "Every cell of the bubble has a film of its own thickness, and so its own rainbow.",
+    VizStyle.Pillars to "Every pillar is one note. The ring runs from the low notes to the high ones and back.",
+    VizStyle.Hologram to "Rings, cubes and a wave of threads, all made of light and all moved by the song.",
+    VizStyle.Drum to "Straight lines that only touch a circle draw the round window in the middle.",
+    VizStyle.Reactor to "The sound itself, bent into a ring and hung up in a dark laboratory.",
+    VizStyle.Cathedral to "Every window has its own note, so the whole castle lights up with the song.",
+    VizStyle.Moons to "The signs on the columns glow when their note sounds.",
+    VizStyle.Palace to "The fountains are the equaliser: low notes by the path, high notes at the sides.",
+    VizStyle.Apsaras to "The dancers change their pose on the beat, and each lotus opens to one note.",
+    VizStyle.Petals to "She dances on the beat while the whirl of petals swells with the notes.",
+    VizStyle.Blossom to "Each blossom belongs to one note. Wait a while and a traveller crosses the bridge.",
+    VizStyle.Worldtree to "Low notes light the trunk, and high notes the outermost leaves.",
+    VizStyle.Jellyfish to "It swims with the beat, and every coral answers to its own note.",
+    VizStyle.Prisms to "Thin film splits white light, as on a soap bubble. The points grow with the notes.",
+    VizStyle.Strands to "Each bundle follows the same current, and spreads out when its note is loud.",
+    VizStyle.Comets to "Trails of light, blue and orange, that rush along with the music.",
 )
 
 enum class VizAuto(val label: String) { Off("Never"), Song("Every song"), Half("Every 30 seconds"), Journey("Journey") }
