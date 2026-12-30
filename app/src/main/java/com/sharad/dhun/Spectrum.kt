@@ -243,7 +243,7 @@ val IDEAS = mapOf(
     VizStyle.Groove to "Wide ribbons of colour in the taste of the seventies.",
     VizStyle.Dna to "The real human gene for insulin, read one letter at a time. A pairs with T, and C with G.",
     VizStyle.Panda to "Ripe peaches and green ones. It hears each beat a moment before you do, so every cut lands on it.",
-    VizStyle.Paint to "A leaking bucket spins as it swings. Each stream of paint is one band of the music, and beats make it splash.",
+    VizStyle.Paint to "Jets of paint dance as if on a loudspeaker, low notes in front. Each stream from the bucket is one band too, and its paint stays alive.",
     VizStyle.Well to "Three clocks circle a black hole. The closer one is to it, the slower its time runs.",
     VizStyle.Warp to "Natário's warp drive: space slides round the ship without being squeezed. Every bright line sets out on a beat.",
     VizStyle.Greek to "Eighteen Greek letters and infinity, each with the idea it stands for in science.",

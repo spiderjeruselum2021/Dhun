@@ -30,6 +30,9 @@ class PaintStage(private val rnd: Random) : Space() {
     private class Drop(var x: Float, var y: Float, var z: Float, val vx: Float, val vy: Float, var vz: Float, val c: Int, val r: Float)
     private val drops = ArrayList<Drop>()
     private var pigments = IntArray(holes)
+    /** The middle line of the paint of every hole, five numbers to a piece: from, to, and how thick. The living light is drawn along it. */
+    private val veins = Array(holes) { FloatArray(5 * 900) }; private val veinN = IntArray(holes)
+    private val jets = 64; private val jetNow = FloatArray(64); private val jetTop = FloatArray(64); private val jetFall = FloatArray(64); private val pulse = FloatArray(holes)
 
     private var ux = 1f; private var uy = 1f; private var lean = 0f
     /** From the canvas, or a place above it, to the screen. The canvas leans back a little. */
@@ -44,7 +47,7 @@ class PaintStage(private val rnd: Random) : Space() {
 
     private fun begin1() {
         // A new picture: another orbit, another number of turns, another bucket
-        sheets.clear(); stage = 0; age = 0f; swing = rnd.nextFloat() * TAU; spin = 0f; fresh = true; long = 0.92f + 0.10f * rnd.nextFloat(); wide = 0.44f + 0.14f * rnd.nextFloat(); slant = (rnd.nextFloat() - 0.5f) * 0.35f; shrink = 0.80f + 0.12f * rnd.nextFloat(); turns = 3.6f + 2.2f * rnd.nextFloat(); way = if (rnd.nextBoolean()) 1f else -1f; pail = 0.21f + 0.06f * rnd.nextFloat(); part = 0f
+        sheets.clear(); veinN.fill(0); stage = 0; age = 0f; swing = rnd.nextFloat() * TAU; spin = 0f; fresh = true; long = 0.92f + 0.10f * rnd.nextFloat(); wide = 0.44f + 0.14f * rnd.nextFloat(); slant = (rnd.nextFloat() - 0.5f) * 0.35f; shrink = 0.80f + 0.12f * rnd.nextFloat(); turns = 3.6f + 2.2f * rnd.nextFloat(); way = if (rnd.nextBoolean()) 1f else -1f; pail = 0.21f + 0.06f * rnd.nextFloat(); part = 0f
         for (i in 0 until holes) { val q = i / (holes - 1f); pigments[i] = vivid(when (i % 3) { 0 -> tone(q); 1 -> blend(tone(fract(q + 0.33f)), -1, 0.22f); else -> tone(fract(q + 0.62f)) }) }
     }
 
@@ -65,6 +68,7 @@ class PaintStage(private val rnd: Random) : Space() {
         var pu = lastU[i]; var pv = lastV[i]; if (pu == 0f && pv == 0f) { pu = u; pv = v }; val r0 = lastR[i]; val none = c and 0xFFFFFF
         val dark = blend(c, DARK, 0.30f); val lamp = if (-u * 0.55f - v * 0.83f > 0) 1f else -1f; val shine = blend(c, -1, 0.62f)
         fun strip(a: Float, b: Float, ca: Int, cb: Int, ea: Float = 0f, eb: Float = 0f) = add(px + pu * (r0 * a + ea), py + pv * (r0 * a + ea), sx + u * (k * a + ea), sy + v * (k * a + ea), sx + u * (k * b + eb), sy + v * (k * b + eb), px + pu * (r0 * b + eb), py + pv * (r0 * b + eb), ca, cb)
+        if (i < holes && veinN[i] + 5 <= veins[i].size) { val o = veins[i]; val at0 = veinN[i]; o[at0] = px; o[at0 + 1] = py; o[at0 + 2] = sx; o[at0 + 3] = sy; o[at0 + 4] = (k + r0) / 2; veinN[i] += 5 }
         if (k < 1.6f) { strip(-1f, 0f, none, c, -0.9f, 0f); strip(0f, 1f, c, none, 0f, 0.9f) }
         else { strip(-1f, -1f, none, dark, -1.2f, 0f); strip(-1f, -0.45f * lamp - 0.0f, dark, if (lamp > 0) shine else c); strip(-0.45f * lamp, 1f, if (lamp > 0) shine else c, dark); strip(1f, 1f, dark, none, 0f, 1.2f); val g = -0.42f * lamp; strip(g - 0.13f, g, none, shine); strip(g, g + 0.13f, shine, none) }
         lastX[i] = sx; lastY[i] = sy; lastU[i] = u; lastV[i] = v; lastR[i] = k
@@ -90,24 +94,69 @@ class PaintStage(private val rnd: Random) : Space() {
 
         age += dt; val speed = (0.62f + 0.62f * m.loud + 0.55f * m.kick) * (if (tempo.quiet) 0.6f else 1f)
         val white = stage == 0
+        for (i in 0 until holes) { val l = m.level(i / (holes - 1f)); flow[i] += (l * (0.35f + 0.65f * l) - flow[i]) * min(1f, dt * 20f); pulse[i] += (l - pulse[i]) * min(1f, dt * (if (l > pulse[i]) 30f else 9f)) }
         if (stage <= 1) {
             // Small steps, so that the curves stay smooth however fast it spins
             var go = speed * dt * (if (white) 1.9f else 0.95f); val rate = if (white) turns * 2.7f else turns; val fine = 0.030f / (rate + 1)
             while (go > 0) {
                 val a = min(go, fine); go -= a; swing += a; part += a; spin += a * rate * way; hang(swing, here)
-                if (white) { val f = 0.0045f + 0.004f * m.bass; val r = pail; lay(holes, here[0] + cos(spin) * r, here[1] + sin(spin) * r, f, 0xFFE9EAF2.toInt()) }
-                else for (i in 0 until holes) { val l = m.level(i / (holes - 1f)); flow[i] += ((0.10f + 1.05f * l) - flow[i]) * 0.10f; val t = spin + i * TAU / holes; val r = pail * (0.62f + 0.38f * ((i * 5) % holes) / (holes - 1f)) * (1 + 0.10f * m.kick); lay(i, here[0] + cos(t) * r, here[1] + sin(t) * r, 0.005f + 0.0200f * flow[i], pigments[i]) }
+                if (white) { val f = 0.0025f + 0.012f * m.loud * m.loud + 0.004f * m.kick; val r = pail * (0.72f + 0.62f * m.bass); lay(holes, here[0] + cos(spin) * r, here[1] + sin(spin) * r, f, 0xFFE9EAF2.toInt()) }
+                else for (i in 0 until holes) { val t = spin + i * TAU / holes; val r = reach(i); lay(i, here[0] + cos(t) * r, here[1] + sin(t) * r, 0.0028f + 0.0330f * flow[i], pigments[i]) }
                 fresh = false
-                if (part > TAU * (if (white) 1.7f else 1.75f)) { stage++; part = 0f; age = 0f; fresh = true; if (stage == 1) swing -= 0.35f; break }
+                if (part > TAU * (if (white) 0.95f else 1.9f)) { stage++; part = 0f; age = 0f; fresh = true; if (stage == 1) swing -= 0.35f; break }
             }
-        } else if (stage == 2) { swing += speed * dt * 0.9f; hang(swing, here); if (age > 5.5f && (splash > 0.9f || age > 7.5f)) { stage = 3; age = 0f } }
+        } else if (stage == 2) { swing += speed * dt * 0.9f; hang(swing, here); if (age > 4.5f && (splash > 0.9f || age > 6f)) { stage = 3; age = 0f } }
         else { wipe = age / 1.15f; if (wipe >= 1f) begin1() }
 
         for (x in sheets) e.mesh(x.xy, x.n, x.ink)
+        alive(dt); jet(dt, true)
         // Wet paint catches the light where it has just fallen
         light = true; hang(swing, here); val gone = if (stage == 2) smooth(age / 1.6f) else if (stage == 3) 1f else 0f; val lift = 0.52f + 2.2f * gone
         board(here[0], here[1], 0f); glow(at[0], at[1], unit * 0.62f, blend(tone(fract(clock * 0.05f)), -1, 0.5f), (0.10f + 0.16f * splash) * (1 - gone)); light = false
-        fly(dt); if (stage == 3) squeegee(wipe) else if (gone < 0.98f) bucket(lift, white, 1 - gone)
+        fly(dt); if (stage != 3 && gone < 0.98f) bucket(lift, white, 1 - gone); jet(dt, false); if (stage == 3) squeegee(wipe)
+        pour()
+    }
+
+    /** How far from the middle a stream lands: every hole has its own ring, and a loud band is flung further out. */
+    private fun reach(i: Int) = pail * (0.55f + 0.34f * ((i * 5) % holes) / (holes - 1f)) * (0.78f + 0.62f * pulse[i])
+
+    /** Paint on the canvas lights up and swells with its own part of the music, for as long as it lies there. */
+    private fun alive(dt: Float) {
+        for (i in 0 until holes) {
+            val l = pulse[i]; if (l < 0.10f) continue; val o = veins[i]; val c = blend(pigments[i], -1, 0.10f + 0.62f * l * l); val a = fade(c, min(0.95f, 1.35f * (l - 0.08f))); val none = pigments[i] and 0xFFFFFF; val many = veinN[i] / 5; val run = fract(clock * 0.55f + i * 0.37f)
+            for (k in 0 until many) {
+                val j = k * 5; val px = o[j]; val py = o[j + 1]; val sx = o[j + 2]; val sy = o[j + 3]; val d = hypot(sx - px, sy - py); if (d < 0.5f || d > unit * 0.5f) continue
+                // A ripple of thickness runs along the paint, away from where the bucket is
+                val wave = 1 + 0.45f * sin((k.toFloat() / 14f - run * 2f) * TAU); val r = min(o[j + 4] * (0.70f + 0.85f * l * wave), o[j + 4] + unit * 0.012f) + 0.6f; val u = -(sy - py) / d * r; val v = (sx - px) / d * r
+                q(px, py, sx, sy, sx + u, sy + v, px + u, py + v, a, none); q(px, py, sx, sy, sx - u, sy - v, px - u, py - v, a, none)
+            }
+        }
+        light = false; pour()
+    }
+
+    /**
+     * Paint that dances as if a loudspeaker lay under the canvas: a ring of jets, low notes in front, high ones behind, the same on both sides.
+     * Over each hangs a drop that stays at the highest point for a moment and then falls. The far half is drawn before the bucket, the near half after it.
+     */
+    private fun jet(dt: Float, far1: Boolean) {
+        val rx = if (h > w) 0.74f else 1.18f * min(1.25f, w / h * 0.62f); val ry = if (h > w) min(1.18f, h / w * 0.56f) else 0.80f; val tall = if (h > w) 1.05f else 0.80f; val gone = if (stage == 3) 1 - smooth(wipe * 1.6f) else 1f; if (gone <= 0.01f) return
+        for (step in 0 until jets) {
+            // From the back to the front, left and right in turn
+            val i = if (step % 2 == 0) step / 2 else jets - 1 - step / 2; val a = TAU / 4 + (i + 0.5f) * TAU / jets; val back = sin(a) > 0.05f; if (back != far1) continue
+            val part = 1 - (sin(a) + 1) / 2; val note = 1 - part // front is low
+            val l = m.level(note); if (far1 || !back) { val v = jetNow[i]; val aim = l * (0.30f + 0.70f * l); jetNow[i] = v + (aim - v) * min(1f, dt * (if (aim > v) 32f else 11f)); if (jetNow[i] >= jetTop[i]) { jetTop[i] = jetNow[i]; jetFall[i] = -0.28f } else { jetFall[i] += dt; if (jetFall[i] > 0) jetTop[i] = max(jetNow[i], jetTop[i] - jetFall[i] * dt * 4.5f) } }
+            val x = cos(a) * rx; val y = sin(a) * ry; val c = pigments[(note * (holes - 1) + 0.5f).toInt().coerceIn(0, holes - 1)]; val dark = blend(c, DARK, 0.45f); val shine = blend(c, -1, 0.70f); val high = (0.015f + tall * jetNow[i]) * gone; val wob = 0.012f * sin(clock * 13f + i * 1.9f) * jetNow[i]
+            // The film of paint that is pulled up between two neighbours, like the crown of a splash
+            val i2 = (i + 1) % jets; val a2 = TAU / 4 + (i2 + 0.5f) * TAU / jets; val film = (0.012f + tall * min(jetNow[i], jetNow[i2]) * 0.50f) * gone; val am = (a + (if (i2 == 0) a2 + TAU else a2)) / 2
+            board(cos(am) * rx, sin(am) * ry, film * 0.62f); val mx = at[0]; val my = at[1]; board(x, y, film); val fx = at[0]; val fy = at[1]; board(x, y, 0f); val bx = at[0]; val by = at[1]; board(cos(a2) * rx, sin(a2) * ry, film); val gx2 = at[0]; val gy2 = at[1]; board(cos(a2) * rx, sin(a2) * ry, 0f); val hx = at[0]; val hy = at[1]; val low = unit * at[2] * 0.020f
+            q(fx, fy, mx, my, (bx + hx) / 2, (by + hy) / 2 + low, bx, by + low, blend(c, -1, 0.28f), dark); q(mx, my, gx2, gy2, hx, hy + low, (bx + hx) / 2, (by + hy) / 2 + low, blend(c, -1, 0.28f), dark)
+            // The spike itself: broad where it leaves the film, slender above, with a round head
+            var ox = bx; var oy = by + low; var or = unit * at[2] * 0.050f
+            for (j in 1..9) { val t = j / 9f; board(x + wob * t * t * 2, y, high * t); val r = unit * at[2] * (0.015f + 0.035f * (1 - t).pow(2.6f) + 0.006f * jetNow[i] * t); val nx = at[0]; val ny = at[1]; q(ox - or, oy, nx - r, ny, nx - r * 0.35f, ny, ox - or * 0.35f, oy, c, shine); q(ox - or * 0.35f, oy, nx - r * 0.35f, ny, nx + r * 0.15f, ny, ox + or * 0.15f, oy, shine, c); q(ox + or * 0.15f, oy, nx + r * 0.15f, ny, nx + r, ny, ox + or, oy, c, dark); ox = nx; oy = ny; or = r }
+            oval(ox, oy, or * 1.12f, or * 1.12f, 0f, blend(c, -1, 0.35f), c, 0.35f)
+            if (jetTop[i] > 0.06f) { board(x + wob, y, (0.055f + tall * jetTop[i]) * gone); val r = unit * at[2] * 0.017f; oval(at[0], at[1], r, r * 1.15f, 0f, shine, c, 0.35f) }
+            if (jetNow[i] > 0.45f) { light = true; glow(ox, oy, unit * 0.13f * jetNow[i], c, 0.45f * (jetNow[i] - 0.3f)); light = false }
+        }
         pour()
     }
 
@@ -133,7 +182,7 @@ class PaintStage(private val rnd: Random) : Space() {
         // The streams, thrown a little sideways by the spin, so each one falls in a curve
         val count = if (white) 1 else holes
         if (on > 0.99f) for (i in 0 until count) {
-            val t = spin + i * TAU / holes; val c = if (white) 0xFFE9EAF2.toInt() else pigments[i]; val land = pail * (if (white) 1f else (0.62f + 0.38f * ((i * 5) % holes) / (holes - 1f)) * (1 + 0.10f * m.kick)); val thick = (if (white) 0.0045f else 0.005f + 0.0150f * flow[i]) * unit
+            val t = spin + i * TAU / holes; val c = if (white) 0xFFE9EAF2.toInt() else pigments[i]; val land = if (white) pail * (0.72f + 0.62f * m.bass) else reach(i); val thick = (if (white) 0.0045f + 0.010f * m.loud else 0.0028f + 0.0300f * flow[i]) * unit
             for (j in 0..12) { val q = j / 12f; val a = t - way * 0.75f * (1 - q); val d = mixed(r * 0.80f, land, q); board(x + cos(a) * d, y + sin(a) * d, up * (1 - q * q)); p(at[0], at[1]) }; line(max(1.2f, thick * 1.6f), c, keep = true); line(max(0.8f, thick * 0.5f), blend(c, -1, 0.6f))
         }
         val k = 30; val low = FloatArray(k * 2); val top = FloatArray(k * 2); val lip = FloatArray(k * 2); ring(0f, r * 0.86f, k, low); ring(tall, r, k, top); ring(tall + 0.03f, r * 1.05f, k, lip)
