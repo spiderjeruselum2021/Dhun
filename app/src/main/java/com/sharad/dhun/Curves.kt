@@ -12,7 +12,7 @@ import kotlin.math.pow
 import kotlin.math.sin
 import kotlin.random.Random
 
-/* Flat figures that draw themselves: roses, a spirograph, the superformula, Rule 30, and a tree that repeats itself. */
+/* Flat figures that draw themselves: roses, the superformula, Rule 30, and a tree that repeats itself. */
 
 class CurveStage(private val rnd: Random) : Space() {
     private var clock = 0f; private val tempo = Tempo(2f); private var hit = 0f; private var beat = 0; private var fresh = false; private var gap = 0.5f
@@ -20,7 +20,7 @@ class CurveStage(private val rnd: Random) : Space() {
     fun draw(style: VizStyle, easel: Easel, mood: Mood, colours: IntArray) {
         if (!begin(easel, mood, colours)) return
         light = false; val dt = min(0.05f, m.dt); clock += dt; hit = max(0f, hit - dt * 2.2f); fresh = false; tempo.step(dt, m.soon) { hit = 1f; beat++; fresh = true }; gap = tempo.gap
-        when (style) { VizStyle.Rose -> rose(dt); VizStyle.Spiro -> spiro(dt); VizStyle.Gielis -> gielis(dt); VizStyle.Wolfram -> wolfram(dt); else -> tree(dt) }
+        when (style) { VizStyle.Rose -> rose(dt); VizStyle.Gielis -> gielis(dt); VizStyle.Wolfram -> wolfram(dt); else -> tree(dt) }
         light = false; pour(); e.add = false
     }
 
@@ -39,31 +39,6 @@ class CurveStage(private val rnd: Random) : Space() {
         }
         // Pollen that leaves on the beat
         light = true; for (i in 0 until 60) { val a = i * 2.39996f + spin; val r = size * (0.10f + 1.25f * fract(i * 0.618f + clock * 0.10f)); glow(cx + cos(a) * r, cy + sin(a) * r, s * (0.006f + 0.006f * hit), tone(fract(i * 0.29f)), 0.75f * (1 - r / size / 1.4f)) }
-    }
-
-    // ---- Spirograph: the ring, the wheel and the pen are all there
-
-    private val gears = arrayOf(floatArrayOf(96f, 52f, 0.72f), floatArrayOf(105f, 80f, 0.86f), floatArrayOf(96f, 40f, 0.92f), floatArrayOf(105f, 75f, 0.70f), floatArrayOf(96f, 84f, 0.90f), floatArrayOf(105f, 60f, 0.88f), floatArrayOf(96f, 60f, 0.55f), floatArrayOf(105f, 66f, 0.80f))
-    private var gear = 0; private var way = 0f; private var full = 1f; private var layer = 0; private val ink1 = FloatArray(3200 * 3); private var inkN = 0; private var old = FloatArray(3200 * 3); private var oldN = 0; private var oldOn = 0f
-    private fun lcm(a: Int, b: Int): Int { var x = a; var y = b; while (y > 0) { val t = x % y; x = y; y = t }; return a / x * b }
-    private fun pen(t: Float, big: Float, small: Float, arm: Float, o: FloatArray) { val d = 1 - small / big; val a = t * (big - small) / small; o[0] = d * cos(t) + arm * small / big * cos(a); o[1] = d * sin(t) - arm * small / big * sin(a) }
-    private val dot = FloatArray(2)
-    private fun spiro(dt: Float) {
-        val (big, small, arm) = gears[gear]; full = lcm(big.toInt(), small.toInt()) / big * TAU; val pace = (1.2f + 3.6f * m.loud + 5.5f * hit * hit) * dt * full / TAU / 9f * 3.2f; val r = s * 0.42f; oldOn = max(0f, oldOn - dt * 0.5f)
-        val samples = min(3190, (full / TAU * 210).toInt()); val parts = 40; for (i in 0 until parts) { way += pace / parts; if (inkN <= samples) { if (way >= full * inkN / samples) { pen(min(way, full), big, small, arm, dot); ink1[inkN * 3] = dot[0]; ink1[inkN * 3 + 1] = dot[1]; ink1[inkN * 3 + 2] = m.loud * 0.6f + 0.4f * hit; inkN++ } } }
-        if (way >= full + 1.5f) { ink1.copyInto(old); oldN = inkN; oldOn = 1f; inkN = 0; way = 0f; gear = (gear + 1) % gears.size; layer++ }
-        light = true; glow(cx, cy, s * 0.6f, tone(0.4f), 0.10f + 0.10f * m.kick); light = false; e.add = true
-        if (oldOn > 0.01f) { val z = 1 + (1 - oldOn) * 0.5f; n = 0; for (i in 0 until oldN step 2) p(cx + old[i * 3] * r * z, cy + old[i * 3 + 1] * r * z); line(s * 0.002f, fade(tone(0.5f), oldOn * 0.5f)) }
-        // The ink changes colour along the way and shines where it is fresh
-        val chunk = 40; var i = 0; while (i < inkN - 1) { val to = min(inkN - 1, i + chunk); n = 0; for (j in i..to) p(cx + ink1[j * 3] * r, cy + ink1[j * 3 + 1] * r); val new = exp(-(inkN - to) / 110f); val c = tone(pong(i / 420f + layer * 0.37f)); glowing(max(1f, s * 0.0016f) + s * (0.0032f * ink1[i * 3 + 2] + 0.0030f * new + 0.0012f * m.kick), c, 0.55f + 0.45f * new); i = to }
-        e.add = false
-        // The ring with its teeth, and the wheel
-        val steel = blend(tone(0.5f), 0xFFB9C0D4.toInt(), 0.7f); val teeth = big.toInt(); n = 0; for (k in 0..teeth * 4) { val a = k * TAU / teeth / 4; val z = if (k % 4 < 2) 1.012f else 1.034f; p(cx + cos(a) * r * z, cy + sin(a) * r * z) }; line(s * 0.0022f, fade(steel, 0.55f)); n = 0; for (k in 0..120) { val a = k * TAU / 120; p(cx + cos(a) * r * 1.085f, cy + sin(a) * r * 1.085f) }; line(s * 0.0035f, fade(steel, 0.45f))
-        val t = min(way, full); val wx = cx + cos(t) * r * (1 - small / big); val wy = cy + sin(t) * r * (1 - small / big); val wr = r * small / big; val turn = -t * (big - small) / small; n = 0; val tk = small.toInt(); for (k in 0..tk * 4) { val a = k * TAU / tk / 4 + turn; val z = if (k % 4 < 2) 1.0f else 1.0f + 0.022f * big / small; p(wx + cos(a) * wr * z, wy + sin(a) * wr * z) }; line(s * 0.0022f, fade(steel, 0.70f))
-        for (k in 0 until 5) { val a = turn + k * TAU / 5; bar(wx, wy, wx + cos(a) * wr * 0.95f, wy + sin(a) * wr * 0.95f, s * 0.003f, fade(steel, 0.35f)) }; oval(wx, wy, s * 0.012f, s * 0.012f, 0f, steel, blend(steel, DARK, 0.6f))
-        pen(t, big, small, arm, dot); val x = cx + dot[0] * r; val y = cy + dot[1] * r; light = true; glow(x, y, s * (0.05f + 0.06f * hit), tone(1f), 0.8f); glow(x, y, s * 0.018f, -1, 1f)
-        // Sparks fly off the pen on the beat
-        if (hit > 0.05f) for (k in 0 until 14) { val a = k * TAU / 14 + beat; val d = s * 0.13f * (1 - hit); glow(x + cos(a) * d, y + sin(a) * d, s * 0.010f, tone(fract(k * 0.3f)), hit) }
     }
 
     // ---- Superformula

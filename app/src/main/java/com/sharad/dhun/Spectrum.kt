@@ -165,14 +165,14 @@ enum class VizStyle(val label: String, val maths: Boolean = false, val chip: Boo
     Blocks("Blocks"), Ridges("Mountains"), Stars("Stars"), Tunnel("Tunnel"), Fountain("Fountain"), Kaleido("Kaleidoscope"), Ripples("Ripples"), Plasma("Plasma"),
     Edges("Edge burst"), Pools("Colour pools"), City("Neon city"), Glitch("Glitch"), Chrome("Liquid chrome"), Rain("Data rain"), Aurora("Aurora"), Lasers("Lasers"),
     Falling("Falling"), Neon("Neon rain"), Video("Your video"),
-    Pythagoras("Pythagoras squares", true), Fibonacci("Fibonacci seeds", true), Euclid("Euclid circles", true), Newton("Newton light", true), Euler("Euler spring", true),
-    Gauss("Gauss hills", true), Fourier("Fourier wheels", true), Riemann("Riemann zeros", true), Sierpinski("Sierpiński triangles", true), Cantor("Cantor rings", true),
+    Pythagoras("Pythagoras squares", true), Fibonacci("Fibonacci seeds", true), Newton("Newton light", true), Euler("Euler spring", true),
+    Gauss("Gauss hills", true), Fourier("Fourier wheels", true), Sierpinski("Sierpiński triangles", true), Cantor("Cantor rings", true),
     Pascal("Pascal numbers", true), Koch("Koch curves", true), Mandelbrot("Mandelbrot dive", true), Lorenz("Lorenz butterfly", true), Voronoi("Voronoi cells", true),
     Hilbert("Hilbert maze", true), Penrose("Penrose tiles", true), Lissajous("Lissajous loops", true), Conway("Conway life", true), Turing("Turing skin", true),
-    Poincare("Poincaré tiles", true, true), Apollonius("Apollonius circles", true, true), Julia("Julia sets", true, true), Raphson("Newton roots", true, true), Hopf("Hopf rings", true), Dragon("Dragon curve", true),
-    Ulam("Ulam primes", true), Tables("Times tables", true), Tesseract("Four dimensions", true),
+    Poincare("Poincaré tiles", true, true), Apollonius("Apollonius circles", true, true), Julia("Julia sets", true, true), Raphson("Newton roots", true, true), Hopf("Hopf rings", true),
+    Tables("Times tables", true), Tesseract("Four dimensions", true),
     Einstein("Einstein black hole", true, true, true), Young("Young double slit", true, true, true), Schrodinger("Schrödinger atom", true, true, true), Chladni("Chladni sand", true, true, true), Fresnel("Fresnel soap film", true, true, true),
-    Maxwell("Maxwell fields", true, false, true), Doppler("Doppler waves", true, false, true), Pendulum("Double pendulum", true, false, true), Huygens("Huygens pendulums", true, false, true), Bodies("Three bodies", true, false, true), Tesla("Tesla globe", true, false, true),
+    Pendulum("Double pendulum", true, false, true), Huygens("Huygens pendulums", true, false, true), Bodies("Three bodies", true, false, true), Tesla("Tesla globe", true, false, true),
     Mirrorball("Mirror ball", true, true, club = true), Dancefloor("Dance floor", true, true, club = true), Crowd("Club crowd", true, true, club = true),
     Spotlights("Light show", true, true, club = true), Vinyl("Spinning record", true, true, club = true), Groove("Seventies groove", true, true, club = true),
     Dna("DNA sequencing", true, false, true), Panda("Panda blades", true, club = true),
@@ -181,8 +181,8 @@ enum class VizStyle(val label: String, val maths: Boolean = false, val chip: Boo
     Ocean("Glowing ocean", true, kind = Family.Nature), Tree("Fractal tree", true, kind = Family.Nature),
     Raga("Raga mandala", true, kind = Family.Music), Fifths("Circle of fifths", true, kind = Family.Music), Tala("Teentaal wheel", true, kind = Family.Music), Print("Song fingerprint", true, kind = Family.Music),
     Indraloka("Indraloka", true, kind = Family.Worlds), Rainy("Rainy window", true, true, kind = Family.Worlds), Samurai("Samurai field", true, kind = Family.Worlds),
-    Mobius("Möbius strip", true), Klein("Klein bottle", true), Knots("Knots", true), Plato("Platonic solids", true), Harmonics("Spherical harmonics", true),
-    Rose("Rose curves", true), Spiro("Spirograph", true), Gielis("Superformula", true), Wolfram("Rule 30", true);
+    Mobius("Möbius strip", true), Knots("Knots", true), Plato("Platonic solids", true),
+    Rose("Rose curves", true), Gielis("Superformula", true), Wolfram("Rule 30", true);
 
     val family get() = kind ?: if (club) Family.Club else if (physics) Family.Physics else if (maths) Family.Maths else Family.Classic
 }
@@ -197,12 +197,10 @@ fun visuals() = VizStyle.entries.filter { it != VizStyle.Video && (chipVisuals |
 val IDEAS = mapOf(
     VizStyle.Pythagoras to "On a right-angled triangle, the two small squares together equal the big one.",
     VizStyle.Fibonacci to "Seeds placed one golden angle apart, the way a sunflower packs them.",
-    VizStyle.Euclid to "A circle inside a triangle inside a circle, without end.",
     VizStyle.Newton to "Glass bends each colour by its own amount, so white light opens into a rainbow.",
     VizStyle.Euler to "A turning point drawn out in time becomes a spring of sines and cosines.",
     VizStyle.Gauss to "The bell curve: where many small chances add up.",
     VizStyle.Fourier to "Any closed curve can be drawn by circles turning on circles.",
-    VizStyle.Riemann to "Each time the curve crosses the centre is a zero of the zeta function, tied to the primes.",
     VizStyle.Sierpinski to "A triangle made of three half-size copies of itself.",
     VizStyle.Cantor to "Remove the middle third, then the middle of what is left, for ever.",
     VizStyle.Pascal to "Each number is the sum of the two above it. Colours show what remains after dividing.",
@@ -220,8 +218,6 @@ val IDEAS = mapOf(
     VizStyle.Julia to "The Mandelbrot rule with the added number held still. Each number has its own shape.",
     VizStyle.Raphson to "Newton's way of solving an equation. Colour shows which answer each point falls into.",
     VizStyle.Hopf to "The surface of a four-dimensional ball is made of circles, and every two of them are linked.",
-    VizStyle.Dragon to "Fold a strip of paper in half again and again, then open every fold to a right angle.",
-    VizStyle.Ulam to "Count in a spiral and light up the primes. Many fall into lines, and nobody has proved why.",
     VizStyle.Tables to "Join each number on a circle to its double and a heart appears. Other multiples draw petals.",
     VizStyle.Tesseract to "The shadow of a four-dimensional cube as it turns.",
     VizStyle.Einstein to "Gravity bends light, so you see the far side of the glowing disc above the black hole.",
@@ -229,8 +225,6 @@ val IDEAS = mapOf(
     VizStyle.Schrodinger to "Where the electron in a hydrogen atom is likely to be found.",
     VizStyle.Chladni to "Sand on a singing plate gathers along the lines that stay still.",
     VizStyle.Fresnel to "Light reflected from the front and back of a soap film adds up into colours.",
-    VizStyle.Maxwell to "Field lines run from north to south around two turning magnets.",
-    VizStyle.Doppler to "A moving source squeezes the waves ahead of it and stretches those behind.",
     VizStyle.Pendulum to "Seven double pendulums start almost alike, and soon each goes its own way: chaos.",
     VizStyle.Huygens to "Pendulums of slightly different lengths drift apart and meet again.",
     VizStyle.Bodies to "Three stars can share one figure-of-eight orbit, bending space as they go.",
@@ -260,17 +254,14 @@ val IDEAS = mapOf(
     VizStyle.Rainy to "Drops run down the glass and bend the city behind them. Snares bring lightning.",
     VizStyle.Samurai to "Wind crosses the grass with the music, and each beat sends a gust.",
     VizStyle.Mobius to "A strip with a half twist has only one side: follow the light and see.",
-    VizStyle.Klein to "A bottle without an inside. In four dimensions it would not have to pass through itself.",
     VizStyle.Knots to "Loops that can't be undone without cutting. Each has its own number of crossings.",
     VizStyle.Plato to "Only five solids have the same face everywhere. There can be no sixth.",
-    VizStyle.Harmonics to "The ways in which a ball can ring, like the notes of a string.",
     VizStyle.Rose to "The radius swings as the angle turns, and petals appear.",
-    VizStyle.Spiro to "A pen in a small wheel that rolls inside a ring.",
     VizStyle.Gielis to "One formula with a few numbers makes stars, flowers, shells and squares.",
     VizStyle.Wolfram to "Each cell looks only at the three above it. From that simple rule comes chaos.",
 )
 
-enum class VizAuto(val label: String) { Off("Never"), Song("Every song"), Half("Every 30 seconds") }
+enum class VizAuto(val label: String) { Off("Never"), Song("Every song"), Half("Every 30 seconds"), Journey("Journey") }
 
 enum class VizColours(val label: String, val stops: List<Int>?) {
     Cover("From cover", null),
@@ -309,14 +300,17 @@ data class Viz(
     val high: Float = 1f,
     /** Softer answers to the beat, for eyes that are sensitive to flashing. */
     val gentle: Boolean = false,
+    /** Whether the picture follows the story of the song, and where a journey goes. */
+    val story: Boolean = true,
+    val trip: Trip = Trip.Everywhere,
 ) {
-    fun save() = listOf(on, style.name, colours.name, hueLow, hueHigh, bars, gain, fall, caps, delay, auto.name, sense, punch, life, low, mid, high, gentle).joinToString("|")
+    fun save() = listOf(on, style.name, colours.name, hueLow, hueHigh, bars, gain, fall, caps, delay, auto.name, sense, punch, life, low, mid, high, gentle, story, trip.name).joinToString("|")
 
     companion object {
         fun load(s: String?): Viz = runCatching {
             val p = s!!.split('|')
-            Viz(p[0].toBoolean(), VizStyle.valueOf(p[1]), VizColours.valueOf(p[2]), p[3].toFloat(), p[4].toFloat(), p[5].toInt().coerceIn(8, 64), p[6].toFloat(), p[7].toFloat(), p[8].toBoolean(), p[9].toFloat(), p.getOrNull(10)?.let { VizAuto.valueOf(it) } ?: VizAuto.Off,
-                p.getOrNull(11)?.toFloat() ?: 1f, p.getOrNull(12)?.toFloat() ?: 1f, p.getOrNull(13)?.toFloat() ?: 0.6f, p.getOrNull(14)?.toFloat() ?: 1f, p.getOrNull(15)?.toFloat() ?: 1f, p.getOrNull(16)?.toFloat() ?: 1f, p.getOrNull(17)?.toBoolean() ?: false)
+            Viz(p[0].toBoolean(), (VizStyle.entries.find { it.name == p[1] } ?: VizStyle.Fibonacci.takeIf { p[1].isNotBlank() }!!), VizColours.valueOf(p[2]), p[3].toFloat(), p[4].toFloat(), p[5].toInt().coerceIn(8, 64), p[6].toFloat(), p[7].toFloat(), p[8].toBoolean(), p[9].toFloat(), p.getOrNull(10)?.let { VizAuto.valueOf(it) } ?: VizAuto.Off,
+                p.getOrNull(11)?.toFloat() ?: 1f, p.getOrNull(12)?.toFloat() ?: 1f, p.getOrNull(13)?.toFloat() ?: 0.6f, p.getOrNull(14)?.toFloat() ?: 1f, p.getOrNull(15)?.toFloat() ?: 1f, p.getOrNull(16)?.toFloat() ?: 1f, p.getOrNull(17)?.toBoolean() ?: false, p.getOrNull(18)?.toBoolean() ?: true, Trip.entries.find { it.name == p.getOrNull(19) } ?: Trip.Everywhere)
         }.getOrDefault(Viz())
     }
 }
@@ -325,7 +319,7 @@ data class Viz(
 fun Viz.sameLook(o: Viz) = style == o.style && colours == o.colours && (colours != VizColours.Mine || (hueLow == o.hueLow && hueHigh == o.hueHigh))
 
 /** Puts on a saved favourite. What belongs to the device or to the moment stays as it is. */
-fun Viz.wearing(f: Viz) = f.copy(on = on, delay = delay, auto = auto, gentle = gentle)
+fun Viz.wearing(f: Viz) = f.copy(on = on, delay = delay, auto = auto, gentle = gentle, story = story, trip = trip)
 
 /** The favourite [by] places further on, or the first one when none is showing. */
 fun stepFavourite(v: Viz, all: List<Viz>, by: Int): Viz {

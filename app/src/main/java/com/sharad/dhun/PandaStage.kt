@@ -398,7 +398,7 @@ class PandaStage(private val rnd: Random) : Space() {
         val face = blend(tone(0.55f), -1, 0.62f); val rim = blend(DARK, tone(0.5f), 0.74f + 0.16f * m.kick); oval(mx, my, r, r, -0.5f, face, rim, 0.45f)
         for (i in 0 until 7) { val a = i * 2.4f + 0.6f; val d = r * (0.24f + 0.52f * fract(i * 0.618f)); val z = r * (0.10f + 0.13f * fract(i * 0.37f)); oval(mx + cos(a) * d, my + sin(a) * d * 0.95f, z, z * 0.86f, a, fade(rim, 0.36f), fade(rim, 0.10f), 0f) }; pour()
         light = true
-        for (i in 0 until 72) { val a = -TAU / 4 + (i - 35.5f) * TAU / 72; val l = m.level(abs(i - 35.5f) / 36f); val r0 = r * 1.08f; val r1 = r0 + u * (0.03f + 0.62f * l); bar(mx + cos(a) * r0, my + sin(a) * r0, mx + cos(a) * r1, my + sin(a) * r1, u * 0.030f, fade(tone(abs(i - 35.5f) / 36f), 0.30f + 0.6f * l)) }
+        for (i in 0 until 72) { val a = -TAU / 4 + (i - 35.5f) * TAU / 72; val l = m.level(abs(fract(i / 36f) * 2 - 1)); val r0 = r * 1.08f; val r1 = r0 + u * (0.03f + 1.25f * l); bar(mx + cos(a) * r0, my + sin(a) * r0, mx + cos(a) * r1, my + sin(a) * r1, u * 0.030f, fade(tone(abs(i - 35.5f) / 36f), 0.30f + 0.6f * l)) }
         light = false; night(mx, my, r); light = true
         // Beams that sway above the grove
         for (i in 0 until 4) { val s = if (i % 2 == 0) -1 else 1; val c = tone(i / 3f); val l = m.level(0.1f + i * 0.25f); val a = s * (0.30f + 0.22f * (i / 2)) + 0.26f * sin(clock * (0.5f + 0.11f * i) + i * 1.9f); see(-s * (1.2f + 1.5f * (i / 2)), 0.2f, -4.4f); val x = at[0]; val y = at[1]; val len = u * 7f; val dx = sin(a) * len; val dy = -cos(a) * len; val r1 = u * 0.9f; val on = 0.10f + 0.30f * l * l + 0.12f * m.kick
@@ -487,7 +487,7 @@ class PandaStage(private val rnd: Random) : Space() {
         val soft = back - u * 0.35f; q(0f, soft, w, soft, w, back, 0f, back, blend(DARK, c, 0.19f + 0.08f * m.kick) and 0xFFFFFF, blend(DARK, c, 0.19f + 0.08f * m.kick)); q(0f, back, w, back, w, feet, 0f, feet, blend(DARK, c, 0.19f + 0.08f * m.kick), blend(DARK, c, 0.11f + 0.05f * m.kick)); q(0f, feet, w, feet, w, h, 0f, h, blend(DARK, c, 0.11f + 0.05f * m.kick), blend(DARK, tone(0.3f), 0.03f)); pour()
         // The front stems again: their feet hide nothing, so only their light is seen in the polished floor
         light = true
-        for (v in stalks) { see(v[0], 0f, v[1]); val x = at[0]; val y = at[1]; val k = at[2] * u; val l = m.level(v[4] * 0.95f); val r = v[2] * k * 1.2f; val b = tone(v[4]); shaft(x, y, x, y + k * (0.5f + 1.5f * l), r, r * 2.2f, b, 0.12f + 0.40f * l) }
+        for (v in stalks) { see(v[0], 0f, v[1]); val x = at[0]; val y = at[1]; val k = at[2] * u; val l = m.level(v[4] * 0.95f); val r = v[2] * k * 1.2f; val b = tone(v[4]); shaft(x, y, x, y + k * (0.5f + 3.2f * l), r, r * 2.2f, b, 0.12f + 0.40f * l) }
         pour(); pool(0f, -1.5f, 2.4f, blend(tone(0.5f), -1, 0.3f), 0.20f + 0.14f * m.kick)
         // Tiles, drawn as lines that fade away from the panda
         for (i in -7..7) { val x = i * 0.7f; val on = 0.13f * (1 - abs(i) / 9f) + 0.10f * m.kick; dot3(x, 0f, -3.4f); dot3(x, 0f, 0f); dot3(x, 0f, 3.6f); line(max(0.8f, u * 0.008f), fade(tone(pong(i / 7f)), on)) }

@@ -203,6 +203,7 @@ private fun Modifier.handle(drag: (Int, Int) -> Unit, drop: () -> Unit, tap: () 
 @Composable
 private fun FloatPlayer(p: Player, drag: (Int, Int) -> Unit, drop: () -> Unit, open: () -> Unit, close: () -> Unit) {
     var tick by remember { mutableIntStateOf(0) }
+    LaunchedEffect(tick) { Live.place = { p.currentPosition / 1000f } }
     DisposableEffect(p) {
         val l = object : Player.Listener { override fun onEvents(player: Player, events: Player.Events) { tick++ } }
         p.addListener(l)

@@ -125,6 +125,7 @@ private val NIGHT = Color(0xFF080A1C)
 /** Holds everything that changes from frame to frame. */
 private class Engine {
     private val spectrum = Spectrum()
+    private val scout by lazy { Spectrum() }
     private val head = PlayHead()
     val samples = FloatArray(4096)
     var levels = Levels(28)
@@ -168,6 +169,14 @@ private class Engine {
     private val coming = FloatArray(4096)
     private val easel by lazy { CanvasEasel() }
     private val mood = Mood()
+    private val story = Story()
+    private val telling = Telling()
+    private val tale by lazy { StoryLight() }
+    private val early = FloatArray(28)
+    private var sinceEarly = 1f
+    private var where = -1f
+    private var length = -1f
+    fun newSong(seconds: Float) { story.reset(); length = seconds }
 
     private var pace = 0.02f
     private var slowFor = 0f
@@ -212,6 +221,8 @@ private class Engine {
             // The measuring stretch reaches a little into the future, or the bars would trail behind the sound by half its length
             ring.read(coming, heard + (0.040f * ring.rate).toLong()); spectrum.bars(coming, ring.rate, 1f, levels.target); tuner.step(levels.target, dt, v.gain, v.life, v.low, v.mid, v.high)
             Live.show(heard, ring.rate, v.delay, levels.target)
+            // The story listens as far ahead as the beats do, with a measuring of its own a few dozen times a second
+            sinceEarly += dt; if (v.story || v.auto == VizAuto.Journey) if (sinceEarly > 0.045f) { sinceEarly = 0f; ring.read(coming, heard + (Ears.LEAD * ring.rate).toLong()); scout.bars(coming, ring.rate, 1f, early); val p = Live.place(); if (where >= 0 && p >= 0 && (p < where - 1.5f || p > where + 3f)) story.reset(); where = p }
             if (v.style.family == Family.Music) pitch.hear(coming, ring.rate, dt)
         } else {
             mood.soon = -1f; hits.clear()
@@ -229,16 +240,19 @@ private class Engine {
             when (b.kind) { 0 -> { beat = true; hit = max(hit, b.power) }; 1 -> snap = max(snap, b.power); else -> hat = max(hat, b.power) }
         }
         if (beat) Live.beat = System.nanoTime()
+        if (playing) { story.step(dt, early, Ears.LEAD, beat, where, length); Live.story = story }
+        telling.step(dt, story, v.story && playing, v.gentle)
         // Gentle: the picture swells into a beat and out of it again instead of flashing
         kick = if (v.gentle) kick + (0.45f * hit - kick) * min(1f, dt * 7) else min(1f, hit * (0.35f + 0.65f * v.punch))
         swell = 1f + (0.022f * kick * kick + (if (v.gentle) 0f else 0.007f * snap)) * v.punch
+        swell *= telling.zoom
         spin = (spin + dt * 0.045f + (if (beat) 0.02f else 0f)) % 1f; if (v.colours == VizColours.Rainbow) arch = Rainbow(spin)
-        travel += dt * (0.12f + 1.1f * bass * v.gain)
+        travel += dt * (0.12f + 1.1f * bass * v.gain) * telling.pace
         if (beat) mood.beats++
-        if (v.style.maths) mood.apply {
+        mood.apply {
             this.dt = dt; time += dt; bars = levels.bar; gain = 1f; kick = this@Engine.kick; snap = this@Engine.snap; hat = this@Engine.hat; if (v.style.family == Family.Music) { notes = pitch.notes; home = pitch.home; if (!playing) pitch.rest(dt) }
             this.bass = min(1f, bass); mid = level(0.45f); high = level(0.8f); loud = min(1f, levels.loud)
-            t += dt * (v.fall / 1.6f).coerceIn(0.4f, 2.2f) * (if (playing) 0.35f + 1.5f * loud else 0.12f)
+            t += dt * (v.fall / 1.6f).coerceIn(0.4f, 2.2f) * (if (playing) (0.35f + 1.5f * loud) * telling.pace else 0.12f)
         }
         when (v.style) {
             VizStyle.Ridges -> {
@@ -570,6 +584,46 @@ private class Engine {
         pen.glow(w / 2, h, w * 0.7f, h * (0.05f + 0.10f * hit), (tint[1] and 0xFFFFFF) or ((120 * hit).toInt() shl 24))
         rain(pen, w, h, tint, time, levels.loud, near = false)
         rain(pen, w, h, tint, time, levels.loud, near = true)
+    }
+
+    /** Night drawing in from the edges, and the sparks and rings of the story, over any visual. */
+    fun DrawScope.paintStory(v: Viz, given: List<Color>) {
+        val q = telling.shade
+        if (q > 0.01f) { val r = kotlin.math.hypot(size.width, size.height) / 2; drawRect(Brush.radialGradient(0.15f to Color(0xFF05060F).copy(alpha = 0.30f * q), 1f to Color(0xFF05060F).copy(alpha = min(1f, 1.25f * q)), center = Offset(size.width / 2, size.height / 2), radius = r)) }
+        if (!v.story) return
+        val colours = inks(v, given); val ink = if (colours is Rainbow) tint4.also { it[3] = colours.phase.toRawBits() } else tint; for (i in 0..2) ink[i] = colours[i].toArgb()
+        easel.on = drawContext.canvas.nativeCanvas; easel.w = size.width; easel.h = size.height; tale.draw(easel, mood, ink, story, v.gentle)
+    }
+
+    // Every picture goes through a node, a kind of recording. When another visual takes over, the last picture of the old one is still there and melts away over the new.
+    private var nodes: Array<android.graphics.RenderNode>? = null
+    private var live = 0
+    private var shown: VizStyle? = null
+    private var ghost = 0f
+    private var ghostFor = 1f
+    private var meltAt = 0f
+    private val melt: Any? by lazy { if (android.os.Build.VERSION.SDK_INT >= 33) runCatching { android.graphics.RuntimeShader(MELT) }.getOrNull() else null }
+    private val brush = androidx.compose.ui.graphics.drawscope.CanvasDrawScope()
+
+    fun DrawScope.show(v: Viz, given: List<Color>) {
+        val out = drawContext.canvas.nativeCanvas
+        fun DrawScope.whole() { scale(swell) { paintOn(v, given) }; paintStory(v, given) }
+        val overVideo = v.style == VizStyle.Video || v.style == VizStyle.Neon
+        if (!out.isHardwareAccelerated || size.width < 2 || size.height < 2) { whole(); return }
+        val both = nodes ?: Array(2) { android.graphics.RenderNode("dhun$it") }.also { nodes = it }
+        if (shown != v.style) {
+            if (shown != null && both[live].hasDisplayList() && both[live].width == size.width.toInt() && both[live].height == size.height.toInt()) { ghostFor = if (v.auto == VizAuto.Journey) 2.2f else 0.7f; ghost = ghostFor; both[live].setUseCompositingLayer(true, null); live = 1 - live; easel.turnNode() }
+            shown = v.style; meltAt = time
+        }
+        val node = both[live]; node.setPosition(0, 0, size.width.toInt(), size.height.toInt()); node.alpha = 1f; node.setUseCompositingLayer(false, null); if (android.os.Build.VERSION.SDK_INT >= 31) node.setRenderEffect(null)
+        val rec = node.beginRecording(); try { brush.draw(this, layoutDirection, androidx.compose.ui.graphics.Canvas(rec), size) { whole() } } finally { node.endRecording() }
+        out.drawRenderNode(node)
+        if (ghost > 0f) {
+            val q = ((time - meltAt) / ghostFor).coerceIn(0f, 1f); if (q >= 1f) { ghost = 0f; both[1 - live].discardDisplayList(); return }
+            val old = both[1 - live]; val m = melt
+            if (android.os.Build.VERSION.SDK_INT >= 33 && m is android.graphics.RuntimeShader && !overVideo) { m.setFloatUniform("q", q); m.setFloatUniform("size", size.width, size.height); old.setRenderEffect(android.graphics.RenderEffect.createRuntimeShaderEffect(m, "old")) } else old.alpha = 1 - q
+            out.drawRenderNode(old)
+        }
     }
 
     fun DrawScope.paintOn(v: Viz, given: List<Color>) {
@@ -936,6 +990,7 @@ fun Visual(song: Song?, cover: Color?, viz: Viz, isPlaying: Boolean, modifier: M
     var frame by remember { mutableLongStateOf(0L) }
     var shape by remember { mutableFloatStateOf(1f) }
     androidx.lifecycle.compose.LifecycleStartEffect(Unit) { SoundTap.watchers++; onStopOrDispose { SoundTap.watchers-- } }
+    LaunchedEffect(song?.path) { engine.newSong((song?.durationMs ?: 0L) / 1000f) }
     LaunchedEffect(Unit) {
         var last = 0L
         var rest = 0f
@@ -955,7 +1010,7 @@ fun Visual(song: Song?, cover: Color?, viz: Viz, isPlaying: Boolean, modifier: M
         if (viz.style == VizStyle.Video) Shared.clip?.let { ClipView(it, isPlaying, Shared.clipWhole) { if (frame >= 0 && Shared.clipRain) engine.kick else 0f } }
         Canvas(Modifier.fillMaxSize()) {
             if (size.width > 0) shape = size.height / size.width
-            if (frame >= 0) with(engine) { scale(swell) { paintOn(v, colours) } }
+            if (frame >= 0) with(engine) { show(v, colours) }
         }
         if (viz.style == VizStyle.Video && Shared.clip == null) Note("Choose a video in Visuals")
         if (viz.style == VizStyle.Edges) BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -1022,7 +1077,11 @@ private class CanvasEasel : Easel {
     override fun words(t: String, x: Float, y: Float, tall: Float, colour: Int, lean: Boolean) { pen.typeface = if (lean) leaning else upright; pen.textSize = tall; pen.color = colour; on.drawText(t, x, y + tall * 0.34f, pen) }
     /** How much of the screen's own sharpness the little programs use, from a third to all of it. */
     var share = 1f
-    private val node by lazy { android.graphics.RenderNode("visual") }
+    // Two, so that the last picture of one visual stays whole while the next is being drawn
+    private val pair by lazy { Array(2) { android.graphics.RenderNode("visual$it") } }
+    private var which = 0
+    private val node get() = pair[which]
+    fun turnNode() { which = 1 - which }
     /** These little programs need Android 13. */
     val sharp = android.os.Build.VERSION.SDK_INT >= 33
     // One that fails is given up on its own. The others carry on.
@@ -1121,6 +1180,7 @@ private fun Round(icon: androidx.compose.ui.graphics.vector.ImageVector, label: 
 /** Rolls a new look by itself when asked to, unless the current one is locked. */
 @Composable
 fun VisualChanger(vm: Vm, song: Song) {
+    LaunchedEffect(vm) { Live.place = { vm.place } }
     val auto = vm.viz.auto
     val locked = Shared.vizLocked
     var last by remember { mutableStateOf(song.path) }
@@ -1130,6 +1190,23 @@ fun VisualChanger(vm: Vm, song: Song) {
     }
     LaunchedEffect(auto, locked) {
         while (auto == VizAuto.Half && !locked) { kotlinx.coroutines.delay(30_000); if (vm.playing) vm.changeViz(randomViz(vm.viz)) }
+    }
+    // A journey moves on when the song does: at a drop, when it falls quiet, or after a while on a beat
+    LaunchedEffect(auto, locked, vm.viz.trip) {
+        if (auto != VizAuto.Journey || locked) return@LaunchedEffect
+        val past = ArrayList<VizStyle>().apply { add(vm.viz.style) }; var stayed = 0f; var part = Live.story?.parts ?: 0; var from = Live.story; var path = vm.now?.path
+        fun go(lively: Boolean) {
+            val favs = Shared.favRound(); if (past.last() != vm.viz.style) past += vm.viz.style
+            vm.changeViz(if (favs.isNotEmpty()) rollFavourite(vm.viz, favs, Random) else vm.viz.copy(style = nextStop(vm.viz.trip, lively, past, visuals(), Random))); past += vm.viz.style; while (past.size > 20) past.removeAt(0); stayed = 0f
+        }
+        if (Shared.favRound().isEmpty() && vm.viz.trip != Trip.Everywhere && vm.viz.style !in vm.viz.trip.calm + vm.viz.trip.wild) go((Live.story?.energy ?: 0.5f) > 0.5f)
+        while (true) {
+            kotlinx.coroutines.delay(60); if (!vm.playing) continue; stayed += 0.06f; val s = Live.story ?: continue
+            if (s !== from) { from = s; part = s.parts }
+            val now = vm.now?.path; if (now != path) { path = now; part = s.parts; if (stayed > 5f) go(false); continue }
+            if (s.parts != part) { part = s.parts; if (stayed > 10f) { go(s.loudPart); continue } }
+            if (stayed > 42f && (System.nanoTime() - Live.beat < 90_000_000L || stayed > 46f)) go(s.energy > 0.5f)
+        }
     }
 }
 
@@ -1214,9 +1291,13 @@ fun VisualSheet(vm: Vm, song: Song, cover: Color?, full: () -> Unit, close: () -
                 FlowRow(Modifier.padding(horizontal = 24.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     VizAuto.entries.forEach { a -> FilterChip(v.auto == a, { vm.changeViz(v.copy(auto = a)) }, { Text(a.label) }) }
                 }
+                if (v.auto == VizAuto.Journey) {
+                    Text("Visuals melt into each other as the song changes.", Modifier.padding(horizontal = 24.dp, vertical = 4.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    FlowRow(Modifier.padding(horizontal = 24.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) { Trip.entries.forEach { t -> FilterChip(v.trip == t, { vm.changeViz(vm.viz.copy(trip = t)) }, { Text(t.label) }) } }
+                }
             }
             item { Matching(vm) }
-            item { TextButton({ vm.changeViz(Viz(on = v.on, style = v.style, auto = v.auto, delay = v.delay, gentle = v.gentle)) }, Modifier.padding(horizontal = 12.dp)) { Text("Reset to standard settings") } }
+            item { TextButton({ vm.changeViz(Viz(on = v.on, style = v.style, auto = v.auto, delay = v.delay, gentle = v.gentle, story = v.story, trip = v.trip)) }, Modifier.padding(horizontal = 12.dp)) { Text("Reset to standard settings") } }
         }
     }
 }

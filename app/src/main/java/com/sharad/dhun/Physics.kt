@@ -19,10 +19,10 @@ class Physics(private val rnd: Random = Random.Default) : Strokes() {
     fun draw(style: VizStyle, easel: Easel, mood: Mood, colours: IntArray) {
         if (!begin(easel, mood, colours)) return
         // Trails are kept as places on the screen, so they start again when its shape changes
-        if (w != oldW || h != oldH) { oldW = w; oldH = h; pathN = 0; trackN = 0; reach = 0f }
+        if (w != oldW || h != oldH) { oldW = w; oldH = h; pathN = 0; trackN = 0 }
         when (style) {
-            VizStyle.Hopf -> hopf(); VizStyle.Dragon -> dragon(); VizStyle.Ulam -> ulam(); VizStyle.Tables -> tables(); VizStyle.Tesseract -> tesseract()
-            VizStyle.Maxwell -> maxwell(); VizStyle.Doppler -> doppler(); VizStyle.Pendulum -> pendulum(); VizStyle.Huygens -> huygens(); VizStyle.Bodies -> bodies(); VizStyle.Tesla -> if (!globe()) tesla()
+            VizStyle.Hopf -> hopf(); VizStyle.Tables -> tables(); VizStyle.Tesseract -> tesseract()
+            VizStyle.Pendulum -> pendulum(); VizStyle.Huygens -> huygens(); VizStyle.Bodies -> bodies(); VizStyle.Tesla -> if (!globe()) tesla()
             else -> scene(style)
         }
         e.add = false
@@ -112,59 +112,6 @@ class Physics(private val rnd: Random = Random.Default) : Strokes() {
         }
     }
 
-    // ---- The dragon: fold a strip of paper in half again and again, then open every fold a little
-
-    private val folds = 2048; private val lefts by lazy { BooleanArray(folds) { val i = it + 1; val low = i and -i; (i and (low shl 1)) == 0 } }
-    private var midX = 0f; private var midY = 0f; private var reach = 0f
-
-    private fun dragon() {
-        val angle = (80f + 9f * sin(m.t * 0.21f) + 1f * m.kick) * TAU / 360; val ca = cos(angle); val sa = sin(angle); var dx = 1f; var dy = 0f; var x = 0f; var y = 0f
-        val at = coils; var x0 = 1e9f; var x1 = -1e9f; var y0 = 1e9f; var y1 = -1e9f
-        for (i in 0 until folds) {
-            // The middle of each side, so the line rounds its corners and never quite touches itself
-            at[i * 2] = x + dx / 2; at[i * 2 + 1] = y + dy / 2; x += dx; y += dy
-            val sn = if (lefts[i]) sa else -sa; val nx = dx * ca - dy * sn; dy = dx * sn + dy * ca; dx = nx
-        }
-        // Turned so that its ends lie along the longer side of the screen, swaying a little
-        val lean = (if (h > w) TAU / 4 else 0f) - kotlin.math.atan2(y, x) + 0.05f + 0.16f * sin(m.t * 0.17f); val cl = cos(lean); val sl = sin(lean)
-        for (i in 0 until folds) { val u = at[i * 2] * cl - at[i * 2 + 1] * sl; val v = at[i * 2] * sl + at[i * 2 + 1] * cl; at[i * 2] = u; at[i * 2 + 1] = v; x0 = min(x0, u); x1 = max(x1, u); y0 = min(y0, v); y1 = max(y1, v) }
-        val fit = max((x1 - x0) / (w * 0.92f), (y1 - y0) / (h * 0.92f)).coerceAtLeast(1e-3f); val ease = if (reach == 0f) 1f else min(1f, m.dt * 2)
-        midX += ((x0 + x1) / 2 - midX) * ease; midY += ((y0 + y1) / 2 - midY) * ease; reach += (fit - reach) * ease
-        val k = 1 / reach * (1 + 0.02f * m.kick); val chunk = 16
-        for (j in 0 until folds step chunk) {
-            for (i in j..min(folds - 1, j + chunk)) p(cx + (at[i * 2] - midX) * k, cy + (at[i * 2 + 1] - midY) * k)
-            val q = j / folds.toFloat(); val l = m.level(fract(q * 4)); val run = (1 - fract(q * 2 - m.t * 0.13f)).pow(5); val c = pong(q * 3 - m.t * 0.1f)
-            if (run > 0.2f) line(k * 1.0f + s * 0.004f, fade(tone(c), 0.10f + 0.28f * run), keep = true)
-            line(max(s * 0.0032f, k * (0.30f + 0.22f * l)), shade(c, 0.32f + 0.75f * l + 0.6f * run))
-        }
-    }
-    private val coils = FloatArray(folds * 2)
-
-    // ---- Ulam: write the whole numbers in a spiral and light up the primes. They fall into lines, and nobody fully knows why.
-
-    private val primes by lazy { BooleanArray(12000) { it > 1 }.also { a -> var i = 2; while (i * i < a.size) { if (a[i]) for (k in i * i until a.size step i) a[k] = false; i++ } } }
-
-    private fun ulam() {
-        val gap = s / 33f * (1 + 0.10f * sin(m.t * 0.12f)); val turn = m.t * 0.04f; val c = cos(turn) * gap; val z = sin(turn) * gap; val rings = min(54, (far / gap).toInt() + 2); val run = fract(m.t * 0.10f)
-        for (pass in 0..1) for (r in 0..rings) {
-            val l = m.level(r / rings.toFloat() * 0.9f); val wave = exp(-abs(r / rings.toFloat() - (1 - m.kick)) * 9) * m.kick + exp(-abs(r / rings.toFloat() - run) * 14) * 0.6f; val from = if (r == 0) 1 else (2 * r - 1) * (2 * r - 1) + 1; val to = (2 * r + 1) * (2 * r + 1)
-            for (kind in 0..2) {
-                if ((kind == 2) != (pass == 0)) continue
-                for (v in from..to) {
-                    if (v >= primes.size) break
-                    val mine = if (!primes[v]) 2 else if (v % 4 == 1) 0 else 1; if (mine != kind) continue
-                    var x = 0; var y = 0
-                    if (r > 0) { val o = v - from; val side = o / (2 * r); val q = o % (2 * r) + 1; when (side) { 0 -> { x = r; y = r - q }; 1 -> { x = r - q; y = -r }; 2 -> { x = -r; y = -r + q }; else -> { x = -r + q; y = r } } }
-                    val sx = cx + x * c - y * z; val sy = cy + x * z + y * c; if (sx > -gap && sx < w + gap && sy > -gap && sy < h + gap) p(sx, sy)
-                }
-                val held = n; n = 0; if (held == 0) continue
-                if (kind == 2) { e.dots(xy, held, gap * (0.13f + 0.10f * l), shade(0.1f, 0.22f + 0.25f * l + 0.3f * wave)); continue }
-                val q = if (kind == 0) pong(r * 0.05f - m.t * 0.1f) else pong(r * 0.05f - m.t * 0.1f + 0.6f); val size = gap * (0.50f + 0.35f * l + 0.25f * wave)
-                e.dots(xy, held, size * 1.75f, fade(tone(q), 0.10f + 0.18f * l + 0.2f * wave)); e.dots(xy, held, size, shade(q, 0.50f + 0.55f * l + 0.5f * wave))
-            }
-        }
-    }
-
     // ---- Times tables: join each point on a circle to its double, its triple, and everything between
 
     private fun tables() {
@@ -208,73 +155,15 @@ class Physics(private val rnd: Random = Random.Default) : Strokes() {
             }
             for (j in f.sides.indices step 2) {
                 val a = f.sides[j]; val b = f.sides[j + 1]; val q = (d[a] + d[b]) / 2; val l = m.level(fract(j / f.sides.size.toFloat() * 2)); p(x[a], y[a]); p(x[b], y[b])
-                val c = tone(pong(q * 1.6f + m.t * 0.06f + if (back) 0.5f else 0f)); if (back) line(s * (0.0022f + 0.003f * q), fade(c, 0.10f + 0.30f * q * (0.4f + l))) else glowing(s * (0.003f + 0.006f * q) * (0.7f + 0.6f * l), c, 0.35f + 0.65f * q)
+                val c = tone(pong(q * 1.6f + m.t * 0.06f + if (back) 0.5f else 0f)); if (back) line(s * (0.0018f + 0.002f * q + 0.007f * l), fade(c, 0.08f + 0.18f * q + 0.62f * l)) else glowing(s * (0.0025f + 0.005f * q) * (0.6f + 1.7f * l), blend(c, -1, 0.5f * l), 0.22f + 0.35f * q + 0.55f * l)
             }
             if (back) return
-            for (i in x.indices) { p(x[i], y[i]); val held = n; flares(held, s * (0.03f + 0.05f * d[i] + 0.03f * m.kick), fade(tone(1f), 0.16f)); dots(s * (0.010f + 0.020f * d[i]), fade(blend(tone(1f), -1, 0.6f), 0.95f)) }
+            for (i in x.indices) { val l = m.level(i / (x.size - 1f)); p(x[i], y[i]); val held = n; flares(held, s * (0.02f + 0.03f * d[i] + 0.03f * m.kick + 0.17f * l), fade(tone(i / (x.size - 1f)), 0.10f + 0.34f * l)); dots(s * (0.010f + 0.020f * d[i]), fade(blend(tone(1f), -1, 0.6f), 0.95f)) }
         }
         e.add = true; val grow = 1 + 0.06f * m.bass + 0.04f * m.kick
+        // Rays of sound stand behind it, low notes at the bottom, and the shape throws its shadow over them
+        for (i in 0 until 120) { val a = TAU / 4 + i * TAU / 120; val l = m.level(1 - abs(i / 60f - 1)); val r0 = s * 0.40f; val r1 = r0 + (far * 0.96f - r0) * l * l; p(cx + cos(a) * r0, cy + sin(a) * r0); p(cx + cos(a) * r1, cy + sin(a) * r1); lines(s * 0.010f, fade(tone(pong(i / 60f)), 0.10f + 0.40f * l)) }
         show(cell24, s * 0.98f * grow, true); show(cube, s * 0.56f * grow, false); show(cube, s * 0.25f * grow, false)
-    }
-
-    // ---- Maxwell: magnets and the lines of their fields
-
-    private fun maxwell() {
-        val poles = FloatArray(12); val across = w * 0.30f; val down = h * 0.30f
-        for (i in 0 until 2) {
-            val a = m.t * (0.17f + 0.06f * i) + i * PI.toFloat(); val x = cx + cos(a) * across * 0.75f; val y = cy + sin(a * 1.3f) * down * 0.85f; val b = m.t * (0.35f - 0.62f * i) + i; val r = s * (0.13f + 0.02f * m.bass)
-            for (k in 0..1) { val g = if (k == 0) 1 else -1; val o = (i * 2 + k) * 3; poles[o] = x + cos(b) * r * g; poles[o + 1] = y + sin(b) * r * g; poles[o + 2] = g.toFloat() }
-        }
-        val many = 20; val step = s * 0.022f; val end = s * 0.022f; e.add = true
-        for (i in 0 until 4) for (k in 0 until many) {
-            val sign = poles[i * 3 + 2]; if (sign < 0 && k % 2 == 1) continue
-            val a0 = (k + 0.5f) * TAU / many; var x = poles[i * 3] + cos(a0) * end; var y = poles[i * 3 + 1] + sin(a0) * end; val l = m.level(k / many.toFloat()); var caught = false
-            p(x, y)
-            for (q in 0 until 130) {
-                var u = 0f; var v = 0f
-                for (j in 0 until 4) { val dx = x - poles[j * 3]; val dy = y - poles[j * 3 + 1]; val d = dx * dx + dy * dy + 1f; if (poles[j * 3 + 2] * sign < 0 && d < end * end * 1.4f) caught = true; val g = poles[j * 3 + 2] / d; u += dx * g; v += dy * g }
-                if (caught) break
-                val f = hypot(u, v) + 1e-9f; x += u / f * step * sign; y += v / f * step * sign; p(x, y)
-                if (x < -w * 0.4f || x > w * 1.4f || y < -h * 0.4f || y > h * 1.4f) break
-            }
-            // Lines that end on another pole were already drawn from the north side
-            if (sign < 0 && caught) { n = 0; continue }
-            val c = tone(pong(i * 0.45f + k * 2f / many)); val held = n; val flow = fract(m.t * 0.5f + k * 0.37f)
-            line(s * (0.0022f + 0.0045f * l), fade(c, 0.28f + 0.6f * l), keep = true)
-            // Beads run along the line from north to south
-            var b = (flow * 9).toInt(); var o = 0; while (b * 2 < held) { val t = if (sign > 0) b else held / 2 - 1 - b; spare[o++] = xy[t * 2]; spare[o++] = xy[t * 2 + 1]; b += 9 }
-            n = 0; if (o > 0) { e.dots(spare, o, s * (0.014f + 0.014f * l), fade(c, 0.35f)); e.dots(spare, o, s * (0.006f + 0.005f * l), -1) }
-        }
-        for (i in 0 until 4) { p(poles[i * 3], poles[i * 3 + 1]); val held = n; val c = tone(if (poles[i * 3 + 2] > 0) 0.95f else 0.05f); flares(held, s * (0.13f + 0.06f * m.kick), fade(c, 0.22f)); e.dots(xy, held, s * 0.075f, fade(c, 0.6f)); dots(s * 0.040f, -1) }
-    }
-    private val spare = FloatArray(400)
-
-    // ---- Doppler: a moving source crowds the waves in front of it and stretches those behind
-
-    private val waves = ArrayDeque<FloatArray>(); private var sinceWave = 0f; private var way = 0f; private var srcX = 0f; private var srcY = 0f
-
-    private fun doppler() {
-        val speed = 0.55f; val sx = min(0.40f * w / s, 0.75f); val sy = min(0.40f * h / s, 0.75f); sinceWave += m.dt
-        // Always slower than its own waves, or they would no longer run ahead of it
-        val pace = hypot(cos(way * 0.9f) * 0.9f * sx, cos(way * 0.63f + 0.8f) * 0.63f * sy); way += m.dt * min(0.35f + 1.0f * m.loud, speed * 0.78f / max(pace, 1e-3f))
-        val oldX = srcX; val oldY = srcY; srcX = sin(way * 0.9f) * sx; srcY = sin(way * 0.63f + 0.8f) * sy
-        if ((sinceWave > 0.10f || (sinceWave > 0.03f && m.kick > 0.93f)) && (oldX != 0f || oldY != 0f)) { sinceWave = 0f; val v = max(1e-3f, m.dt); waves.addFirst(floatArrayOf(srcX, srcY, 0f, (srcX - oldX) / v, (srcY - oldY) / v, m.bass, m.kick)) }
-        for (q in waves) q[2] += m.dt * speed
-        while (waves.isNotEmpty() && (waves.last()[2] > far / s + 0.8f || waves.size > 46)) waves.removeLast()
-        e.add = true
-        for (q in waves) {
-            val r = q[2] * s; if (r < 2) continue
-            val x = cx + q[0] * s; val y = cy + q[1] * s; val parts = (28 + r / s * 50).toInt().coerceAtMost(84); val age = (1 - q[2] / (far / s + 0.8f)).coerceIn(0f, 1f); val fat = s * (0.004f + 0.010f * q[5] + 0.008f * q[6]) * (1 + 0.55f * m.kick)
-            for (i in 0 until parts) {
-                val a = i * TAU / parts; val b = (i + 1) * TAU / parts; val ca = cos(a); val sa = sin(a); val cb = cos(b); val sb = sin(b)
-                // Ahead of the source the pitch is higher, behind it lower
-                val shift = ((q[3] * cos((a + b) / 2) + q[4] * sin((a + b) / 2)) / speed).coerceIn(-0.9f, 0.9f); val c = fade(tone(0.5f - shift * 0.62f), age * age * (0.22f + 0.45f * q[5] + 0.35f * q[6]) * (1 + shift * 0.6f) * (0.8f + 1.0f * m.kick) + 0.03f); val none = c and 0xFFFFFF
-                q(x + ca * (r - fat), y + sa * (r - fat), x + cb * (r - fat), y + sb * (r - fat), x + cb * r, y + sb * r, x + ca * r, y + sa * r, none, c)
-                q(x + ca * r, y + sa * r, x + cb * r, y + sb * r, x + cb * (r + fat), y + sb * (r + fat), x + ca * (r + fat), y + sa * (r + fat), c, none)
-            }
-        }
-        pour(); p(cx + srcX * s, cy + srcY * s); val held = n
-        flares(held, s * (0.14f + 0.30f * m.kick), fade(tone(1f), 0.16f + 0.34f * m.kick)); e.dots(xy, held, s * (0.07f + 0.05f * m.kick), fade(tone(1f), 0.45f)); dots(s * 0.032f, -1)
     }
 
     // ---- Chaos: seven double pendulums let go almost alike. Within seconds each goes its own way.

@@ -61,7 +61,10 @@ class SolidStage : Space() {
     /** Stars far behind, a soft light, and rings that run outwards on the beat. */
     private fun room(c: Int) {
         light = true; for (i in 0 until 70) { val x = fract(i * 0.618f + 0.1f) * w; val y = fract(i * 0.377f + 0.3f * i) * h; glow(x, y, s * (0.004f + 0.004f * fract(i * 0.71f)), -1, 0.20f + 0.5f * m.level(fract(i * 0.29f))) }
-        glow(midX, midY, unit * 2.3f, c, 0.15f + 0.13f * m.kick); light = false; pour()
+        glow(midX, midY, unit * 2.3f, c, 0.15f + 0.13f * m.kick)
+        // The sound stands round the shape as rays, low notes at the bottom, high ones at the top
+        for (i in 0 until 112) { val a = TAU / 4 + i * TAU / 112; val l = m.level(1 - abs(i / 56f - 1)); val r0 = unit * 1.50f; val r1 = r0 + (hypot(w, h) * 0.49f - r0) * (0.02f + 0.90f * l * l); streak(midX + cos(a) * r1, midY + sin(a) * r1, midX + cos(a) * r0, midY + sin(a) * r0, s * 0.0045f, tone(pong(i / 56f)), 0.10f + 0.50f * l) }
+        light = false; pour()
         if (hit > 0.02f) { e.add = true; n = 0; for (i in 0..70) { val a = i * TAU / 70; p(midX + cos(a) * unit * (1.2f + 2.4f * (1 - hit)), midY + sin(a) * unit * (1.2f + 2.4f * (1 - hit))) }; line(s * 0.004f, fade(c, 0.4f * hit)); e.add = false }
     }
 
@@ -69,7 +72,7 @@ class SolidStage : Space() {
         if (!begin(easel, mood, colours)) return
         light = false; val dt = min(0.05f, m.dt); clock += dt; round += dt * (0.22f + 0.55f * m.loud + 0.5f * m.kick); hit = max(0f, hit - dt * 1.7f); tempo.step(dt, m.soon) { hit = 1f; beat++ }
         midX = cx; midY = cy; eye = 7f; unit = s * 0.30f * (1 + 0.035f * m.kick)
-        when (style) { VizStyle.Mobius -> mobius(); VizStyle.Klein -> klein(); VizStyle.Knots -> knots(); VizStyle.Plato -> plato(dt); else -> harmonics(dt) }
+        when (style) { VizStyle.Mobius -> mobius(); VizStyle.Knots -> knots(); else -> plato(dt) }
         light = false; pour(); e.add = false
     }
 
@@ -79,23 +82,11 @@ class SolidStage : Space() {
     private val spot = FloatArray(3)
     private fun mobius() {
         look(round * 0.5f, 0.75f + 0.25f * sin(clock * 0.23f)); room(tone(0.5f)); val rows = 150; val cols = 13; val run = fract(round * 0.055f) * 2 // two turns to come back
-        for (r in 0 until rows) for (c in 0 until cols) { val a = r * TAU / rows; val l = m.level(abs(fract(r / 75f) * 2 - 1)); val v = (c / (cols - 1f) * 2 - 1) * (0.40f + 0.14f * l); strip(a, v, spot); val i = r * cols + c; px[i] = spot[0]; py[i] = spot[1]; pz[i] = spot[2] }
-        net(rows, cols, true, false, 1, 0f, 0.75f) { r, c -> val a = r / rows.toFloat(); val side = c / (cols - 1f); val stripe = smooth((abs(fract(side * 3f) - 0.5f) - 0.32f) * 9f); val l = m.level(abs(fract(a * 2) * 2 - 1)); blend(blend(tone(pong(a * 2 + side * 0.25f)), DARK, 0.40f * stripe), -1, 0.30f * l) }
+        for (r in 0 until rows) for (c in 0 until cols) { val a = r * TAU / rows; val l = m.level(abs(fract(r / 75f) * 2 - 1)); val v = (c / (cols - 1f) * 2 - 1) * (0.24f + 0.46f * l); strip(a, v, spot); val i = r * cols + c; px[i] = spot[0]; py[i] = spot[1]; pz[i] = spot[2] }
+        net(rows, cols, true, false, 1, 0f, 0.75f) { r, c -> val a = r / rows.toFloat(); val side = c / (cols - 1f); val stripe = smooth((abs(fract(side * 3f) - 0.5f) - 0.32f) * 9f); val l = m.level(abs(fract(a * 2) * 2 - 1)); blend(blend(tone(pong(a * 2 + side * 0.25f)), DARK, 0.55f - 0.55f * l + 0.35f * stripe), -1, 0.40f * l * l) }
         // A light that walks along the middle passes every place twice, on both faces, before it is home
         light = true; for (i in 0 until 46) { val q = run - i * 0.010f; val a = q * TAU; val up = 0.07f * (if (Math.floorMod(kotlin.math.floor(q).toInt(), 2) == 0) 1 else -1); strip(a, 0f, spot); val b = a / 2; space(spot[0] - sin(b) * cos(a) * up, spot[1] + cos(b) * up, spot[2] - sin(b) * sin(a) * up); val on = (1 - i / 46f); glow(at[0], at[1], unit * at[2] * (0.05f + 0.12f * on * (1 + 0.6f * m.kick)), if (i < 3) -1 else tone(1f), on * on * 0.75f) }
         light = false
-    }
-
-    // ---- Klein
-
-    private fun klein() {
-        look(round * 0.45f, 0.18f + 0.30f * sin(clock * 0.19f)); room(tone(0.4f)); val rows = 96; val cols = 34
-        for (r in 0 until rows) for (c in 0 until cols) {
-            val u = r * TAU / rows; val v = c * TAU / cols; val l = 1 + 0.10f * m.level(abs(fract(r / rows.toFloat() * 2) * 2 - 1)) * sin(v * 4 + clock * 3); val cu = cos(u); val su = sin(u); val rad = 4 * (1 - cu / 2) * l
-            val x: Float; val y: Float; if (u < PI) { x = 6 * cu * (1 + su) + rad * cu * cos(v); y = 16 * su + rad * su * cos(v) } else { x = 6 * cu * (1 + su) + rad * cos(v + PI.toFloat()); y = 16 * su }
-            val i = r * cols + c; px[i] = x * 0.082f; py[i] = -y * 0.082f; pz[i] = rad * sin(v) * 0.082f
-        }
-        net(rows, cols, true, true, 2, 0.62f, 0.95f) { r, c -> val a = r / rows.toFloat(); val wave = exp(-abs(fract(a - round * 0.10f) - 0.5f) * 16f); blend(tone(pong(a * 2 + 0.1f)), -1, 0.65f * wave + 0.10f * m.kick) }
     }
 
     // ---- Knots: tubes round closed curves, one kind turning into the next
@@ -179,17 +170,4 @@ class SolidStage : Space() {
         val tall = s * 0.036f; words(solids[shown].name, cx, min(h - tall * 2, cy + unit * (if (h > w) 2.55f else 1.55f)), tall, fade(-1, 0.75f * (1 - min(1f, abs(q) * 2.5f))), true)
     }
 
-    // ---- Spherical harmonics
-
-    private val modes = arrayOf(intArrayOf(3, 2), intArrayOf(4, 0), intArrayOf(5, 3), intArrayOf(6, 6), intArrayOf(4, 3), intArrayOf(6, 2), intArrayOf(7, 4))
-    private fun part(l: Int, u: Int, x: Float): Float { val s = sqrt(max(0f, 1 - x * x)); var a = 1f; for (k in 0 until u) a *= -(2 * k + 1) * s; var b = 0f; for (k in u + 1..l) { val c = ((2 * k - 1) * x * a - (k + u - 1) * b) / (k - u); b = a; a = c }; return a }
-    private val hRows = 56; private val hCols = 84
-    private val shapes by lazy { Array(modes.size) { k -> val (l, u) = modes[k]; val o = FloatArray(hRows * hCols); var top = 1e-6f; for (r in 0 until hRows) { val x = cos(PI.toFloat() * (r + 0.02f) / (hRows - 1 + 0.04f)); val v = part(l, u, x); for (c in 0 until hCols) { o[r * hCols + c] = v * cos(u * c * TAU / hCols); top = max(top, abs(o[r * hCols + c])) } }; for (i in o.indices) o[i] /= top; o } }
-    private val value = FloatArray(56 * 84); private var from = 0; private var to = 0; private var step = -1; private var mix = 1f
-    private fun harmonics(dt: Float) {
-        look(round * 0.5f, 0.45f + 0.2f * sin(clock * 0.2f)); room(tone(0.5f)); val now = beat / 8; if (now != step) { step = now; from = to; to = Math.floorMod(now, modes.size); mix = 0f }; mix = min(1f, mix + dt * 1.1f); val q = smooth(mix); val ring = cos(clock * 5.2f) * (0.18f + 0.26f * m.bass) + 0.42f + 0.30f * m.kick
-        for (r in 0 until hRows) { val a = PI.toFloat() * (r + 0.02f) / (hRows - 1 + 0.04f); val sa = sin(a); val ca = cos(a); for (c in 0 until hCols) { val i = r * hCols + c; val v = mixed(shapes[from][i], shapes[to][i], q); value[i] = v; val b = c * TAU / hCols; val rad = 0.66f + ring * v * 0.95f + 0.02f * m.high * sin(b * 20 + a * 15 + clock * 9); px[i] = rad * sa * cos(b) * 1.12f; py[i] = rad * ca * 1.12f; pz[i] = rad * sa * sin(b) * 1.12f } }
-        net(hRows, hCols, false, true, 0, 0f, 0.95f) { r, c -> val v = value[r * hCols + c]; blend(if (v > 0) blend(tone(0.5f), tone(1f), v) else blend(tone(0.5f), tone(0f), -v), -1, 0.10f + 0.25f * abs(v)) }
-        val tall = s * 0.036f; words("l = ${modes[to][0]},  m = ${modes[to][1]}", cx, min(h - tall * 2, cy + unit * 2.1f), tall, fade(-1, 0.7f * q), true)
-    }
 }

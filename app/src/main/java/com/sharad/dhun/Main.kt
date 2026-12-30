@@ -135,7 +135,7 @@ class MainActivity : ComponentActivity() {
         i.getStringExtra("theme")?.let { vm.setThemeMode(it) }
         i.getStringExtra("screen")?.let { n -> vm.quizOpen = false; vm.tab(when (n) { "library" -> Screen.Library; "stats" -> Screen.Stats; "look" -> Screen.Look; "settings" -> Screen.Settings; "discover" -> Screen.Discover; "fix" -> Screen.Fix; else -> Screen.Home }) }
         i.getStringExtra("viz")?.let { n ->
-            Shared.changeViz(Shared.viz.copy(style = VizStyle.valueOf(n), colours = VizColours.valueOf(i.getStringExtra("colours") ?: "Neon"), on = true))
+            Shared.changeViz(Shared.viz.copy(style = VizStyle.valueOf(n), colours = VizColours.valueOf(i.getStringExtra("colours") ?: "Neon"), on = true, auto = VizAuto.valueOf(i.getStringExtra("auto") ?: "Off")))
             Shared.openFull = i.getBooleanExtra("full", true)
             vm.playerOpen = true
         }

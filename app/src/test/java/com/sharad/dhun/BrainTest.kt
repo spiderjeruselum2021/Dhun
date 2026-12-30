@@ -205,14 +205,12 @@ class BrainTest {
             override fun mesh(xy: FloatArray, n: Int, colours: IntArray) { ok(xy, n); assertEquals(0, n % 6) }
             override fun picture(px: IntArray, w: Int, h: Int) { drawn++; assertEquals(w * h, px.size) }
         }
-        assertEquals(38, VizStyle.entries.count { it.family == Family.Maths }); assertTrue(Family.entries.all { f -> VizStyle.entries.any { it.family == f } }); assertEquals(16, VizStyle.entries.count { it.physics }); assertEquals(8, VizStyle.entries.count { it.family == Family.Club }); assertEquals(VizStyle.entries.filter { it.maths }.toSet(), IDEAS.keys)
+        assertEquals(31, VizStyle.entries.count { it.family == Family.Maths }); assertTrue(Family.entries.all { f -> VizStyle.entries.any { it.family == f } }); assertEquals(14, VizStyle.entries.count { it.physics }); assertEquals(8, VizStyle.entries.count { it.family == Family.Club }); assertEquals(VizStyle.entries.filter { it.maths }.toSet(), IDEAS.keys)
         for (s in VizStyle.entries.filter { it.chip }) assertTrue(s.name, s.name.lowercase() in EFFECTS)
         for (s in VizStyle.entries.filter { it.maths && !it.chip }) for ((w, h) in listOf(1080f to 2400f, 2960f to 1848f, 300f to 300f, 640f to 90f, 60f to 400f)) {
             val p = Patterns(kotlin.random.Random(2)); val p2 = Physics(kotlin.random.Random(2)); val p3 = Scenes(kotlin.random.Random(2)); val m = Mood(); val c = Check(w, h, s >= VizStyle.Panda && w > h); m.dt = 0.03f
             for (i in 0 until 60) { val l = if (i % 3 == 0) 0f else 1f; m.bars.fill(l); m.loud = l; m.bass = l; m.kick = l; m.beats = i / 2; m.soon = if (i % 9 == 4) 0.25f else -1f; m.snap = l; m.hat = l; m.home = i / 7 % 12; for (k in 0 until 12) m.notes[k] = if ((i + k) % 3 == 0) l else 0f; m.t += if (i % 20 == 0) 60f else 0.05f; val was = c.drawn; val inks = if (i % 2 == 0) intArrayOf(-1, -256, -65536) else intArrayOf(-1, -256, -65536, (i / 60f).toRawBits()); if (s.ordinal < VizStyle.Poincare.ordinal) p.draw(s, c, m, inks) else if (s >= VizStyle.Dna) p3.draw(s, c, m, inks) else p2.draw(s, c, m, inks); assertTrue("$s $w x $h", c.drawn > was) }
         }
-        // The first zero of the zeta function sits at 14.1347
-        val z = Patterns(); val i = Math.round(14.1347f / z.zetaStep); assertTrue(kotlin.math.hypot(z.zeta[i * 2], z.zeta[i * 2 + 1]) < 0.03f)
     }
 
     @Test fun theGeneIsReallyInsulin() {
@@ -259,6 +257,31 @@ class BrainTest {
         val a = hear(play(220.0, 277.18, 329.63)); assertEquals("A major ${a.notes.toList()}", 9, chordOf(a.notes))
         assertEquals("D minor", 12 + 2, chordOf(hear(play(293.66, 349.23, 440.0)).notes)); assertEquals("soft C major", 0, chordOf(hear(play(261.63, 329.63, 392.0, level = 0.01)).notes))
         assertEquals("rests on G", 7, hear(play(196.0)).home); assertEquals(-1, chordOf(FloatArray(12)))
+    }
+
+    /** A made-up song: a quiet start, a full part from 10 seconds, a break with a rising hiss from 40, and everything back at 56. */
+    @Test fun theStoryFindsTheDrop() {
+        val rate = 22050; val r = kotlin.random.Random(1); val ring = SoundRing(16); ring.rate = rate; val sp = Spectrum(); val st = Story(); val bars = FloatArray(28); val buf = FloatArray(2048); var w = 0L
+        fun sound(t: Float): Float {
+            var v = 0.06f * kotlin.math.sin(2073f * t) + 0.05f * kotlin.math.sin(1646f * t)
+            if (t in 10f..40f || t in 56f..86f) { val b = t * 2f % 1f / 2f; v += 0.55f * kotlin.math.exp(-b * 14f) * kotlin.math.sin(314f * b) + 0.22f * kotlin.math.sin(345f * t) * (if (b > 0.15f) 1f else 0.3f) }
+            if (t in 46f..56f) v += 0.16f * ((t - 46) / 10f) * (r.nextFloat() * 2 - 1)
+            return v
+        }
+        val drops = ArrayList<Float>(); var before = 0f; var end = 1f; val dt = 1 / 30f
+        for (f in 0 until 3000) {
+            val t = f * dt; val to = ((t + 0.3f) * rate).toLong(); while (w < to) { ring.add(sound(w / rate.toFloat())); w++ }
+            ring.read(buf, to); sp.bars(buf, rate, 1f, bars); val was = st.drop; st.step(dt, bars, 0.3f, t * 2 % 1f < 2 * dt, t, 100f)
+            if (st.drop > was) drops += t; if (f == 1640) before = st.build; if (f == 2985) end = st.closing
+        }
+        assertEquals("$drops", 2, drops.size); assertEquals(10f, drops[0], 0.2f); assertEquals(56f, drops[1], 0.2f); assertTrue("$before", before > 0.4f); assertTrue(end < 0.1f)
+    }
+
+    @Test fun journeysNeverStandStill() {
+        val r = kotlin.random.Random(5)
+        for (t in Trip.entries) { assertTrue(t == Trip.Everywhere || (t.calm + t.wild).distinct().size >= 6); val past = arrayListOf(VizStyle.Bars); repeat(60) { val n = nextStop(t, it % 3 == 0, past, visuals(), r); assertNotEquals(past.last(), n); if (t != Trip.Everywhere) assertTrue(n in t.calm + t.wild); past += n } }
+        assertEquals(VizStyle.Fibonacci, Viz.load(Viz(gentle = true).save().replace("|Bars|", "|Klein|")).style); assertTrue(Viz.load(Viz(gentle = true).save().replace("|Bars|", "|Klein|")).gentle)
+        val v = Viz(story = false, trip = Trip.Dream, auto = VizAuto.Journey); assertEquals(v, Viz.load(v.save()))
     }
 
     @Test fun tappingAlongFindsTheDelay() {

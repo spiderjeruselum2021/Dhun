@@ -85,7 +85,7 @@ object Shared {
         prefs = ctx.getSharedPreferences("settings", Context.MODE_PRIVATE)
         chipVisuals = android.os.Build.VERSION.SDK_INT >= 33
         viz = Viz.load(prefs.getString("viz", null))
-        vizFavs = prefs.getString("viz_favs", "").orEmpty().split('\n').filter { it.isNotBlank() }.map { Viz.load(it) }; vizFavsOnly = prefs.getBoolean("viz_favs_only", false)
+        vizFavs = prefs.getString("viz_favs", "").orEmpty().split('\n').filter { it.isNotBlank() && VizStyle.entries.any { s -> s.name == it.split('|').getOrNull(1) } }.map { Viz.load(it) }; vizFavsOnly = prefs.getBoolean("viz_favs_only", false)
         eq = Eq.load(prefs.getString("eq", null))
         liveEq = eq
         enh = Enh.load(prefs.getString("enhance", null))

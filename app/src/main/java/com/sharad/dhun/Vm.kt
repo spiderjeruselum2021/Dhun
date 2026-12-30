@@ -617,6 +617,8 @@ class Vm(app: Application) : AndroidViewModel(app) {
     }
 
     val position: Long get() = controller?.currentPosition ?: 0
+    /** The same in seconds, or -1 when no player is at hand. */
+    val place: Float get() = controller?.takeIf { it.isConnected }?.let { it.currentPosition / 1000f } ?: -1f
     val duration: Long get() = controller?.duration?.takeIf { it != C.TIME_UNSET && it > 0 } ?: now?.let { songAt(it.path)?.durationMs } ?: 0
 
     fun play(list: List<Song>, start: Int = 0, shuffled: Boolean? = null) {

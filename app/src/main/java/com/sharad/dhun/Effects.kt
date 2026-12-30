@@ -51,6 +51,21 @@ uniform float loud;
 float hash(float2 p) { p = fract(p * float2(0.1031, 0.1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
 """
 
+/** How the last picture of one visual gives way to the next: it runs like wet paint, and opens in holes with a glowing rim. */
+const val MELT = """
+uniform shader old;
+uniform float q;
+uniform float2 size;
+float spot(float2 p) { p = fract(p * float2(0.1031, 0.1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
+float soft(float2 p) { float2 i = floor(p); float2 f = p - i; f = f * f * (3.0 - 2.0 * f); return mix(mix(spot(i), spot(i + float2(1.0, 0.0)), f.x), mix(spot(i + float2(0.0, 1.0)), spot(i + float2(1.0, 1.0)), f.x), f.y); }
+half4 main(float2 xy) {
+    float s = min(size.x, size.y); float2 p = xy / s; float n = soft(p * 3.0) * 0.6 + soft(p * 7.0 + 5.0) * 0.3 + soft(p * 15.0 + 9.0) * 0.1; float2 way = float2(soft(p * 4.0 + 3.0) - 0.5, soft(p * 4.0 + 8.0) - 0.5);
+    float e = q * q * (3.0 - 2.0 * q); float2 at = xy + way * s * 0.45 * e - (xy - size * 0.5) * 0.16 * e + float2(0.0, -s * 0.10 * e * n);
+    float edge = e * 1.25 - 0.12; float keep = smoothstep(edge - 0.10, edge + 0.02, n); half4 c = old.eval(clamp(at, float2(1.0), size - 1.0)); float rim = keep * (1.0 - keep) * 4.0;
+    return half4(c.rgb * keep * (1.0 + 0.9 * rim), c.a * keep);
+}
+"""
+
 private const val CLUB = MUSIC + """
 uniform float beats;
 float3 hue(float x) { return 0.55 + 0.45 * cos(6.2831853 * (x + float3(0.0, 0.33, 0.67))); }
@@ -312,12 +327,14 @@ half4 main(float2 xy) {
                 float a = atan(q.z, q.x); float spin = a - t * 5.5 / pow(d, 1.5) * 2.2; float u = (d - 2.4) / 7.1; float l = level(u * 0.9);
                 float n = 0.55 + 0.25 * sin(d * 9.0 + sin(spin * 2.0) * 1.6) + 0.20 * sin(d * 21.0 - spin * 3.0) * sin(spin * 5.0 + d * 3.0);
                 // The side that rushes towards us looks brighter
-                float beam = 1.0 + 0.62 * (-q.x / d) / sqrt(d * 0.42); float glow = n * smoothstep(0.0, 0.05, u) * pow(1.0 - u, 1.4) * (0.42 + 1.6 * l + 0.55 * kick + 1.5 * kick * exp(-abs(u - (1.0 - kick)) * 6.0)) * beam * beam;
+                float beam = 1.0 + 0.62 * (-q.x / d) / sqrt(d * 0.42); float glow = n * smoothstep(0.0, 0.05, u) * pow(1.0 - u, 1.4 - 0.95 * l) * (0.30 + 2.1 * l + 0.55 * kick + 1.5 * kick * exp(-abs(u - (1.0 - kick)) * 6.0)) * beam * beam;
                 c += left * shade(clamp(1.05 - u * 1.25, 0.0, 1.0), 1.0 + 0.75 * (1.0 - smoothstep(0.0, 0.25, u))) * glow; left *= 1.0 - clamp(glow * 0.75, 0.0, 0.85);
             }
         }
     }
-    if (lost < 0.5) c += left * (float3(1.0) * sky(normalize(v)) + NIGHT * 0.7);
+    // Rays of sound far behind the hole. Their light is bent round it like that of the stars. Bass below, treble above.
+    float3 e = normalize(v); float a2 = abs(atan(e.x, -dot(e, up))) / 3.14159; float m2 = level(a2); float ray = 0.5 + 0.5 * cos(a2 * 150.0); float off = length(float2(e.x, dot(e, up))); float3 halo = shade(a2, 1.0) * m2 * m2 * ray * ray * smoothstep(0.02, 0.20, off) * exp(-off * (4.6 - 3.4 * m2)) * 1.5;
+    if (lost < 0.5) c += left * (float3(1.0) * sky(normalize(v)) * (0.5 + 2.0 * level(0.85)) + NIGHT * 0.7 + halo);
     return done(1.0 - exp(-c * 1.35), xy);
 }
 """,
@@ -533,12 +550,14 @@ half4 main(float2 xy) {
 float haze(float2 p) { float n = 0.0; float w = 0.5; for (int i = 0; i < 3; i++) { float2 i0 = floor(p); float2 f = p - i0; f = f * f * (3.0 - 2.0 * f); n += w * mix(mix(hash(i0), hash(i0 + float2(1.0, 0.0)), f.x), mix(hash(i0 + float2(0.0, 1.0)), hash(i0 + float2(1.0, 1.0)), f.x), f.y); p = p * 2.03 + 11.0; w *= 0.5; } return n; }
 half4 main(float2 xy) {
     float s = min(size.x, size.y); float2 p = (xy - size / 2.0 + 0.013) / s; float tall = size.y / s; float wide = size.x / s; float smoke = haze(p * 3.2 + float2(t * 0.16, -t * 0.10)) * 0.75 + haze(p * 7.0 - float2(t * 0.22, t * 0.05)) * 0.35; float3 c = NIGHT * 0.8 + lamp(t * 0.02) * smoke * 0.05; float ground = 0.40 * tall;
+    // Behind the haze stands a wall of lights that shows the sound, bass in the middle
+    { float col = p.x / wide * 30.0; float id = floor(col); float q = abs(id + 0.5) / 15.0; float l = level(q); float up1 = (ground - p.y) / (tall * 0.80); float2 g = float2(fract(col) - 0.5, fract(up1 * 34.0) - 0.5); float cell = (1.0 - smoothstep(0.26, 0.42, abs(g.x))) * (1.0 - smoothstep(0.24, 0.40, abs(g.y))); float lit = step(0.0, up1) * step(floor(up1 * 34.0) / 34.0, l * 0.95 - 0.02); c += lamp(0.15 + 0.6 * q + t * 0.02) * cell * lit * (0.10 + 0.32 * l); }
     // Two rows of moving lamps, above and below, that change their figure every few beats
     float figure = floor(beats / 8.0); float part = figure - 4.0 * floor(figure / 4.0);
     for (int k = 0; k < 12; k++) {
         float n = float(k); float low = n > 7.5 ? 1.0 : 0.0; float i = low > 0.5 ? n - 8.0 : n; float many = low > 0.5 ? 4.0 : 8.0; float x = (i + 0.5) / many - 0.5; float2 o = float2(x * wide * 1.02, low > 0.5 ? ground + 0.05 * tall : -0.47 * tall); float side = x < 0.0 ? 1.0 : -1.0;
         float fanned = -x * 1.5 + 0.20 * sin(t * 0.8); float crossed = side * (0.45 + 0.25 * sin(t * 1.3 + i * 0.5)); float swept = 0.62 * sin(t * 1.05 + i * 0.75); float met = x * 1.7 * (0.75 + 0.5 * sin(t * 0.7)); float aim = part < 0.5 ? swept : (part < 1.5 ? crossed : (part < 2.5 ? fanned : met)); if (low > 0.5) aim = -aim * 0.8;
-        float2 v = p - o; if (low > 0.5) v.y = -v.y; v = rot(v, aim); float len = max(v.y, 0.0); float l = level(low > 0.5 ? 0.1 + i * 0.1 : abs(x) * 1.9); float on = 0.08 + 0.95 * l; float w = 0.010 + len * (0.055 + 0.02 * low); float e = abs(v.x) / w; float3 ink = lamp((low > 0.5 ? 0.5 : 0.0) + i / many * 0.5 + beats * 0.0625);
+        float2 v = p - o; if (low > 0.5) v.y = -v.y; v = rot(v, aim); float len = max(v.y, 0.0); float l = level(low > 0.5 ? 0.62 + i * 0.12 : i / 7.0); float on = 0.05 + 1.25 * l * l; float w = 0.010 + len * (0.055 + 0.02 * low); float e = abs(v.x) / w; float3 ink = lamp((low > 0.5 ? 0.5 : 0.0) + i / many * 0.5 + beats * 0.0625);
         float beam = exp(-e * e * 1.3) * 0.75 + exp(-e * 1.6) * 0.18; c += ink * on * beam * exp(-len * 0.62) * (0.10 + 1.25 * smoke) * step(0.0, v.y) * (low > 0.5 ? 0.80 : 1.15); c += (ink + 0.35) * on * exp(-dot(p - o, p - o) * 900.0) * 1.6; c += ink * on * exp(-length(p - o) * 13.0) * 0.40;
         // Where a beam meets the floor it leaves a pool of light
         if (low < 0.5) { float down = ground - o.y + 0.03; float hit = o.x + tan(aim) * down * 1.0; float2 g = float2((p.x - hit) / 0.13, (p.y - ground - 0.03) / 0.030); c += ink * on * exp(-dot(g, g)) * 0.60; }

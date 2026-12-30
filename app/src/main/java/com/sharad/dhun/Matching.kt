@@ -35,6 +35,10 @@ object Live {
     private var delay = 0f
     /** When the last beat was shown, on the system's clock. */
     @Volatile var beat = 0L
+    /** The story of the song as the visual on screen follows it. */
+    @Volatile var story: Story? = null
+    /** Asks the player where the song is, in seconds, and is set by whichever player there is. */
+    @Volatile var place: () -> Float = { -1f }
     /** Bass, middle and treble. */
     val parts = FloatArray(3)
 
@@ -70,6 +74,13 @@ fun Matching(vm: Vm) {
         Slide("Middle", v.mid, 0f..2f, "Off", "Double") { vm.changeViz(vm.viz.copy(mid = it)) }
         Slide("Treble", v.high, 0f..2f, "Off", "Double") { vm.changeViz(vm.viz.copy(high = it)) }
         Slide("Liveliness", v.life, 0f..1.5f, "Steady", "Jumpy") { vm.changeViz(vm.viz.copy(life = it)) }
+        Row(Modifier.fillMaxWidth().clickable { vm.changeViz(v.copy(story = !v.story)) }.padding(horizontal = 24.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("Song story", style = MaterialTheme.typography.bodyLarge)
+                Text("Builds up, bursts at the drop and settles at the end", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Switch(v.story, { vm.changeViz(v.copy(story = it)) })
+        }
         Row(Modifier.fillMaxWidth().clickable { vm.changeViz(v.copy(gentle = !v.gentle)) }.padding(horizontal = 24.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text("Softer flashes", style = MaterialTheme.typography.bodyLarge)

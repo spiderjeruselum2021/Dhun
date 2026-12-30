@@ -219,8 +219,8 @@ class Patterns(private val rnd: Random = Random.Default) : Strokes() {
     fun draw(style: VizStyle, easel: Easel, mood: Mood, colours: IntArray) {
         if (!begin(easel, mood, colours)) return
         when (style) {
-            VizStyle.Pythagoras -> pythagoras(); VizStyle.Fibonacci -> fibonacci(); VizStyle.Euclid -> euclid(); VizStyle.Newton -> newton()
-            VizStyle.Euler -> euler(); VizStyle.Gauss -> gauss(); VizStyle.Fourier -> fourier(); VizStyle.Riemann -> riemann()
+            VizStyle.Pythagoras -> pythagoras(); VizStyle.Fibonacci -> fibonacci(); VizStyle.Newton -> newton()
+            VizStyle.Euler -> euler(); VizStyle.Gauss -> gauss(); VizStyle.Fourier -> fourier()
             VizStyle.Sierpinski -> sierpinski(); VizStyle.Cantor -> cantor(); VizStyle.Pascal -> pascal(); VizStyle.Koch -> koch()
             VizStyle.Mandelbrot -> mandelbrot(); VizStyle.Lorenz -> lorenz(); VizStyle.Voronoi -> voronoi(); VizStyle.Hilbert -> hilbert()
             VizStyle.Penrose -> penrose(); VizStyle.Lissajous -> lissajous(); VizStyle.Conway -> conway(); VizStyle.Turing -> turing()
@@ -295,36 +295,6 @@ class Patterns(private val rnd: Random = Random.Default) : Strokes() {
                 n = 0
             }
         }
-    }
-
-    // ---- Euclid: a circle in a triangle in a circle, without end
-
-    private fun euclid() {
-        val z = m.t * 0.22f; val top = floor(z).toInt()
-        e.add = true
-        for (j in top - 3..top + 6) {
-            val r = s * 0.62f * 2f.pow(z - j)
-            if (r / 2 > far || r < s * 0.012f) continue
-            val id = Math.floorMod(j, 7); val l = m.level(id / 7f); val q = pong(j * 0.37f)
-            val a = m.t * 0.32f * (if (j % 2 == 0) 1 else -1) + j * 1.1f
-            val c = tone(q); val near = min(1f, r / (s * 0.05f)) * (1 - (r / 2 / far)).coerceIn(0.15f, 1f)
-            val wide = max(1f, s * 0.0035f * (0.7f + 1.6f * l + 1.3f * m.kick) * min(2f, 0.5f + r / s))
-            val x = FloatArray(3) { cx + r * cos(a + it * TAU / 3) }; val y = FloatArray(3) { cy + r * sin(a + it * TAU / 3) }
-            for (k in 0 until 3) { val b = (k + 1) % 3; tri(cx, cy, x[k], y[k], x[b], y[b], fade(c, 0.02f), fade(c, near * (0.06f + 0.26f * l + 0.24f * m.kick))) }
-            paint()
-            // The compass: circles around each corner that pass through the middle
-            for (k in 0 until 3) { arc(x[k], y[k], r); line(max(1f, s * 0.0018f), fade(c, near * (0.16f + 0.3f * l)), true) }
-            for (k in 0 until 3) p(x[k], y[k])
-            glowing(wide, c, near * (0.55f + 0.45f * l), true)
-            arc(cx, cy, r / 2); glowing(wide, tone(1 - q), near * (0.5f + 0.5f * l), true)
-            for (k in 0 until 3) p(x[k], y[k])
-            dots(wide * (4 + 5 * m.kick), fade(blend(c, -1, 0.6f), near))
-        }
-    }
-
-    private fun arc(x: Float, y: Float, r: Float) {
-        val steps = (24 + r / s * 90).toInt().coerceAtMost(200)
-        for (i in 0 until steps) { val a = i * TAU / steps; p(x + r * cos(a), y + r * sin(a)) }
     }
 
     // ---- Newton: white light bent by glass, each colour by its own amount
@@ -508,49 +478,9 @@ class Patterns(private val rnd: Random = Random.Default) : Strokes() {
         }
     }
 
-    // ---- Riemann: the zeta function along its critical line. Every time the curve passes the centre is one of the famous zeros.
-
-    internal val zetaStep = 0.03f
-    internal val zeta by lazy {
-        // Borwein's quick way of summing the series
-        val terms = 90; val d = DoubleArray(terms + 1); var sum = 0.0; var part = 1.0 / terms
-        for (i in 0..terms) { sum += part; d[i] = terms * sum; part *= 4.0 * (terms + i) * (terms - i) / ((2.0 * i + 1) * (2.0 * i + 2)) }
-        val logs = DoubleArray(terms) { ln(it + 1.0) }; val roots = DoubleArray(terms) { 1 / sqrt(it + 1.0) }
-        FloatArray(2 * 2300).also { out ->
-            for (i in 0 until 2300) {
-                val t = i * zetaStep.toDouble(); var x = 0.0; var y = 0.0
-                for (k in 0 until terms) { val c = (d[k] - d[terms]) * roots[k] * (if (k % 2 == 0) 1 else -1); x += c * cos(t * logs[k]); y -= c * sin(t * logs[k]) }
-                x /= -d[terms]; y /= -d[terms]
-                // Divide by 1 - 2^(1-s)
-                val a = 1 - sqrt(2.0) * cos(t * logs[1]); val b = sqrt(2.0) * sin(t * logs[1]); val q = a * a + b * b
-                out[i * 2] = ((x * a + y * b) / q).toFloat(); out[i * 2 + 1] = ((y * a - x * b) / q).toFloat()
-            }
-        }
-    }
-
-    private fun riemann() {
-        val span = 620; val first = 420; val whole = zeta.size / 2 - span - 2 - first
-        val at = first + pong(m.t * 0.9f / (whole * zetaStep)) * whole; val i0 = at.toInt()
-        val unit = s * 0.155f * (1 + 0.08f * m.bass); val by = cy + unit * 1.15f
-        e.add = true
-        // Waves spread from the centre, the place of the zeros
-        for (k in 0 until 16) {
-            val q = fract(k / 16f + m.t * 0.035f); val l = m.level(q); val r = q * far * 1.25f
-            val st = 90
-            for (i in 0 until st) { val a = i * TAU / st; val rr = r * (1 + 0.05f * sin(a * 6 + k + m.t) * (0.4f + l)); p(cx + cos(a) * rr, by + sin(a) * rr) }
-            line(s * (0.0025f + 0.010f * l), fade(tone(pong(q * 2.4f)), (0.08f + 0.50f * l + 0.45f * m.kick * exp(-abs(q - (1 - m.kick)) * 5f)) * (1 - q * 0.7f)), true)
-        }
-        val chunk = 20
-        for (side in intArrayOf(1, -1)) for (j in 0 until span step chunk) {
-            val q = j / span.toFloat()
-            // Real numbers point up the screen, so the curve and its mirror twin sit left and right
-            for (i in j..j + chunk) { val k = (i0 + i) * 2; p(cx + side * zeta[k + 1] * unit, by - zeta[k] * unit) }
-            glowing(s * (0.002f + 0.0045f * q) * (1 + 0.5f * m.loud + 0.9f * m.kick), tone(q), q * q * 0.95f + 0.05f + 0.2f * m.kick * q)
-        }
-        val k = (i0 + span) * 2; val near = 1 - min(1f, hypot(zeta[k], zeta[k + 1]) / 0.45f)
-        for (side in intArrayOf(1, -1)) p(cx + side * zeta[k + 1] * unit, by - zeta[k] * unit)
-        val held = n; e.dots(xy, held, s * 0.055f, fade(tone(1f), 0.3f)); dots(s * (0.018f + 0.012f * m.kick), -1)
-        p(cx, by); e.dots(xy, 2, s * (0.05f + 0.22f * near + 0.05f * m.kick), fade(tone(1f), 0.12f + 0.35f * near)); dots(s * (0.014f + 0.03f * near), -1)
+    private fun arc(x: Float, y: Float, r: Float) {
+        val steps = (24 + r / s * 90).toInt().coerceAtMost(200)
+        for (i in 0 until steps) { val a = i * TAU / steps; p(x + r * cos(a), y + r * sin(a)) }
     }
 
     // ---- Sierpinski: six triangles of triangles, falling outwards for ever
