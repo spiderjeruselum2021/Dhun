@@ -43,7 +43,7 @@ class Tempo(private val ahead: Float) {
     }
 }
 
-abstract class Stage : Figures() {
+abstract class Space : Figures() {
     /** Whether light adds up where shapes overlap. Whatever is waiting is drawn first, so many small shapes go out together. */
     protected var light = false
         set(v) { if (field != v) { pour(); field = v }; e.add = v }

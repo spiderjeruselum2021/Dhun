@@ -15,7 +15,7 @@ import kotlin.random.Random
    Everything has a real place in space: x to the right, y up, z towards us, in units of about a third of the panda's height. The panda
    itself is the "panda" program in Effects.kt, which looks from the same place. */
 
-class PandaStage(private val rnd: Random) : Stage() {
+class PandaStage(private val rnd: Random) : Space() {
 
     private class Block(val side: Int, var due: Float, val spin: Float, val both: Boolean) { var sure = false; var struck = false; var age = 0f }
     /** Something small that flies. [kind] is 0 for a spark, 1 for a drop of juice, 2 for an ember. */

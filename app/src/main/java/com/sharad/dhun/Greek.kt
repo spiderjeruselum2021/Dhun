@@ -23,7 +23,7 @@ fun zetaOnLine(t: Double): Double {
     val a = -t * ln(2.0); val x = 1 - sqrt(2.0) * cos(a); val y = -sqrt(2.0) * sin(a); return sqrt((re * re + im * im) / (x * x + y * y))
 }
 
-class GreekStage : Stage() {
+class GreekStage : Space() {
     private class Card(val sign: String, val name: String, val idea: String, val rule: String)
     private val cards = listOf(
         Card("α", "alpha", "Fine-structure constant", "α ≈ 1/137"), Card("β", "beta", "Beta decay", "n → p + e⁻ + ν"), Card("γ", "gamma", "Gamma rays", "E = hν"), Card("δ", "delta", "Small change", "δy / δx"),
@@ -92,7 +92,7 @@ class GreekStage : Stage() {
 
     /** Bohr's atom: on the nth ring an electron goes n cubed times slower. */
     private fun alpha() {
-        for (k in 1..3) { val r = 0.17f * k + 0.02f * k * k; n = 0; for (i in 0 until 60) { val a = i * TAU / 60; g(cos(a) * r, sin(a) * r) }; neon(0.006f, tint, 0.30f + 0.3f * l, true)
+        for (k in 1..3) { val r = 0.145f * k + 0.016f * k * k; n = 0; for (i in 0 until 60) { val a = i * TAU / 60; g(cos(a) * r, sin(a) * r) }; neon(0.006f, tint, 0.30f + 0.3f * l, true)
             val a = phase[0] * 5.2f / (k * k * 0.6f) + k * 2; for (j in 0..22) { val b = a - j * 0.05f; tx[j] = gx(cos(b) * r); ty[j] = gy(sin(b) * r); tc[j] = fade(ink3, (1 - j / 22f) * 0.8f * on) }; thread(23, z * 0.022f); ball(cos(a) * r, sin(a) * r, 0.032f + 0.012f * flare, ink3) }
         for (j in 0 until 6) { val a = j * TAU / 6 + phase[0]; ball(cos(a) * 0.035f, sin(a) * 0.035f, 0.030f, if (j % 2 == 0) ink2 else blend(ink2, -1, 0.4f), 0.4f + 0.6f * l) }
     }

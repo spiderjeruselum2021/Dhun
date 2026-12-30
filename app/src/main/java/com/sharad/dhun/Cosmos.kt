@@ -17,7 +17,7 @@ import kotlin.random.Random
 /* Physics on a large scale: a pendulum that paints, clocks round a black hole, and a warp drive. */
 
 /** A bucket with holes in it swings over a black canvas and spins as it goes. What it leaves behind is a picture of its two movements at once. */
-class PaintStage(private val rnd: Random) : Stage() {
+class PaintStage(private val rnd: Random) : Space() {
     /** Paint that is already on the canvas. It is worked out once and then only drawn again. */
     private class Sheet { val xy = FloatArray(24000); val ink = IntArray(12000); var n = 0 }
     private val sheets = ArrayList<Sheet>()
@@ -80,7 +80,7 @@ class PaintStage(private val rnd: Random) : Stage() {
     fun draw(easel: Easel, mood: Mood, colours: IntArray) {
         if (!begin(easel, mood, colours)) return
         light = false; val dt = min(0.05f, m.dt); clock += dt
-        lean = if (h > w) 0.50f else 0.62f; unit = min(w * 0.60f, h * (if (h > w) 0.40f else 0.62f)); midY = cy + h * (if (h > w) 0.02f else 0.05f); ux = 1f; uy = if (h > w) min(1.5f, h / w * 0.72f) else 1.0f; if (h <= w) ux = min(1.6f, w / h * 0.78f)
+        lean = if (h > w) 0.50f else 0.62f; unit = min(w * 0.60f, h * (if (h > w) 0.40f else 0.52f)); midY = cy + h * (if (h > w) 0.02f else 0.01f); ux = 1f; uy = if (h > w) min(1.5f, h / w * 0.72f) else 1.0f; if (h <= w) ux = min(1.6f, w / h * 0.78f)
         if (w != seenW || h != seenH) { seenW = w; seenH = h; begin1() }
         tempo.step(dt, m.soon) { splash = 1f; if (stage in 0..1) burst(if (it.n % 4 == 0) 70 else 34) }
         splash = max(0f, splash - dt * 3f)
@@ -161,7 +161,7 @@ class PaintStage(private val rnd: Random) : Stage() {
 }
 
 /** A black hole in the middle of a sheet of space, with three ships that each carry a clock. All numbers are those of Schwarzschild's solution. */
-class WellStage(private val rnd: Random) : Stage() {
+class WellStage(private val rnd: Random) : Space() {
     private val tempo = Tempo(0.6f); private var clock = 0f
     private class Wave { var age = 0f; var big = 1f }
     private val waves = ArrayList<Wave>()
@@ -256,7 +256,7 @@ class WellStage(private val rnd: Random) : Stage() {
 }
 
 /** Space flowing round a warp bubble, after José Natário. Nothing is drawn by hand here: every line is carried along by the flow, which never squeezes or stretches an area. */
-class WarpStage : Stage() {
+class WarpStage : Space() {
     private val tempo = Tempo(0.6f); private var clock = 0f; private var flare = 0f; private var beat = 0; private var thin = 0f
     private class Line(val a: FloatArray, val b: FloatArray, val kind: Int) { var age = 0f }
     private val lines = ArrayList<Line>(); private val cells = ArrayList<Line>(); private val fronts = ArrayList<Line>(); private val ways = ArrayList<Line>()

@@ -15,7 +15,7 @@ import kotlin.math.sqrt
 import kotlin.random.Random
 
 /** A mine cart races through lava country with a panda in it. The land itself is the "ride" program in Effects.kt; both know the same hills and the same track. */
-class RideStage(private val rnd: Random) : Stage() {
+class RideStage(private val rnd: Random) : Space() {
     private val tempo = Tempo(3.4f); private var clock = 0f; private var gone = 12f; private var pace = 7f; private var flare = 0f; private var shake = 0f
     private var hop = 0f; private var air = -1f; private var long = 1f; private var bank = 0f; private var joy = 0f; private var flash = 0f
     private class Bit(var x: Float, var y: Float, var z: Float, var vx: Float, var vy: Float, var vz: Float, val c: Int, val r: Float, val life: Float, val kind: Int) { var age = 0f }
@@ -42,7 +42,7 @@ class RideStage(private val rnd: Random) : Stage() {
     /** Puts the place on the screen into [at]. False when it is behind the camera. The third number is pixels to one unit there. */
     private fun cam(x: Float, y: Float, z: Float): Boolean {
         val a = x - eye3[0]; val b = y - eye3[1]; val c = z - eye3[2]; depth = a * fz[0] + b * fz[1] + c * fz[2]; if (depth < 0.22f) return false
-        val k = w * lens / depth; at[0] = cx + (a * rx[0] + c * rx[2]) * k; at[1] = h * lensY - (a * uy[0] + b * uy[1] + c * uy[2]) * k; at[2] = k; return true
+        val k = w * lens / depth; at[0] = cx + (a * rx[0] + c * rx[2]) * k; at[1] = h * lensY - (a * uy[0] + b * uy[1] + c * uy[2]) * k; at[2] = k; return abs(at[0]) < 12000 && abs(at[1]) < 12000
     }
     /** Whether hills hide a place from the camera. */
     private fun hidden(x: Float, y: Float, z: Float): Boolean { for (i in 1..9) { val t = i / 10f; val a = eye3[0] + (x - eye3[0]) * t; val b = eye3[1] + (y - eye3[1]) * t; val c = eye3[2] + (z - eye3[2]) * t; if (b < land(a, c) - 0.05f) return true }; return false }
