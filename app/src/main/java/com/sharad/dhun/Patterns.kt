@@ -51,6 +51,8 @@ class Mood {
     var hat = 0f
     /** How strongly each of the twelve notes sounds, from C, 0 to 1; and the one the music seems to rest on. */
     var notes = FloatArray(12)
+    /** Where the song is in its story: see [Story]. */
+    var energy = 0.5f; var build = 0f; var drop = 0f; var opening = 1f; var closing = 1f
     var home = 0
     /** Seconds until a beat that has just been noticed ahead of the sound, or below zero when there is none. */
     var soon = -1f

@@ -119,7 +119,7 @@ private fun dot(i: Int, j: Int = 0): Float { val x = sin(i * 127.1f + j * 311.7f
 private val SHARP = setOf(VizStyle.Plasma, VizStyle.Pools, VizStyle.Chrome, VizStyle.Fire, VizStyle.Mandelbrot, VizStyle.Turing)
     .plus(VizStyle.entries.filter { it.chip }).plus(VizStyle.Tesla).plus(VizStyle.Panda).plus(VizStyle.Ride).plus(listOf(VizStyle.Ocean, VizStyle.Indraloka, VizStyle.Samurai))
 /** How sharp a visual is drawn at best. Nothing in a cloud has an edge, so the nebula needs only half, which is four times less work. */
-private fun finest(s: VizStyle) = if (s == VizStyle.Nebula) 0.5f else 1f
+private fun finest(s: VizStyle) = when (s) { VizStyle.Nebula -> 0.5f; VizStyle.Threads, VizStyle.Street, VizStyle.Web -> 0.62f; VizStyle.Symphony, VizStyle.Creation, VizStyle.Squares, VizStyle.Lake, VizStyle.Silk, VizStyle.Plume -> 0.8f; else -> 1f }
 private val NIGHT = Color(0xFF080A1C)
 
 /** Holds everything that changes from frame to frame. */
@@ -188,8 +188,9 @@ private class Engine {
 
     private var heardAt = 0L
     private var arch = Rainbow(0f)
+    private val paints = HashMap<VizStyle, List<Color>>()
     /** The rainbow moves; all other colours stay as they are given. */
-    private fun inks(v: Viz, given: List<Color>) = if (v.colours == VizColours.Rainbow) arch else given
+    private fun inks(v: Viz, given: List<Color>) = if (v.style.painted && !v.dye) paints.getOrPut(v.style) { PAINTS.getValue(v.style).map { Color(it) } } else if (v.colours == VizColours.Rainbow) arch else given
 
     fun step(dt: Float, playing: Boolean, v: Viz, given: List<Color>, shape: Float) {
         val colours = inks(v, given)
@@ -222,7 +223,7 @@ private class Engine {
             ring.read(coming, heard + (0.040f * ring.rate).toLong()); spectrum.bars(coming, ring.rate, 1f, levels.target); tuner.step(levels.target, dt, v.gain, v.life, v.low, v.mid, v.high)
             Live.show(heard, ring.rate, v.delay, levels.target)
             // The story listens as far ahead as the beats do, with a measuring of its own a few dozen times a second
-            sinceEarly += dt; if (v.story || v.auto == VizAuto.Journey) if (sinceEarly > 0.045f) { sinceEarly = 0f; ring.read(coming, heard + (Ears.LEAD * ring.rate).toLong()); scout.bars(coming, ring.rate, 1f, early); val p = Live.place(); if (where >= 0 && p >= 0 && (p < where - 1.5f || p > where + 3f)) story.reset(); where = p }
+            sinceEarly += dt; if (v.story || v.style == VizStyle.Symphony || v.auto == VizAuto.Journey) if (sinceEarly > 0.045f) { sinceEarly = 0f; ring.read(coming, heard + (Ears.LEAD * ring.rate).toLong()); scout.bars(coming, ring.rate, 1f, early); val p = Live.place(); if (where >= 0 && p >= 0 && (p < where - 1.5f || p > where + 3f)) story.reset(); where = p }
             if (v.style.family == Family.Music) pitch.hear(coming, ring.rate, dt)
         } else {
             mood.soon = -1f; hits.clear()
@@ -250,7 +251,7 @@ private class Engine {
         travel += dt * (0.12f + 1.1f * bass * v.gain) * telling.pace
         if (beat) mood.beats++
         mood.apply {
-            this.dt = dt; time += dt; bars = levels.bar; gain = 1f; kick = this@Engine.kick; snap = this@Engine.snap; hat = this@Engine.hat; if (v.style.family == Family.Music) { notes = pitch.notes; home = pitch.home; if (!playing) pitch.rest(dt) }
+            this.dt = dt; time += dt; bars = levels.bar; gain = 1f; kick = this@Engine.kick; snap = this@Engine.snap; hat = this@Engine.hat; energy = story.energy; build = story.build; drop = story.drop; opening = story.opening; closing = story.closing; if (v.style.family == Family.Music) { notes = pitch.notes; home = pitch.home; if (!playing) pitch.rest(dt) }
             this.bass = min(1f, bass); mid = level(0.45f); high = level(0.8f); loud = min(1f, levels.loud)
             t += dt * (v.fall / 1.6f).coerceIn(0.4f, 2.2f) * (if (playing) (0.35f + 1.5f * loud) * telling.pace else 0.12f)
         }
@@ -1279,14 +1280,17 @@ fun VisualSheet(vm: Vm, song: Song, cover: Color?, full: () -> Unit, close: () -
             item {
                 Text("Colours", Modifier.padding(start = 24.dp, top = 8.dp, bottom = 4.dp), style = MaterialTheme.typography.titleSmall)
                 FlowRow(Modifier.padding(horizontal = 24.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (v.style.painted) FilterChip(!v.dye, { vm.changeViz(v.copy(dye = false)) }, { Text("Its own") }, leadingIcon = {
+                        Box(Modifier.size(18.dp).clip(CircleShape).background(Brush.verticalGradient(PAINTS.getValue(v.style).map { Color(it) }.reversed())))
+                    })
                     VizColours.entries.forEach { k ->
-                        FilterChip(v.colours == k, { vm.changeViz(v.copy(colours = k)) }, { Text(k.label) }, leadingIcon = {
+                        FilterChip(v.colours == k && (v.dye || !v.style.painted), { vm.changeViz(v.copy(colours = k, dye = v.dye || v.style.painted)) }, { Text(k.label) }, leadingIcon = {
                             Box(Modifier.size(18.dp).clip(CircleShape).background(if (k == VizColours.Rainbow) Brush.sweepGradient(sampleOf(v.copy(colours = k), cover)) else Brush.verticalGradient(sampleOf(v.copy(colours = k), cover))))
                         })
                     }
                 }
             }
-            if (v.colours == VizColours.Mine) item {
+            if (v.colours == VizColours.Mine && (v.dye || !v.style.painted)) item {
                 HueBar("Quiet colour", v.hueLow) { vm.changeViz(vm.viz.copy(hueLow = it)) }
                 HueBar("Loud colour", v.hueHigh) { vm.changeViz(vm.viz.copy(hueHigh = it)) }
             }

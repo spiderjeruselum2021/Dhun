@@ -158,7 +158,7 @@ fun rainbow(q: Float, phase: Float): Int {
 }
 
 /** Which family a visual belongs to. */
-enum class Family(val label: String) { Classic("Classic"), Club("Club"), Maths("Maths"), Physics("Science"), Space("Space"), Nature("Nature"), Music("Music"), Worlds("Worlds") }
+enum class Family(val label: String) { Classic("Classic"), Club("Club"), Maths("Maths"), Physics("Science"), Space("Space"), Nature("Nature"), Music("Music"), Worlds("Worlds"), Flow("Flow") }
 
 /** [maths] is true for everything in Patterns.kt and Physics.kt. Those marked [chip] can only be drawn by the graphics chip, on Android 13 or later. */
 enum class VizStyle(val label: String, val maths: Boolean = false, val chip: Boolean = false, val physics: Boolean = false, val club: Boolean = false, private val kind: Family? = null) { Bars("Bars"), Mirror("Mirror bars"), Wave("Wave"), Ring("Ring"), Swirl("Swirl"), Fire("Fire"),
@@ -182,8 +182,14 @@ enum class VizStyle(val label: String, val maths: Boolean = false, val chip: Boo
     Raga("Raga mandala", true, kind = Family.Music), Fifths("Circle of fifths", true, kind = Family.Music), Tala("Teentaal wheel", true, kind = Family.Music), Print("Song fingerprint", true, kind = Family.Music),
     Indraloka("Indraloka", true, kind = Family.Worlds), Rainy("Rainy window", true, true, kind = Family.Worlds), Samurai("Samurai field", true, kind = Family.Worlds),
     Mobius("Möbius strip", true), Knots("Knots", true), Plato("Platonic solids", true),
-    Rose("Rose curves", true), Gielis("Superformula", true), Wolfram("Rule 30", true);
+    Rose("Rose curves", true), Gielis("Superformula", true), Wolfram("Rule 30", true),
+    Symphony("Cosmic symphony", true, true, kind = Family.Space), Golden("Golden galaxy", true, true, kind = Family.Space), Bubbles("Spiral universe", true, true, kind = Family.Space), River("Star river", true, true, kind = Family.Space),
+    Horizon("Black hole", true, true, kind = Family.Space), Web("Cosmic web", true, true, kind = Family.Space), Creation("Star pillars", true, true, kind = Family.Space), Lake("Milky Way lake", true, true, kind = Family.Nature),
+    Skyline("Night skyline", true, true, kind = Family.Worlds), Street("Rain street", true, true, kind = Family.Worlds), Squares("Neon gates", true, true, kind = Family.Club), Lightroom("Room of lights", true, true, kind = Family.Club), Mirrors("Infinity mirror", true, true, kind = Family.Club), Ledtunnel("Light tunnel", true, true, kind = Family.Club),
+    Plates("Chladni plates", true, true, kind = Family.Physics), Stardust("Stardust", true, true, kind = Family.Flow), Silk("Silk ribbons", true, true, kind = Family.Flow), Plume("Smoke of sparks", true, true, kind = Family.Flow), Folds("Liquid folds", true, true, kind = Family.Flow), Threads("Threads of light", true, true, kind = Family.Flow), Veils("Rainbow veils", true, true, kind = Family.Flow), Glass("Glass bubble", true, true, kind = Family.Flow);
 
+    /** Whether this one is a scene with colours of its own. */
+    val painted get() = this in PAINTS
     val family get() = kind ?: if (club) Family.Club else if (physics) Family.Physics else if (maths) Family.Maths else Family.Classic
 }
 
@@ -259,6 +265,28 @@ val IDEAS = mapOf(
     VizStyle.Rose to "The radius swings as the angle turns, and petals appear.",
     VizStyle.Gielis to "One formula with a few numbers makes stars, flowers, shells and squares.",
     VizStyle.Wolfram to "Each cell looks only at the three above it. From that simple rule comes chaos.",
+    VizStyle.Symphony to "It travels with the song: a dark cloud, a golden figure, a whirlpool, a bursting star, and one quiet galaxy at the end.",
+    VizStyle.Golden to "Its arms open by the golden ratio with every quarter turn, like the squares drawn over it.",
+    VizStyle.Bubbles to "Galaxies like beads on one endless spiral.",
+    VizStyle.River to "Three streams of dust, for bass, middle and treble, that scatter as they go.",
+    VizStyle.Horizon to "The disc seen from its edge. Light from behind the hole is bent over the top.",
+    VizStyle.Web to "Matter gathers along threads, with clusters of galaxies where they meet.",
+    VizStyle.Creation to "Towers of gas and dust where stars are being born, lit from one side.",
+    VizStyle.Lake to "The Milky Way over a still lake. The water trembles with the bass.",
+    VizStyle.Skyline to "Every tower is a meter: its windows light up as high as its part of the music.",
+    VizStyle.Street to "Neon signs on a wet street, each one with its own part of the sound.",
+    VizStyle.Squares to "Gates of light, each turned a little further than the last.",
+    VizStyle.Lightroom to "Lamps on every wall, repeated without end.",
+    VizStyle.Mirrors to "Two rings between two mirrors, seen again and again.",
+    VizStyle.Ledtunnel to "Hoops of light come closer, and the blue columns between them show the sound.",
+    VizStyle.Plates to "Eighteen plates, each singing at its own pitch. The sand gathers where they stand still.",
+    VizStyle.Stardust to "Where the flow folds over itself, the dust piles up into threads.",
+    VizStyle.Silk to "Nine ribbons of fine net, from low notes to high.",
+    VizStyle.Plume to "Two clouds of sparks that twist round each other.",
+    VizStyle.Folds to "A thin film whose colour depends on how it leans.",
+    VizStyle.Threads to "Thirty-four threads, one for each step from bass to treble.",
+    VizStyle.Veils to "Folded nets that shine where their threads lie close together.",
+    VizStyle.Glass to "Every cell of the bubble has a film of its own thickness, and so its own rainbow.",
 )
 
 enum class VizAuto(val label: String) { Off("Never"), Song("Every song"), Half("Every 30 seconds"), Journey("Journey") }
@@ -303,20 +331,22 @@ data class Viz(
     /** Whether the picture follows the story of the song, and where a journey goes. */
     val story: Boolean = true,
     val trip: Trip = Trip.Everywhere,
+    /** Whether the painted scenes are shown in the chosen colours instead of their own. */
+    val dye: Boolean = false,
 ) {
-    fun save() = listOf(on, style.name, colours.name, hueLow, hueHigh, bars, gain, fall, caps, delay, auto.name, sense, punch, life, low, mid, high, gentle, story, trip.name).joinToString("|")
+    fun save() = listOf(on, style.name, colours.name, hueLow, hueHigh, bars, gain, fall, caps, delay, auto.name, sense, punch, life, low, mid, high, gentle, story, trip.name, dye).joinToString("|")
 
     companion object {
         fun load(s: String?): Viz = runCatching {
             val p = s!!.split('|')
             Viz(p[0].toBoolean(), (VizStyle.entries.find { it.name == p[1] } ?: VizStyle.Fibonacci.takeIf { p[1].isNotBlank() }!!), VizColours.valueOf(p[2]), p[3].toFloat(), p[4].toFloat(), p[5].toInt().coerceIn(8, 64), p[6].toFloat(), p[7].toFloat(), p[8].toBoolean(), p[9].toFloat(), p.getOrNull(10)?.let { VizAuto.valueOf(it) } ?: VizAuto.Off,
-                p.getOrNull(11)?.toFloat() ?: 1f, p.getOrNull(12)?.toFloat() ?: 1f, p.getOrNull(13)?.toFloat() ?: 0.6f, p.getOrNull(14)?.toFloat() ?: 1f, p.getOrNull(15)?.toFloat() ?: 1f, p.getOrNull(16)?.toFloat() ?: 1f, p.getOrNull(17)?.toBoolean() ?: false, p.getOrNull(18)?.toBoolean() ?: true, Trip.entries.find { it.name == p.getOrNull(19) } ?: Trip.Everywhere)
+                p.getOrNull(11)?.toFloat() ?: 1f, p.getOrNull(12)?.toFloat() ?: 1f, p.getOrNull(13)?.toFloat() ?: 0.6f, p.getOrNull(14)?.toFloat() ?: 1f, p.getOrNull(15)?.toFloat() ?: 1f, p.getOrNull(16)?.toFloat() ?: 1f, p.getOrNull(17)?.toBoolean() ?: false, p.getOrNull(18)?.toBoolean() ?: true, Trip.entries.find { it.name == p.getOrNull(19) } ?: Trip.Everywhere, p.getOrNull(20)?.toBoolean() ?: false)
         }.getOrDefault(Viz())
     }
 }
 
 /** The same visual in the same colours. Finer settings may differ. */
-fun Viz.sameLook(o: Viz) = style == o.style && colours == o.colours && (colours != VizColours.Mine || (hueLow == o.hueLow && hueHigh == o.hueHigh))
+fun Viz.sameLook(o: Viz) = style == o.style && colours == o.colours && (!style.painted || dye == o.dye) && (colours != VizColours.Mine || (hueLow == o.hueLow && hueHigh == o.hueHigh))
 
 /** Puts on a saved favourite. What belongs to the device or to the moment stays as it is. */
 fun Viz.wearing(f: Viz) = f.copy(on = on, delay = delay, auto = auto, gentle = gentle, story = story, trip = trip)

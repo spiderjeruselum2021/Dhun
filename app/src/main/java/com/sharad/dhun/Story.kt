@@ -121,13 +121,13 @@ class StoryLight(private val rnd: Random = Random.Default) : Space() {
 /** What kind of places a journey passes through. Each holds quiet places first, and lively ones after them. */
 enum class Trip(val label: String, val calm: List<VizStyle>, val wild: List<VizStyle>) {
     Everywhere("Everywhere", emptyList(), emptyList()),
-    Cosmic("Cosmic", listOf(VizStyle.Nebula, VizStyle.Collision, VizStyle.Einstein, VizStyle.Stars, VizStyle.Well), listOf(VizStyle.Warp, VizStyle.Einstein, VizStyle.Nebula, VizStyle.Bodies, VizStyle.Tunnel)),
-    Maths("Mathematical", listOf(VizStyle.Mandelbrot, VizStyle.Hopf, VizStyle.Fibonacci, VizStyle.Rose, VizStyle.Mobius, VizStyle.Lorenz), listOf(VizStyle.Penrose, VizStyle.Fourier, VizStyle.Poincare, VizStyle.Apollonius, VizStyle.Koch, VizStyle.Wolfram, VizStyle.Tesseract)),
-    Science("Scientific", listOf(VizStyle.Schrodinger, VizStyle.Huygens, VizStyle.Fresnel, VizStyle.Dna, VizStyle.Greek), listOf(VizStyle.Chladni, VizStyle.Tesla, VizStyle.Young, VizStyle.Paint, VizStyle.Pendulum)),
-    Peaceful("Peaceful", listOf(VizStyle.Ocean, VizStyle.Rainy, VizStyle.Aurora, VizStyle.Raga, VizStyle.Nebula), listOf(VizStyle.Samurai, VizStyle.Fresnel, VizStyle.Tree, VizStyle.Pools, VizStyle.Indraloka)),
-    Party("Party", listOf(VizStyle.Mirrorball, VizStyle.Vinyl, VizStyle.Groove), listOf(VizStyle.Dancefloor, VizStyle.Crowd, VizStyle.Spotlights, VizStyle.Ride, VizStyle.Panda, VizStyle.Lasers)),
-    Dream("Dreamlike", listOf(VizStyle.Turing, VizStyle.Julia, VizStyle.Chrome, VizStyle.Raphson, VizStyle.Swirl), listOf(VizStyle.Kaleido, VizStyle.Apollonius, VizStyle.Tunnel, VizStyle.Mandelbrot, VizStyle.Plasma, VizStyle.Voronoi)),
-    Worlds("Far worlds", listOf(VizStyle.Indraloka, VizStyle.Ocean, VizStyle.Rainy, VizStyle.Nebula), listOf(VizStyle.Samurai, VizStyle.Ride, VizStyle.City, VizStyle.Panda, VizStyle.Indraloka)),
+    Cosmic("Cosmic", listOf(VizStyle.Nebula, VizStyle.Collision, VizStyle.Einstein, VizStyle.Stars, VizStyle.Well, VizStyle.Symphony, VizStyle.Creation, VizStyle.Web, VizStyle.Golden), listOf(VizStyle.Warp, VizStyle.Einstein, VizStyle.Nebula, VizStyle.Bodies, VizStyle.Tunnel, VizStyle.Horizon, VizStyle.River, VizStyle.Symphony, VizStyle.Golden)),
+    Maths("Mathematical", listOf(VizStyle.Mandelbrot, VizStyle.Hopf, VizStyle.Fibonacci, VizStyle.Rose, VizStyle.Mobius, VizStyle.Lorenz, VizStyle.Golden), listOf(VizStyle.Penrose, VizStyle.Fourier, VizStyle.Poincare, VizStyle.Apollonius, VizStyle.Koch, VizStyle.Wolfram, VizStyle.Tesseract, VizStyle.Squares)),
+    Science("Scientific", listOf(VizStyle.Schrodinger, VizStyle.Huygens, VizStyle.Fresnel, VizStyle.Dna, VizStyle.Greek, VizStyle.Web), listOf(VizStyle.Chladni, VizStyle.Tesla, VizStyle.Young, VizStyle.Paint, VizStyle.Pendulum, VizStyle.Plates, VizStyle.Horizon)),
+    Peaceful("Peaceful", listOf(VizStyle.Ocean, VizStyle.Rainy, VizStyle.Aurora, VizStyle.Raga, VizStyle.Nebula, VizStyle.Lake, VizStyle.Silk, VizStyle.Bubbles), listOf(VizStyle.Samurai, VizStyle.Fresnel, VizStyle.Tree, VizStyle.Pools, VizStyle.Indraloka, VizStyle.River, VizStyle.Veils)),
+    Party("Party", listOf(VizStyle.Mirrorball, VizStyle.Vinyl, VizStyle.Groove, VizStyle.Mirrors), listOf(VizStyle.Dancefloor, VizStyle.Crowd, VizStyle.Spotlights, VizStyle.Ride, VizStyle.Panda, VizStyle.Lasers, VizStyle.Squares, VizStyle.Lightroom, VizStyle.Ledtunnel, VizStyle.Threads)),
+    Dream("Dreamlike", listOf(VizStyle.Turing, VizStyle.Julia, VizStyle.Chrome, VizStyle.Raphson, VizStyle.Swirl, VizStyle.Folds, VizStyle.Stardust, VizStyle.Glass), listOf(VizStyle.Kaleido, VizStyle.Apollonius, VizStyle.Tunnel, VizStyle.Mandelbrot, VizStyle.Plasma, VizStyle.Voronoi, VizStyle.Plume, VizStyle.Veils, VizStyle.Threads)),
+    Worlds("Far worlds", listOf(VizStyle.Indraloka, VizStyle.Ocean, VizStyle.Rainy, VizStyle.Nebula, VizStyle.Lake, VizStyle.Creation), listOf(VizStyle.Samurai, VizStyle.Ride, VizStyle.City, VizStyle.Panda, VizStyle.Indraloka, VizStyle.Skyline, VizStyle.Street)),
 }
 
 /** The next stop of a journey: another place than the last few, quiet or lively as the music is. [able] is everything this device can show. */

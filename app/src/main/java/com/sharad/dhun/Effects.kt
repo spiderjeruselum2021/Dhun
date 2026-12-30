@@ -822,4 +822,4 @@ half4 main(float2 xy) {
     return done(c * 1.06, xy);
 }
 """,
-)
+) + GALLERY
