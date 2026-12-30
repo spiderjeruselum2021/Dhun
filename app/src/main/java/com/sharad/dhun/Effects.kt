@@ -33,7 +33,7 @@ uniform float3 c2;
 uniform float arc;
 const float3 NIGHT = float3(0.0314, 0.0392, 0.1098);
 float3 tone(float t) { t = clamp(t, 0.0, 1.0); if (arc >= 0.0) return clamp(0.55 + 0.60 * cos(6.2831853 * (t * 0.84 + arc - float3(0.0, 0.3333, 0.6667))), 0.08, 1.0); return t < 0.5 ? mix(c0, c1, t * 2.0) : mix(c1, c2, t * 2.0 - 1.0); }
-float3 shade(float q, float l) { return l <= 1.0 ? mix(NIGHT, tone(q), max(l, 0.0)) : mix(tone(q), float3(1.0), min(l - 1.0, 1.0)); }
+float3 shade(float q, float l) { float3 g = tone(q); return l <= 1.0 ? mix(NIGHT, g, max(l, 0.0)) : mix(g, float3(1.0), min(l - 1.0, 1.0)); }
 float pong(float x) { return 1.0 - abs(fract(x / 2.0) * 2.0 - 1.0); }
 half4 done(float3 c, float2 xy) { float n = fract(52.9829189 * fract(dot(xy, float2(0.06711056, 0.00583715)))); return half4(half3(clamp(c + (n - 0.5) / 255.0, 0.0, 1.0)), 1.0); }
 """
@@ -303,9 +303,9 @@ half4 main(float2 xy) {
     float ct = tilt.x; float st = tilt.y; float3 o = float3(0.0, 19.0 * st, -19.0 * ct); float3 f = float3(0.0, -st, ct); float3 up = float3(0.0, ct, st);
     float3 v = normalize(f * 1.45 + float3(1.0, 0.0, 0.0) * p.x - up * p.y); float3 h = cross(o, v); float h2 = dot(h, h); float3 c = float3(0.0); float left = 1.0; float r = 19.0; float lost = 0.0;
     float skip = max(0.0, dot(-o, v) - 11.0); o += v * skip;
-    for (int i = 0; i < 110; i++) {
+    for (int i = 0; i < 96; i++) {
         r = length(o); if (r < 1.02) { lost = 1.0; break; } if (r > 14.0 && dot(o, v) > 0.0) break;
-        float dt = clamp(r * 0.10, 0.045, 0.8); float3 was = o; v += -1.5 * h2 * o / (r * r * r * r * r) * dt; o += v * dt;
+        float dt = clamp(r * 0.11, 0.050, 0.9); float3 was = o; v += -1.5 * h2 * o / (r * r * r * r * r) * dt; o += v * dt;
         if (was.y * o.y < 0.0) {
             float3 q = mix(was, o, was.y / (was.y - o.y)); float d = length(q.xz);
             if (d > 2.4 && d < 9.5) {

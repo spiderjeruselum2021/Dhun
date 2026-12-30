@@ -2,8 +2,8 @@ exec(open('ci/tools.py').read())
 t0=time.time(); mark=lambda n:print('AT',n,int(time.time()-t0),'s',flush=True)
 start()
 lg=open('out/stream.txt','w'); sp.Popen(['adb','logcat','-v','time','*:E','dhun:I'],stdout=lg)
-go('--es screen home',3); go('--es viz Bars --es colours Rainbow',5); shot('bars_player'); sh('input tap 925 636'); time.sleep(2); back()
-for p,c in (('Panda','Cyber'),('Ride','Rainbow'),('Einstein','Rainbow'),('Doppler','Rainbow'),('Stars','Rainbow'),('Plasma','Rainbow'),('Spotlights','Rainbow'),('Aurora','Rainbow')):
+go('--es screen home',3); go('--es viz Bars --es colours Rainbow',5); shot('bars_player'); sh('settings put secure immersive_mode_confirmations confirmed'); tap('Got it'); back()
+for p,c in (('Panda','Cyber'),('Ride','Rainbow'),('Doppler','Rainbow'),('Stars','Rainbow'),('Plasma','Rainbow'),('Spotlights','Rainbow'),('Aurora','Rainbow')):
     go(f'--es viz {p} --es colours {c}',9); shot(p); frames(p)
     if p in ('Panda','Ride'): time.sleep(5); shot(p+'2')
     back()
@@ -22,4 +22,4 @@ if tap('Visuals',wait=3):
     for i in range(2): sh('input swipe 540 1900 540 700 400'); time.sleep(1.5); shot('sheet_b%d'%i)
     back()
 go('--es viz Ride --es shape Star --ez full false --ez float true',10); shot('ride_float')
-go('--es screen home',4); shot('end_alive'); print('END OF CHECK',flush=True)
+go('--es screen home',4); shot('end_alive'); go('--es viz Einstein --es colours Rainbow',12); shot('Einstein'); frames('Einstein'); time.sleep(4); shot('Einstein2'); print('END OF CHECK',flush=True)
