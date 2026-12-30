@@ -434,7 +434,7 @@ class PandaStage(private val rnd: Random) : Space() {
         // Paper lanterns rise, glowing a little brighter with their own note
         for (i in 0 until 14) {
             val z = 0.45f + 0.75f * fract(i * 0.618f + 0.2f); val q = fract(clock * 0.013f * (0.7f + z * 0.6f) + i * 0.271f); val x = w * fract(i * 0.377f + 0.07f) + u * 0.22f * sin(clock * 0.35f + i * 2f) - camX * u * 0.3f * z; val y = sea - (sea + u) * q; val k = u * 0.17f * z; val on = smooth(q * 9f) * smooth((1 - q) * 9f); val l = m.level(fract(i * 0.29f)); val lean = 0.10f * sin(clock * 0.8f + i); val hot = blend(0xFFFFB04A.toInt(), -1, 0.15f + 0.30f * l); val rim = 0xFFC8442E.toInt()
-            light = true; glow(x, y, k * 3.4f, 0xFFFF9A3C.toInt(), (0.22f + 0.30f * l) * on); light = false
+            light = true; glow(x, y, k * (2.4f + 3.6f * l), blend(0xFFFF9A3C.toInt(), tone(fract(i * 0.29f)), 0.35f), (0.08f + 0.85f * l) * on); light = false
             q(x - k * 0.62f + lean * k, y - k, x + k * 0.62f + lean * k, y - k, x + k * 0.46f, y + k * 0.85f, x - k * 0.46f, y + k * 0.85f, fade(blend(rim, hot, 0.35f + 0.3f * l), 0.95f * on), fade(hot, on)); oval(x + lean * k, y - k, k * 0.62f, k * 0.20f, 0f, fade(blend(rim, hot, 0.4f), on), fade(rim, on), 0f); oval(x, y + k * 0.85f, k * 0.46f, k * 0.14f, 0f, fade(-1, on), fade(hot, on), 0f)
         }
         pour()

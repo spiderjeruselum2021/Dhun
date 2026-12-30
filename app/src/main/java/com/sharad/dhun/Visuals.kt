@@ -605,6 +605,10 @@ private class Engine {
     private val melt: Any? by lazy { if (android.os.Build.VERSION.SDK_INT >= 33) runCatching { android.graphics.RuntimeShader(MELT) }.getOrNull() else null }
     private val brush = androidx.compose.ui.graphics.drawscope.CanvasDrawScope()
 
+    /** Lets go of the old picture and the layer it was kept in. */
+    private fun forget() { ghost = 0f; val old = nodes?.get(1 - live) ?: return; old.setUseCompositingLayer(false, null); if (android.os.Build.VERSION.SDK_INT >= 31) old.setRenderEffect(null); old.discardDisplayList(); easel.freeOther() }
+    fun close() { ghost = 0f; nodes?.forEach { it.setUseCompositingLayer(false, null); it.discardDisplayList() }; nodes = null; shown = null; easel.free() }
+
     fun DrawScope.show(v: Viz, given: List<Color>) {
         val out = drawContext.canvas.nativeCanvas
         fun DrawScope.whole() { scale(swell) { paintOn(v, given) }; paintStory(v, given) }
@@ -612,14 +616,14 @@ private class Engine {
         if (!out.isHardwareAccelerated || size.width < 2 || size.height < 2) { whole(); return }
         val both = nodes ?: Array(2) { android.graphics.RenderNode("dhun$it") }.also { nodes = it }
         if (shown != v.style) {
-            if (shown != null && both[live].hasDisplayList() && both[live].width == size.width.toInt() && both[live].height == size.height.toInt()) { ghostFor = if (v.auto == VizAuto.Journey) 2.2f else 0.7f; ghost = ghostFor; both[live].setUseCompositingLayer(true, null); live = 1 - live; easel.turnNode() }
+            if (shown != null && both[live].hasDisplayList() && both[live].width == size.width.toInt() && both[live].height == size.height.toInt()) { ghostFor = if (v.auto == VizAuto.Journey) 2.2f else 0.7f; forget(); ghost = ghostFor; both[live].setUseCompositingLayer(true, null); live = 1 - live; easel.turnNode() }
             shown = v.style; meltAt = time
         }
         val node = both[live]; node.setPosition(0, 0, size.width.toInt(), size.height.toInt()); node.alpha = 1f; node.setUseCompositingLayer(false, null); if (android.os.Build.VERSION.SDK_INT >= 31) node.setRenderEffect(null)
         val rec = node.beginRecording(); try { brush.draw(this, layoutDirection, androidx.compose.ui.graphics.Canvas(rec), size) { whole() } } finally { node.endRecording() }
         out.drawRenderNode(node)
         if (ghost > 0f) {
-            val q = ((time - meltAt) / ghostFor).coerceIn(0f, 1f); if (q >= 1f) { ghost = 0f; both[1 - live].discardDisplayList(); return }
+            val q = ((time - meltAt) / ghostFor).coerceIn(0f, 1f); if (q >= 1f) { forget(); return }
             val old = both[1 - live]; val m = melt
             if (android.os.Build.VERSION.SDK_INT >= 33 && m is android.graphics.RuntimeShader && !overVideo) { m.setFloatUniform("q", q); m.setFloatUniform("size", size.width, size.height); old.setRenderEffect(android.graphics.RenderEffect.createRuntimeShaderEffect(m, "old")) } else old.alpha = 1 - q
             out.drawRenderNode(old)
@@ -990,6 +994,7 @@ fun Visual(song: Song?, cover: Color?, viz: Viz, isPlaying: Boolean, modifier: M
     var frame by remember { mutableLongStateOf(0L) }
     var shape by remember { mutableFloatStateOf(1f) }
     androidx.lifecycle.compose.LifecycleStartEffect(Unit) { SoundTap.watchers++; onStopOrDispose { SoundTap.watchers-- } }
+    DisposableEffect(engine) { onDispose { engine.close() } }
     LaunchedEffect(song?.path) { engine.newSong((song?.durationMs ?: 0L) / 1000f) }
     LaunchedEffect(Unit) {
         var last = 0L
@@ -1082,6 +1087,8 @@ private class CanvasEasel : Easel {
     private var which = 0
     private val node get() = pair[which]
     fun turnNode() { which = 1 - which }
+    fun freeOther() { pair[1 - which].let { it.setUseCompositingLayer(false, null); it.discardDisplayList() } }
+    fun free() { for (x in pair) { x.setUseCompositingLayer(false, null); x.discardDisplayList() } }
     /** These little programs need Android 13. */
     val sharp = android.os.Build.VERSION.SDK_INT >= 33
     // One that fails is given up on its own. The others carry on.

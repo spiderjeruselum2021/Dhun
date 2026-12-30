@@ -279,7 +279,7 @@ class BrainTest {
 
     @Test fun journeysNeverStandStill() {
         val r = kotlin.random.Random(5)
-        for (t in Trip.entries) { assertTrue(t == Trip.Everywhere || (t.calm + t.wild).distinct().size >= 6); val past = arrayListOf(VizStyle.Bars); repeat(60) { val n = nextStop(t, it % 3 == 0, past, visuals(), r); assertNotEquals(past.last(), n); if (t != Trip.Everywhere) assertTrue(n in t.calm + t.wild); past += n } }
+        for (t in Trip.entries) { assertTrue(t == Trip.Everywhere || (t.calm + t.wild).distinct().size >= 6); val past = arrayListOf(VizStyle.Bars); repeat(60) { val n = nextStop(t, it % 3 == 0, past, visuals(), r); assertTrue(past.last() != n); if (t != Trip.Everywhere) assertTrue(n in t.calm + t.wild); past += n } }
         assertEquals(VizStyle.Fibonacci, Viz.load(Viz(gentle = true).save().replace("|Bars|", "|Klein|")).style); assertTrue(Viz.load(Viz(gentle = true).save().replace("|Bars|", "|Klein|")).gentle)
         val v = Viz(story = false, trip = Trip.Dream, auto = VizAuto.Journey); assertEquals(v, Viz.load(v.save()))
     }
