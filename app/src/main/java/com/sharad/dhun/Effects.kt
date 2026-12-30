@@ -172,18 +172,19 @@ uniform float2 turn;
 uniform float top;
 uniform float go;
 uniform float kick;
-float3 inside(float2 c) { float d = length(float2(c.x + 0.3, c.y)); return shade(pong(d * 5.0 - go * 0.7), 0.05 + 0.30 * level(pong(d * 1.3)) + 0.08 * kick); }
+// Inside the set nothing escapes, so its colour tells how close a point comes to the middle on its way round
+float3 inside(float2 c, float trap, float2 last) { float d = sqrt(trap); float ring = pong(d * 4.2 - go * 0.35); float l = level(pong(d * 1.6)); float vein1 = exp(-abs(fract(d * 7.0 - go * 0.15) - 0.5) * 9.0); return shade(ring, 0.07 + 0.42 * l * (0.35 + 0.65 * d) + 0.10 * kick) + tone(pong(d * 2.0 + 0.3)) * vein1 * (0.06 + 0.50 * l) + tone(0.9) * exp(-d * 16.0) * (0.25 + 0.6 * kick) + tone(pong(atan(last.y, last.x) * 0.32)) * 0.05; }
 half4 main(float2 xy) {
     float k = 2.0 * zoom / min(size.x, size.y); float2 p = (xy - size / 2.0) * k;
     float2 c = float2(cam.x - (p.x * turn.y + p.y * turn.x), cam.y + p.x * turn.x - p.y * turn.y);
     float a = c.x - 0.25; float q = a * a + c.y * c.y;
     // Every pixel leaves through the same door at the end. Leaving early here and there left specks on some graphics chips.
     float still = q * (q + a) <= 0.25 * c.y * c.y || (c.x + 1.0) * (c.x + 1.0) + c.y * c.y <= 0.0625 ? 1.0 : 0.0;
-    float2 z = float2(0.0); float2 d = float2(0.0); float r = 0.0; float n = 0.0; float2 mark = float2(9.0); float next = 8.0;
+    float2 z = float2(0.0); float2 d = float2(0.0); float r = 0.0; float n = 0.0; float2 mark = float2(9.0); float next = 8.0; float trap = 9.0;
     for (int i = 0; i < 160; i++) {
-        if (still > 0.5 || n >= top || r > 256.0) break;
+        if ((still > 0.5 && n >= 40.0) || n >= top || r > 256.0) break;
         d = 2.0 * float2(z.x * d.x - z.y * d.y, z.x * d.y + z.y * d.x) + float2(1.0, 0.0);
-        z = float2(z.x * z.x - z.y * z.y, 2.0 * z.x * z.y) + c; r = dot(z, z); n += 1.0;
+        z = float2(z.x * z.x - z.y * z.y, 2.0 * z.x * z.y) + c; r = dot(z, z); n += 1.0; trap = min(trap, r);
         // A point that comes back to where it was will go round for ever
         float2 v = z - mark; if (dot(v, v) < 1e-11) still = 1.0; if (n >= next) { mark = z; next *= 1.6; }
     }
@@ -192,7 +193,7 @@ half4 main(float2 xy) {
     float3 out1 = shade(pong(deep * 0.75 - go), min(1.35, 0.10 + 0.085 * deep * (0.7 + 1.1 * l) + 0.55 * l * min(1.0, deep / 4.0) + 0.15 * kick));
     // How far the edge of the set is, in pixels: threads thinner than one pixel fade instead of sparkling
     float away = sqrt(r) * log(r) / 2.0 / max(length(d), 1e-9) / k;
-    return done(mix(inside(c), out1, free * clamp(away * 1.6, 0.0, 1.0)), xy);
+    return done(mix(inside(c, trap, z), out1, free * clamp(away * 1.6, 0.0, 1.0)), xy);
 }
 """,
     "turing" to BASE + LEVELS + SMOOTH + """
@@ -379,17 +380,29 @@ half4 main(float2 xy) {
 }
 """,
     "fresnel" to BASE + MUSIC + """
-half4 main(float2 xy) {
-    float s = min(size.x, size.y); float2 p = (xy - size / 2.0) / s; float tall = size.y / s; float2 q = p * 1.25;
-    for (int i = 0; i < 5; i++) { float n = float(i) + 1.0; q += float2(sin(q.y * 1.5 * n * 0.7 + t * 0.23 * n + n * 1.7), cos(q.x * 1.4 * n * 0.7 - t * 0.19 * n + n * 0.6)) * (0.30 + 0.06 * bass) / n; }
-    // The film is thicker towards the bottom, as gravity pulls it down. Its thickness, in millionths of a metre, decides the colour.
-    float film = 0.42 + 0.34 * (p.y / tall + 0.5) + 0.17 * sin(q.x * 1.6) + 0.13 * sin(q.y * 2.1 + q.x) + 0.05 * level(fract(length(q) * 0.4)) * sin(length(q) * 9.0 - t * 2.0) + 0.03 * kick;
-    float3 phase = 2.0 * 3.14159265 * 1.33 * max(film, 0.0) / float3(0.650, 0.532, 0.450); float3 light = 0.5 - 0.5 * cos(phase * 2.0) * exp(-film * 0.75);
-    float l = level(clamp(length(p) * 0.8, 0.0, 1.0)); float2 e = float2(cos(q.x * 1.6) + cos(q.y * 2.1 + q.x), cos(q.y * 2.1 + q.x)); float gleam = pow(max(0.0, dot(normalize(float3(e * 0.35, 1.0)), normalize(float3(-0.45, -0.55, 0.75)))), 26.0);
-    float3 c = light * (0.35 + 0.75 * l); c = mix(float3(dot(c, float3(0.3, 0.5, 0.2))), c, 0.80); c = mix(c, c * (0.35 + 1.3 * tone(pong(film * 3.0))), 0.45); return done(c + gleam * (0.35 + 0.5 * loud), xy);
+uniform float hop;
+uniform float wow;
+float fn(float2 p) { float2 i = floor(p); float2 f = p - i; f = f * f * (3.0 - 2.0 * f); return mix(mix(hash(i), hash(i + float2(1.0, 0.0)), f.x), mix(hash(i + float2(0.0, 1.0)), hash(i + float2(1.0, 1.0)), f.x), f.y); }
+float3 air(float2 p, float tall) { float n = fn(p * 2.2 + t * 0.03) * 0.6 + fn(p * 5.0 - t * 0.05) * 0.4; float3 c = mix(NIGHT * 0.6, tone(n) * 0.30, 0.35 + 0.4 * n) * (0.7 + 0.5 * loud); for (int k = 0; k < 2; k++) { float m = float(k); float2 g = p * (3.0 + 2.5 * m) + float2(m * 4.0 + 0.05 * t, -0.04 * t); float2 i = floor(g); float h = hash(i + m * 7.0); float d = length(g - i - 0.5 - 0.5 * (float2(hash(i + 1.0), hash(i + 2.0)) - 0.5)); c += tone(h) * step(0.45, h) * smoothstep(0.34, 0.26, d) * (0.6 + 0.6 * smoothstep(0.16, 0.30, d)) * (0.05 + 0.30 * level(fract(h * 7.0))); } return c; }
+// What a film of thickness [film], in millionths of a metre, gives back of white light
+float3 skin(float film) { float3 phase = 2.0 * 3.14159265 * 1.33 * max(film, 0.0) / float3(0.650, 0.532, 0.450); return 0.5 - 0.5 * cos(phase * 2.0) * exp(-film * 0.55); }
+float4 bubble(float2 p, float2 o, float R, float seed) {
+    float2 v = (p - o) / R; float a = atan(v.y, v.x); v /= 1.0 + (0.020 + 0.030 * abs(hop)) * sin(a * 2.0 + t * 1.3 + seed) + 0.012 * sin(a * 3.0 - t * 1.9 + seed) + 0.05 * hop * cos(a * 2.0); float r = length(v); if (r > 1.0) return float4(0.0); float z = sqrt(max(0.0, 1.0 - r * r)); float3 n = float3(v, z);
+    // Currents in the skin: it is thin above and thick below, and slides round slowly
+    float2 q = float2(atan(n.x, n.z + 0.25) * 1.3 + 0.06 * t + seed, n.y * 1.5); float2 e = float2(fn(q * 1.6 + float2(0.0, 0.10 * t)), fn(q * 1.6 + 7.0 - 0.08 * t)) - 0.5; float swirl = fn(q * float2(1.6, 3.4) + e * 2.6) * 0.65 + fn(q * float2(3.6, 8.0) + e * 4.0 + 3.0) * 0.35; float l = level(clamp(0.5 - 0.5 * n.y, 0.0, 1.0));
+    float film = 0.06 + 0.70 * pow(clamp(n.y * 0.5 + 0.5 + 0.10 * hop, 0.0, 1.0), 1.25) + 0.36 * (swirl - 0.35) + 0.05 * l * sin(n.y * 40.0 - t * 4.0); float edge = pow(1.0 - z, 1.6); float3 c = skin(film * (0.75 + 0.8 * (1.0 - z))); c = mix(c, c * (0.35 + 1.35 * tone(pong(film * 2.2))), 0.42); float black = smoothstep(0.10, 0.02, film); c *= 1.0 - 0.9 * black;
+    float see = (0.16 + 0.95 * edge + 0.40 * l * (0.3 + swirl)) * (0.8 + 0.5 * loud); float3 col = c * see;
+    // Windows and lamps, mirrored on the front and upside down on the back
+    float3 rr = reflect(float3(0.0, 0.0, -1.0), n); float2 w = rr.xy / (0.35 + abs(rr.z)); float2 u = (w - float2(-0.95, -1.05)) / float2(0.46, 0.60); float pane = smoothstep(1.0, 0.86, max(abs(u.x), abs(u.y))) * smoothstep(0.03, 0.08, abs(u.x)) * smoothstep(0.03, 0.07, abs(u.y)); float2 u2 = (w - float2(0.80, 0.98)) / float2(0.30, 0.36); float pane2 = smoothstep(1.0, 0.7, max(abs(u2.x), abs(u2.y))) * smoothstep(0.03, 0.10, abs(u2.x)); col += (pane * 0.75 + pane2 * 0.28) * mix(float3(1.0), c + 0.35, 0.4) * (0.75 + 0.4 * kick); col += float3(1.0) * exp(-length(v - float2(-0.42, -0.50)) * 26.0) * 0.8;
+    col += mix(tone(pong(a * 0.32 + t * 0.03)), float3(1.0), 0.35) * exp(-(1.0 - r) * 46.0) * (0.45 + 0.7 * level(abs(a) / 3.1416)); return float4(col, smoothstep(1.0, 0.985, r) * (0.10 + 0.55 * edge));
 }
-""",
-    "tesla" to BASE + MUSIC + """
+half4 main(float2 xy) {
+    float s = min(size.x, size.y); float2 p = (xy - size / 2.0) / s; float tall = size.y / s; float wide = size.x / s; float2 o = float2(0.025 * sin(t * 0.31), 0.03 * sin(t * 0.43) - 0.02 * hop); float R = 0.40 * (1.0 + 0.05 * hop + 0.05 * wow); float2 v = (p - o) / R; float r = length(v); float2 bend = r < 1.0 ? o + v * R * (1.0 - 0.10 * (1.0 - r * r)) : p; float3 c = air(bend, tall);
+    // Small ones rise in the background and in front
+    for (int k = 0; k < 9; k++) { float n = float(k); float h = hash(float2(n, 3.0)); float life = fract(t * (0.030 + 0.03 * h) + n * 0.37); float2 at = float2((hash(float2(n, 9.0)) - 0.5) * wide * 1.05 + 0.05 * sin(t * 0.7 + n * 2.0), (0.62 - life * 1.24) * tall); float R1 = (0.025 + 0.075 * h * h) * (0.85 + 0.45 * level(n / 8.0) + 0.6 * wow); if (length(p - at) < R1 * 1.05) { float4 b = bubble(p, at, R1, n * 3.7); c = c * (1.0 - b.a) + b.rgb * smoothstep(0.0, 0.08, life) * smoothstep(1.0, 0.92, life); } }
+    if (r < 1.1) { float4 b = bubble(p, o, R, 0.0); c = c * (1.0 - b.a) + b.rgb; } c += tone(0.6) * exp(-abs(r - 1.0) * 9.0) * step(1.0, r) * (0.05 + 0.14 * kick); float burst = 1.0 - wow; c += tone(pong(r * 0.8)) * exp(-abs(r - 1.0 - burst * 2.2) * 14.0) * wow * 0.5; return done(c * (1.0 + 0.1 * c) / (1.0 + 0.22 * c), xy);
+}
+""",    "tesla" to BASE + MUSIC + """
 uniform float2 wave[8];
 uniform float orb;
 float soft(float x) { float i = floor(x); float f = x - i; f = f * f * (3.0 - 2.0 * f); return mix(hash(float2(i, 7.3)), hash(float2(i + 1.0, 7.3)), f) * 2.0 - 1.0; }
@@ -487,6 +500,8 @@ half4 main(float2 xy) {
 }
 """,
     "crowd" to BASE + CLUB + """
+uniform float hop;
+uniform float wow;
 float limb(float2 p, float2 a, float2 b, float r0, float r1) { float2 v = b - a; float k = clamp(dot(p - a, v) / dot(v, v), 0.0, 1.0); return length(p - a - v * k) - mix(r0, r1, k); }
 half4 main(float2 xy) {
     float s = min(size.x, size.y); float2 p = (xy - size / 2.0 + 0.013) / s; float tall = size.y / s; float wide = size.x / s; float px = 1.0 / s; float2 o = float2(0.0, 0.10 * tall); float3 c = NIGHT * 0.7;
@@ -501,16 +516,17 @@ half4 main(float2 xy) {
     for (int row = 0; row < 3; row++) {
         float n = float(row); float big = 0.105 + 0.055 * n; float base = tall * (0.245 + 0.085 * n); float cell = p.x / (big * 1.25) + n * 0.37; float best = 9.0; float who = 0.0;
         for (int k = -1; k < 2; k++) {
-            float i = floor(cell) + float(k); float h1 = hash(float2(i, n * 7.0 + 1.0)); float h2 = hash(float2(i, n * 7.0 + 2.0)); float h3 = hash(float2(i, n * 7.0 + 3.0)); float hop = (0.20 * kick + 0.10 * sin(t * 5.0 + h1 * 6.0) * (0.3 + loud)) * (0.4 + 0.6 * h3); float sway = 0.12 * sin(t * 2.6 + h2 * 6.28);
-            float2 q = float2((cell - i - 0.5 - 0.22 * (h1 - 0.5)) * 1.25, (p.y - base) / big + 0.35 * (h2 - 0.5) + hop); q.x -= sway * (0.6 - q.y) * 0.5; float d = length(q / float2(0.88, 1.0)) - 0.205; d = min(d, limb(q, float2(0.0, 0.16), float2(0.0, 0.34), 0.085, 0.11)); d = min(d, limb(q, float2(-0.19, 0.50), float2(0.19, 0.50), 0.135, 0.135)); d = min(d, limb(q, float2(0.0, 0.55), float2(0.0, 6.0), 0.30, 0.34));
-            float lift1 = h1 > 0.35 ? 1.0 : 0.0; float lift2 = h3 > 0.45 ? 1.0 : 0.0; float w1 = 0.22 * sin(t * 5.2 + h2 * 9.0); float w2 = 0.22 * sin(t * 5.2 + h1 * 9.0 + 1.0);
-            float2 e1 = lift1 > 0.5 ? float2(-0.46, 0.06) : float2(-0.42, 0.85); float2 f1 = lift1 > 0.5 ? float2(-0.36 + w1, -0.52 - 0.12 * kick) : float2(-0.36, 1.2); float2 e2 = lift2 > 0.5 ? float2(0.46, 0.04) : float2(0.42, 0.85); float2 f2 = lift2 > 0.5 ? float2(0.34 + w2, -0.56 - 0.12 * kick) : float2(0.36, 1.2);
-            d = min(d, min(limb(q, float2(-0.26, 0.47), e1, 0.082, 0.062), limb(q, e1, f1, 0.060, 0.044))); d = min(d, min(limb(q, float2(0.26, 0.47), e2, 0.082, 0.062), limb(q, e2, f2, 0.060, 0.044))); d = min(d, min(length(q - f1) - 0.062, length(q - f2) - 0.062)); if (d < best) { best = d; who = h2; }
+            float i = floor(cell) + float(k); float h1 = hash(float2(i, n * 7.0 + 1.0)); float h2 = hash(float2(i, n * 7.0 + 2.0)); float h3 = hash(float2(i, n * 7.0 + 3.0)); float up1 = max(hop, -0.12) * (0.55 + 0.75 * h3) * (0.35 + 0.9 * loud) + 0.30 * wow * (0.5 + 0.5 * sin(t * 9.0 + h1 * 6.0)) * h3 + 0.02 * sin(t * 1.6 + h1 * 6.0); float sway = 0.12 * sin(t * 2.6 + h2 * 6.28);
+            float2 q = float2((cell - i - 0.5 - 0.22 * (h1 - 0.5)) * 1.25, (p.y - base) / big + 0.35 * (h2 - 0.5) + up1); q.x -= sway * (0.6 - q.y) * 0.5; float d = length(q / float2(0.88, 1.0)) - 0.205; d = min(d, limb(q, float2(0.0, 0.16), float2(0.0, 0.34), 0.085, 0.11)); d = min(d, limb(q, float2(-0.19, 0.50), float2(0.19, 0.50), 0.135, 0.135)); d = min(d, limb(q, float2(0.0, 0.55), float2(0.0, 6.0), 0.30, 0.34));
+            float lift1 = h1 > 0.35 ? 1.0 : 0.0; float lift2 = h3 > 0.45 ? 1.0 : 0.0; float w1 = 0.20 * sin(beats * 3.1416 + h2 * 1.6); float w2 = 0.20 * sin(beats * 3.1416 + h1 * 1.6 + 0.6);
+            float2 e1 = lift1 > 0.5 ? float2(-0.46, 0.06) : float2(-0.42, 0.85); float2 f1 = lift1 > 0.5 ? float2(-0.36 + w1, -0.44 - 0.40 * max(hop, 0.0) - 0.15 * wow) : float2(-0.36, 1.2); float2 e2 = lift2 > 0.5 ? float2(0.46, 0.04) : float2(0.42, 0.85); float2 f2 = lift2 > 0.5 ? float2(0.34 + w2, -0.46 - 0.40 * max(hop, 0.0) - 0.15 * wow) : float2(0.36, 1.2);
+            d = min(d, min(limb(q, float2(-0.26, 0.47), e1, 0.082, 0.062), limb(q, e1, f1, 0.060, 0.044))); d = min(d, min(limb(q, float2(0.26, 0.47), e2, 0.082, 0.062), limb(q, e2, f2, 0.060, 0.044))); d = min(d, min(length(q - f1) - 0.062, length(q - f2) - 0.062)); if (h2 > 0.55) { float glow1 = lift1 > 0.5 ? length((q - f1 + float2(0.0, 0.09)) * float2(1.0, 0.7)) : 9.0; c += float3(0.75, 0.86, 1.0) * exp(-glow1 * 16.0) * (1.0 - smoothstep(0.18, 0.42, loud)) * (0.7 + 0.3 * sin(t * 1.3 + h1 * 20.0)); } if (d < best) { best = d; who = h2; }
         }
         float edge = best * big; float3 body = NIGHT * (0.34 - 0.12 * n) + lamp(0.5 + t * 0.03) * 0.035 * (2.0 - n) * loud; float3 rim = lamp(who * 0.5 + beats * 0.125) * exp(min(edge, 0.0) / 0.0045) * (0.55 + 0.6 * loud + 0.5 * kick) * smoothstep(0.55, -0.30, (p.y - base) / big); body += rim * step(edge, 0.0); c = mix(c, body, smoothstep(px, -px, edge));
         c += lamp(0.45 + t * 0.03 + n * 0.1) * 0.045 * loud * smoothstep(0.0, 0.10 * tall, p.y - 0.17 * tall) * (2.0 - n);
     }
     }
+    if (wow > 0.02) { for (int k = 0; k < 3; k++) { float n = float(k); float2 g = float2(p.x * (13.0 + 5.0 * n) + 0.6 * sin(p.y * 6.0 + t + n), p.y * (10.0 + 4.0 * n) - t * (2.2 + 0.7 * n) + n * 5.0); float2 i = floor(g); float h = hash(i + n * 31.0); float2 u = g - i - 0.5; float turn1 = t * (2.0 + 5.0 * h) + h * 20.0; u = rot(u, turn1); float bit = smoothstep(0.17, 0.13, abs(u.x)) * smoothstep(0.02 + 0.08 * abs(cos(turn1 * 1.7)), 0.0, abs(u.y) - 0.02) * step(0.66, h); c = mix(c, lamp(h * 3.0) * 1.5 + 0.15, bit * wow); } }
     return done(1.0 - exp(-c * 1.55), xy);
 }
 """,
@@ -527,7 +543,7 @@ half4 main(float2 xy) {
 """,
     "vinyl" to BASE + CLUB + """
 half4 main(float2 xy) {
-    float s = min(size.x, size.y); float2 p = (xy - size / 2.0 + 0.013) / s; float r = length(p) + 1e-5; float a = atan(p.y, p.x); float px = 1.0 / s; float R = 0.455; float spin = t * 1.15; float far = length(size) / s * 0.5; float3 c = NIGHT * (1.1 - 0.5 * r);
+    float s = min(size.x, size.y); float fit = mix(1.0, 1.24, smoothstep(1.5, 1.9, size.y / size.x)); float2 p = (xy - size / 2.0 + 0.013) / s * fit; float r = length(p) + 1e-5; float a = atan(p.y, p.x); float px = 1.0 / s; float R = 0.455; float spin = t * 1.15; float far = length(size) / s * 0.5; float3 c = NIGHT * (1.1 - 0.5 * r);
     // Around the record: rings of light that leave it on the beat, and the notes standing in a circle
     float q = clamp((r - R) / max(0.05, far - R), 0.0, 1.0); float ring = 0.5 + 0.5 * cos(r * 34.0 - t * 5.0); c += lamp(r * 0.7 - t * 0.05) * pow(ring, 7.0) * (0.04 + 0.42 * level(q)) * (1.0 - 0.5 * q) * step(R, r); float w = a / 6.2831853 * 72.0; float l0 = level(abs(fract(a / 6.2831853 + 0.25) * 2.0 - 1.0)); float top = R + 0.022 + 0.20 * l0; c += lamp(a / 6.2831853 + t * 0.03) * smoothstep(0.38, 0.28, abs(fract(w) - 0.5)) * smoothstep(top + px, top - px, r) * smoothstep(R + 0.012, R + 0.016, r) * (0.55 + 0.6 * l0);
     float in1 = smoothstep(R + px, R - px, r);
@@ -673,9 +689,9 @@ float n3(float3 p) { float3 i = floor(p); float3 f = p - i; f = f * f * (3.0 - 2
 float stars(float2 p, float size1, float seed) { float2 i = floor(p); float2 f = p - i - 0.5; float h = hash(i + seed); float2 o = float2(hash(i + seed + 3.7), hash(i + seed + 8.1)) - 0.5; float d = length(f - o * 0.7); float on = step(0.88, h); return on * (exp(-d * d * size1) + 0.25 * exp(-d * 14.0) * step(0.96, h)) * (0.6 + 0.4 * sin(t * 3.0 + h * 90.0)); }
 half4 main(float2 xy) {
     float s = min(size.x, size.y); float2 p = (xy - size / 2.0) / s; float a = 0.25 * sin(t * 0.05); p = float2(p.x * cos(a) - p.y * sin(a), p.x * sin(a) + p.y * cos(a)); float3 d = normalize(float3(p, 0.95)); float3 o = float3(1.6 * sin(go * 0.11), 1.2 * cos(go * 0.083), go);
-    float3 c = float3(0.0); float left = 1.0; float k = 0.35 + 0.22 * hash(xy * 0.71);
-    for (int i = 0; i < 19; i++) {
-        float3 q = o + d * k; float big = n3(q * 0.42); float mid1 = n3(q * 1.10 + 4.0); float n = big * 0.60 + mid1 * 0.27 + (1.0 - abs(n3(q * 3.1 + mid1 * 1.5) * 2.0 - 1.0)) * 0.16; float open = max(smoothstep(0.25, 1.5, length(q.xy - o.xy)), 0.75 * smoothstep(2.5, 7.0, k)); float dens = pow(smoothstep(0.44, 0.74, n), 1.7) * open; float dust = smoothstep(0.50, 0.68, mid1 * 0.75 + (1.0 - big) * 0.30) * open;
+    float3 c = float3(0.0); float left = 1.0; float k = 0.35 + 0.10 * fract(hash(xy * 0.71) + go * 7.31);
+    for (int i = 0; i < 21; i++) {
+        float3 q = o + d * k; float big = n3(q * 0.42); float mid1 = n3(q * 1.10 + 4.0); float n = big * 0.60 + mid1 * 0.27 + (1.0 - abs(n3(q * 2.9 + mid1 * 2.6 + big * 1.4) * 2.0 - 1.0)) * 0.17; if (n > 0.36) n += (n3(q * 7.3 + mid1 * 3.0) - 0.5) * 0.15; float open = max(smoothstep(0.25, 1.5, length(q.xy - o.xy)), 0.75 * smoothstep(2.5, 7.0, k)); float dens = pow(smoothstep(0.44, 0.74, n), 1.7) * open; float dust = smoothstep(0.50, 0.68, mid1 * 0.75 + (1.0 - big) * 0.30) * open;
         // Young stars sit in the thick of it, one to every few units, and light it from inside
         float3 cell = floor(q / 3.4); float3 at = (cell + 0.5 + (float3(h3(cell), h3(cell + 7.0), h3(cell + 13.0)) - 0.5) * 0.5) * 3.4; float3 v = q - at; float r2 = dot(v, v); float who = h3(cell + 21.0); float lit = (0.16 / (r2 + 0.16)) * step(0.35, who) * (0.35 + 1.1 * mix(bass, loud, step(0.67, who)) + 1.3 * kick);
         float3 gas = mix(tone(clamp(big * 1.7 - 0.45, 0.0, 1.0)), tone(0.95), 0.25 * smoothstep(0.6, 0.8, n)); c += left * (gas * dens * (0.13 + 1.30 * lit)) * (0.85 + 0.5 * loud); left *= 1.0 - clamp(dens * 0.30 + dust * 0.23, 0.0, 0.9); k += 0.22 + k * 0.10; if (left < 0.03) break;

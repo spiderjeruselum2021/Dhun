@@ -23,7 +23,7 @@ class PandaStage(private val rnd: Random) : Shaped() {
     /** Half a peach, tumbling. */
     private class Half(val body: Fruit, var x: Float, var y: Float, var z: Float, var vx: Float, var vy: Float, var vz: Float, val side: Int, val turn: FloatArray, val rx: Float, val ry: Float, val rz: Float) { var age = 0f }
     private class Ring(val x: Float, val y: Float, val z: Float, val c: Int, val big: Float) { var age = 0f }
-    private class Arm { var a = 0f; var from = 0f; var to = 0f; var strike = 9f; val past = FloatArray(9); val since = FloatArray(9) { 9f }; var hit = 0f }
+    private class Arm { var a = 0f; var from = 0f; var to = 0f; var strike = 9f; val past = FloatArray(9); val since = FloatArray(9) { 9f }; var hit = 0f; var w = 0f; var wV = 0f; var push = 0f; var pushV = 0f; var way = 0 }
 
     private val blocks = ArrayList<Block>(); private val motes = ArrayList<Mote>(); private val halves = ArrayList<Half>(); private val rings = ArrayList<Ring>(); private val arms = Array(2) { Arm() }
     private val steps = FloatArray(7); private var stepN = 0; private var sinceSoon = 9f; private var gapNow = 0.5f; private var turnNext = 0; private var count = 0
@@ -75,14 +75,19 @@ class PandaStage(private val rnd: Random) : Shaped() {
     private fun body(o: FloatArray, x: Float, y: Float, z: Float) { val b = y - 0.25f; o[0] = x * leanC + b * leanS; o[1] = 0.25f - dip - x * leanS + b * leanC; o[2] = z }
 
     /** The hand, and the way the blade points, for an arm that goes from raised (0) to lowered (1). */
-    private fun pose(a: Float) {
-        val f = mixed(1.04f, -0.74f, a); val g = mixed(1.52f, -1.12f, a); val out = max(0f, cos(f))
-        hold[0] = 0.60f + 0.62f * cos(f); hold[1] = 1.38f + 0.64f * sin(f); hold[2] = 0.28f + 0.42f * out
+    private fun pose(a: Float, w: Float = a, way: Int = 0) {
+        // [w] is the wrist, which follows the arm and flicks past it; [way] bends the path of the cut: wide, or close in front of the body
+        val f = mixed(1.04f, -0.74f, a); val g = mixed(1.52f, -1.12f, w); val out = max(0f, cos(f)); val mid = (4 * a * (1 - a)).coerceIn(0f, 1f); val reach = if (way == 1) 0.10f else if (way == 2) -0.07f else 0f
+        hold[0] = 0.60f + (0.62f + reach * mid) * cos(f); hold[1] = 1.38f + 0.64f * sin(f) + (if (way == 2) 0.07f * mid else 0f); hold[2] = 0.28f + 0.42f * out + (if (way == 2) 0.16f * mid else 0f)
         val x = cos(g); val y = sin(g); val z = 0.10f + 0.24f * max(0f, cos(g)); val d = sqrt(x * x + y * y + z * z); hold[3] = x / d; hold[4] = y / d; hold[5] = z / d
     }
     private fun place(i: Int) {
-        val z = if (i == 0) -1 else 1; pose(arms[i].a); body(shoulder[i], z * 0.47f, 1.36f, 0.04f); body(hand[i], z * hold[0], hold[1], hold[2])
-        body(elbow[i], z * ((0.47f + hold[0]) / 2 + 0.05f), (1.36f + hold[1]) / 2 - 0.15f, hold[2] / 2 - 0.04f)
+        val z = if (i == 0) -1 else 1; val r = arms[i]; pose(r.a, r.w, r.way)
+        // The shoulder is pushed forward and up by its own blow, and drawn back by the other's
+        val sx = 0.47f + 0.02f * r.push; val sy = 1.36f + 0.05f * (hold[1] - 1.38f) + 0.03f * r.push; val sz = 0.04f + 0.13f * r.push - 0.08f * arms[1 - i].push; body(shoulder[i], z * sx, sy, sz); body(hand[i], z * hold[0], hold[1], hold[2])
+        // Two bones of fixed length: the elbow lies on the ring that both can reach, outwards and down
+        val dx = hold[0] - sx; val dy = hold[1] - sy; val dz = hold[2] - sz; val d = sqrt(dx * dx + dy * dy + dz * dz).coerceAtLeast(0.05f); val up = max(0.47f, d * 0.505f); val fore = max(0.46f, d * 0.505f); val along1 = (up * up - fore * fore + d * d) / (2 * d); val bow = sqrt(max(0f, up * up - along1 * along1)); val ux = dx / d; val uy = dy / d; val uz = dz / d
+        var px = 0.55f; var py = -0.80f + 0.25f * r.push; var pz = -0.35f; val k = px * ux + py * uy + pz * uz; px -= k * ux; py -= k * uy; pz -= k * uz; val o = bow / sqrt(px * px + py * py + pz * pz + 1e-5f); body(elbow[i], z * (sx + ux * along1 + px * o), sy + uy * along1 + py * o, sz + uz * along1 + pz * o)
         body(grip[i], z * (hold[0] + hold[3] * 0.24f), hold[1] + hold[4] * 0.24f, hold[2] + hold[5] * 0.24f); body(tip[i], z * (hold[0] + hold[3] * 1.52f), hold[1] + hold[4] * 1.52f, hold[2] + hold[5] * 1.52f)
     }
 
@@ -187,13 +192,15 @@ class PandaStage(private val rnd: Random) : Shaped() {
 
     private fun swing(dt: Float, quiet: Boolean) {
         // Every arm strikes a moment before its block is due, so the blade meets it exactly on the beat
-        for (b in blocks) if (!b.struck && b.due < early) { b.struck = true; val r = arms[b.side]; r.from = r.a; r.to = if (r.to > 0.5f) 0f else 1f; r.strike = 0f }
+        for (b in blocks) if (!b.struck && b.due < early) { b.struck = true; val r = arms[b.side]; r.from = r.a; r.to = if (r.to > 0.5f) 0f else 1f; r.strike = 0f; r.way = rnd.nextInt(3) }
         for (i in 0..1) {
             val r = arms[i]; r.strike += dt; r.hit = max(0f, r.hit - dt * 3.5f); for (k in 0..8) r.since[k] += dt
-            System.arraycopy(r.past, 0, r.past, 1, 8); System.arraycopy(r.since, 0, r.since, 1, 8); r.past[0] = r.a; r.since[0] = 0f
+            System.arraycopy(r.past, 0, r.past, 1, 8); System.arraycopy(r.since, 0, r.since, 1, 8); r.past[0] = r.w; r.since[0] = 0f
             val q = r.strike / 0.15f; var next = 9f; for (b in blocks) if (b.side == i && !b.struck) next = min(next, b.due)
             val back = smooth(1 - (next - early) / 0.30f) * 0.12f * (if (r.to > 0.5f) 1 else -1); val rest = if (quiet) 0.08f * sin(clock * 1.3f + i * 2) else 0f
             r.a = if (q < 1) mixed(r.from, r.to, smooth(q)) else { val z = r.strike - 0.15f; r.to + (if (r.to > r.from) 1 else -1) * 0.13f * exp(-z * 9f) * sin(z * 26f) + (if (next < 8f) back else rest) }
+            // The wrist is on a spring, so the blade trails at the start of a blow and whips through at its end; the shoulder gives way
+            repeat(3) { r.wV += ((r.a - r.w) * 2600 - r.wV * 72) * dt / 3; r.w = (r.w + r.wV * dt / 3).coerceIn(-0.35f, 1.35f); r.pushV += (((if (q < 1.3f) 1f else 0f) - r.push) * 260 - r.pushV * 20) * dt / 3; r.push += r.pushV * dt / 3 }
             // Embers fall from a blade while it is quick
             if (q < 1.2f && motes.size < 330) repeat(2) { val c = hue[i]; val on = 0.4f + 0.6f * rnd.nextFloat(); motes += Mote(2, mixed(grip[i][0], tip[i][0], on), mixed(grip[i][1], tip[i][1], on), mixed(grip[i][2], tip[i][2], on), (rnd.nextFloat() - 0.5f) * 0.8f, 0.4f * rnd.nextFloat(), (rnd.nextFloat() - 0.5f) * 0.6f, c, 0.016f + 0.012f * rnd.nextFloat(), 0.7f + 0.6f * rnd.nextFloat()) }
         }
@@ -398,13 +405,13 @@ class PandaStage(private val rnd: Random) : Shaped() {
         val z = if (i == 0) -1 else 1; val r = arms[i]; val c = hue[i]; light = true; pour(); n = 0
         fun end(o: Float) { val x = z * (hold[0] + hold[3] * o); val y = hold[1] + hold[4] * o - 0.25f; see(x * leanC + y * leanS, 0.25f - dip - x * leanS + y * leanC, hold[2] + hold[5] * o) }
         // The sheet of light it leaves behind while it is quick
-        var a = r.a; var t = 0f
+        var a = r.w; var t = 0f
         for (k in 0..7) {
             val b = r.past[k]; val t1 = r.since[k] + m.dt; if (t1 > 0.11f) break
             if (abs(a - b) > 0.004f) for (j in 0 until 5) {
                 fun strength(q: Float): Float { val o = max(0f, 1 - mixed(t, t1, q) / 0.11f); return o * o * (3 - 2 * o) }
-                val o0 = strength(j / 5f); val o1 = strength((j + 1) / 5f); val none = c and 0xFFFFFF; val pale = blend(c, -1, 0.35f); pose(mixed(a, b, j / 5f)); end(0.95f); val ax = at[0]; val ay = at[1]; end(1.25f); val bx = at[0]; val by = at[1]; end(1.52f); val dx = at[0]; val dy = at[1]
-                pose(mixed(a, b, (j + 1) / 5f)); end(0.95f); val ex = at[0]; val ey = at[1]; end(1.25f); val fx = at[0]; val fy = at[1]; end(1.52f); val gx = at[0]; val gy = at[1]
+                val o0 = strength(j / 5f); val o1 = strength((j + 1) / 5f); val none = c and 0xFFFFFF; val pale = blend(c, -1, 0.35f); pose(mixed(a, b, j / 5f), mixed(a, b, j / 5f), r.way); end(0.95f); val ax = at[0]; val ay = at[1]; end(1.25f); val bx = at[0]; val by = at[1]; end(1.52f); val dx = at[0]; val dy = at[1]
+                pose(mixed(a, b, (j + 1) / 5f), mixed(a, b, (j + 1) / 5f), r.way); end(0.95f); val ex = at[0]; val ey = at[1]; end(1.25f); val fx = at[0]; val fy = at[1]; end(1.52f); val gx = at[0]; val gy = at[1]
                 val m0 = fade(c, 0.30f * o0); val m1 = fade(c, 0.34f * o1); val e0 = fade(pale, 0.60f * o0); val e1 = fade(pale, 0.60f * o1)
                 tri(ax, ay, ex, ey, fx, fy, none, none, m1); tri(ax, ay, fx, fy, bx, by, none, m1, m0); tri(bx, by, fx, fy, gx, gy, m0, m1, e1); tri(bx, by, gx, gy, dx, dy, m0, e1, e0)
             }

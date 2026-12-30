@@ -58,6 +58,17 @@ class Mood {
     var soon = -1f
     var bars = FloatArray(28)
     var gain = 1f
+    /** The length of the song in seconds, or 0 when it is not known. */
+    var length = 0f
+    /** Springs and slow followers for things that have weight. [beatIn] has to be called once for every picture. */
+    var hop = 0f; private set
+    var wow = 0f; private set
+    private var hopV = 0f; private val slow = FloatArray(28); private var seen = 0
+    fun calm(a: Float): Float { val x = a.coerceIn(0f, 1f) * 27; val i = min(26, x.toInt()); return slow[i] + (slow[i + 1] - slow[i]) * (x - i) }
+    fun beatIn() {
+        val d = min(0.05f, dt); if (beats != seen) { seen = beats; hopV += 4.2f + 2.4f * bass }; val n = if (d > 0.02f) 2 else 1; repeat(n) { hopV += (-hop * 210 - hopV * 15) * d / n; hop += hopV * d / n }
+        val aim = if (drop > 0) min(1f, drop * 1.1f) else 0f; wow = if (aim > wow) wow + (aim - wow) * (1 - exp(-d * 14)) else max(aim, wow - d * 0.5f); for (i in 0..27) { val l = level(i / 27f); slow[i] += (l - slow[i]) * min(1f, d * (if (l > slow[i]) 9f else 2.8f)) }
+    }
 
     /** How loud the music is at one place between the low notes (0) and the high ones (1). */
     fun level(q: Float): Float {
@@ -109,6 +120,15 @@ abstract class Strokes {
     }
     protected fun paint() { if (n > 0) { put1(xy, n); e.mesh(xy, n, ink) }; n = 0 }
     protected fun dots(wide: Float, c: Int) { if (n > 0 && wide > 0.3f) { put1(xy, n); e.dots(xy, n, wide, c) }; n = 0 }
+
+    /** Dots at the first [k] numbers of [xy], which stay as they are for the next layer. */
+    protected fun spots(k: Int, wide: Float, c: Int) { if (k <= 0) return; if (!filmed && !leaning) e.dots(xy, k, wide, c) else { if (copy.size < k) copy = FloatArray(max(k, 4096)); System.arraycopy(xy, 0, copy, 0, k); put1(copy, k); e.dots(copy, k, wide, c) } }
+    private var copy = FloatArray(0)
+    private val haze by lazy { Effect("backdrop") }; private var hazeT = 0f
+    /** Fog, stars and a shine on the floor, in the colours in use: for figures of light that would otherwise hang in the dark. */
+    protected fun air() { hazeT = (hazeT + m.dt * (0.35f + 1.5f * m.loud)) % 4000f; val x = haze; x.put("cam", 0.02f * sin(hazeT * 0.13f), 0.015f * sin(hazeT * 0.17f), 0.96f - 0.03f * m.build); x.put("t", hazeT); x.put("kick", m.kick); x.put("bass", m.bass); x.put("loud", m.loud); x.put("go", hazeT); x.put("hit", m.kick); x.put("hat", m.hat); x.put("calmness", 1f); give(x) }
+    /** The whole figure leans in while the music builds, and swells on a drop and a little on every beat. */
+    protected fun breathe() = film(0.010f * s * sin(hazeT * 0.21f), 0.008f * s * sin(hazeT * 0.27f), 1f / (1f + 0.035f * m.hop - 0.12f * m.build + 0.20f * m.wow))
 
     // A camera over everything, and under it a figure that can lean, squash and stretch as a whole
     private val lens = floatArrayOf(1f, 0f, 0f, 1f, 0f, 0f); private val stance = floatArrayOf(1f, 0f, 0f, 1f, 0f, 0f); private var filmed = false; private var leaning = false
@@ -233,17 +253,21 @@ class Patterns(private val rnd: Random = Random.Default) : Strokes() {
     /** A bright closed line through the points a [Trail] gives. */
     fun crown(trail: Trail, easel: Easel, wide: Float, colour: Int) { e = easel; w = e.w; h = e.h; n = max(0, trail.head(easel, xy) - 2); if (n > 4) glowing(wide, colour, 1f, true) }
 
+    private val revival by lazy { RevivalStage(rnd) }
+
     fun draw(style: VizStyle, easel: Easel, mood: Mood, colours: IntArray) {
+        if (style == VizStyle.Newton || style == VizStyle.Gauss || style == VizStyle.Fourier || style == VizStyle.Lorenz) return revival.draw(style, easel, mood, colours)
         if (!begin(easel, mood, colours)) return
+        if (style == VizStyle.Pythagoras || style == VizStyle.Fibonacci || style == VizStyle.Euler || style == VizStyle.Lissajous || style == VizStyle.Koch) { air(); breathe() }
         when (style) {
-            VizStyle.Pythagoras -> pythagoras(); VizStyle.Fibonacci -> fibonacci(); VizStyle.Newton -> newton()
-            VizStyle.Euler -> euler(); VizStyle.Gauss -> gauss(); VizStyle.Fourier -> fourier()
+            VizStyle.Pythagoras -> pythagoras(); VizStyle.Fibonacci -> fibonacci()
+            VizStyle.Euler -> euler()
             VizStyle.Sierpinski -> sierpinski(); VizStyle.Cantor -> cantor(); VizStyle.Pascal -> pascal(); VizStyle.Koch -> koch()
-            VizStyle.Mandelbrot -> mandelbrot(); VizStyle.Lorenz -> lorenz(); VizStyle.Voronoi -> voronoi(); VizStyle.Hilbert -> hilbert()
+            VizStyle.Mandelbrot -> mandelbrot(); VizStyle.Voronoi -> voronoi(); VizStyle.Hilbert -> hilbert()
             VizStyle.Penrose -> penrose(); VizStyle.Lissajous -> lissajous(); VizStyle.Conway -> conway(); VizStyle.Turing -> turing()
             else -> {}
         }
-        e.add = false
+        unfilm(); e.add = false
     }
 
     // ---- Pythagoras: every square carries two smaller ones on a right-angled triangle, and their areas add up to its own
@@ -308,7 +332,7 @@ class Patterns(private val rnd: Random = Random.Default) : Strokes() {
                     i += 8
                 }
                 val c = pong(k / 4f + m.t * 0.1f); val held = n
-                if (held > 0) { e.dots(xy, held, size, shade(c, 0.35f + 0.5f * l + 0.4f * wave)); e.dots(xy, held, size * 0.52f, shade(c, 0.75f + 0.55f * l + 0.4f * wave)) }
+                if (held > 0) { spots(held, size, shade(c, 0.35f + 0.5f * l + 0.4f * wave)); spots(held, size * 0.52f, shade(c, 0.75f + 0.55f * l + 0.4f * wave)) }
                 n = 0
             }
         }
@@ -316,54 +340,6 @@ class Patterns(private val rnd: Random = Random.Default) : Strokes() {
 
     // ---- Newton: white light bent by glass, each colour by its own amount
 
-    private fun newton() {
-        val turn = m.t * 0.16f; val r = s * (0.17f + 0.012f * m.kick)
-        val bands = 16; val corner = TAU / 6
-        val into = (54 + 5 * sin(m.t * 0.45f)) * TAU / 360
-        e.add = true
-        for (k in 0 until 3) {
-            val a = turn + k * TAU / 3
-            val gx = cx + cos(a) * r * 0.866f; val gy = cy + sin(a) * r * 0.866f
-            val back = a - into
-            val fx = gx + cos(back) * far * 1.5f; val fy = gy + sin(back) * far * 1.5f
-            for ((wide, al) in listOf(0.040f to 0.06f, 0.018f to 0.16f, 0.006f to 0.9f)) { p(fx, fy); p(gx, gy); lines(s * wide * (0.8f + 0.7f * m.loud), fade(-1, al * (0.6f + 0.5f * m.loud))) }
-            // Snell's law, once on the way in and once on the way out
-            val out = a + corner * 2; val ox = cx + cos(out) * r * 0.866f; val oy = cy + sin(out) * r * 0.866f
-            for (b in 0..bands) {
-                val glass = 1.42f + 0.29f * b / bands
-                val inside = asin(sin(into) / glass)
-                val leave = asin((glass * sin(corner - inside)).coerceIn(-1f, 1f))
-                spread[b] = out + leave
-            }
-            val ex = -sin(out); val ey = cos(out)
-            for (b in 0 until bands) {
-                val q = b / (bands - 1f); val l = m.level(q * 0.9f); val c = rainbow(q)
-                val u0 = (b / bands.toFloat() - 0.5f) * r * 0.55f; val u1 = ((b + 1f) / bands - 0.5f) * r * 0.55f
-                val x0 = ox + ex * u0; val y0 = oy + ey * u0; val x1 = ox + ex * u1; val y1 = oy + ey * u1
-                val len = far * (0.55f + 1.1f * l)
-                val x2 = x1 + cos(spread[b + 1]) * len; val y2 = y1 + sin(spread[b + 1]) * len; val x3 = x0 + cos(spread[b]) * len; val y3 = y0 + sin(spread[b]) * len
-                val c0 = fade(c, 0.60f + 0.4f * l); val c1 = fade(c, 0.02f)
-                tri(x0, y0, x1, y1, x2, y2, c0, c0, c1); tri(x0, y0, x2, y2, x3, y3, c0, c1, c1)
-                if (b == 0) { val v = spread[0] - 1.5708f; tri(x0, y0, x3, y3, x0 + cos(v) * 1.5f, y0 + sin(v) * 1.5f, c0, c1, c and 0xFFFFFF) }
-                if (b == bands - 1) { val v = spread[bands] + 1.5708f; tri(x1, y1, x2, y2, x1 + cos(v) * 1.5f, y1 + sin(v) * 1.5f, c0, c1, c and 0xFFFFFF) }
-                // Its path inside the glass
-                p2(gx, gy, (x0 + x1) / 2, (y0 + y1) / 2, r * 0.02f, fade(c, 0.35f))
-            }
-            paint()
-        }
-        e.add = false
-        // The crystal itself
-        for (k in 0 until 6) {
-            val a = turn + corner * (k + 0.5f); val b = a + corner; val q = 0.5f + 0.5f * cos(a + corner / 2 + 1.2f)
-            val c = fade(blend(tone(q), -1, 0.35f), 0.10f + 0.28f * q); val c0 = fade(-1, 0.05f + 0.25f * m.kick)
-            tri(cx, cy, cx + cos(a) * r, cy + sin(a) * r, cx + cos(b) * r, cy + sin(b) * r, c0, c, c)
-        }
-        paint()
-        for (k in 0 until 6) { val a = turn + corner * (k + 0.5f); p(cx, cy); p(cx + cos(a) * r, cy + sin(a) * r) }
-        lines(max(1f, s * 0.0016f), fade(-1, 0.28f))
-        for (k in 0 until 6) { val a = turn + corner * (k + 0.5f); p(cx + cos(a) * r, cy + sin(a) * r) }
-        glowing(s * 0.0035f, blend(tone(0.5f), -1, 0.5f), 0.9f, true)
-    }
     private val spread = FloatArray(17)
     /** A thin line inside a mesh. */
     private fun p2(ax: Float, ay: Float, bx: Float, by: Float, wide: Float, c: Int) {
@@ -383,7 +359,7 @@ class Patterns(private val rnd: Random = Random.Default) : Strokes() {
         val up = h >= w; val long = max(w, h) * 1.16f; val turns = 3.2f * long / s; val steps = (turns * 40).toInt().coerceAtMost(440)
         val spin = m.t * 1.5f; val layers = 10
         fun put(u: Float, y: Float, z: Float) { val a = (u - 0.5f) * long + z * 0.34f; if (up) p(cx + y, cy + a) else p(cx + a, cy + y) }
-        fun size(u: Float) = s * (0.16f + 0.20f * m.level(abs(u - 0.5f) * 1.9f) + 0.03f * m.kick)
+        fun size(u: Float) = s * (0.16f + 0.20f * m.calm(abs(u - 0.5f) * 1.9f) + 0.03f * m.hop)
         // The arm that turns, drawn at moments along the way
         for (i in 0..steps step 3) { val u = i / steps.toFloat(); val a = u * turns * TAU + spin; val r = size(u); put(u, -cos(a) * r, -sin(a) * r); put(u, cos(a) * r, sin(a) * r) }
         lines(max(1f, s * 0.002f), fade(tone(0.5f), 0.22f))
@@ -417,34 +393,6 @@ class Patterns(private val rnd: Random = Random.Default) : Strokes() {
     private val hills = FloatArray(33 * 33)
     private val px = FloatArray(33 * 33); private val py = FloatArray(33 * 33)
 
-    private fun gauss() {
-        val g = 33; val turn = m.t * 0.14f; val ca = cos(turn); val sa = sin(turn)
-        val wide = max(w * 0.85f, h * 0.60f)
-        for (j in 0 until g) for (i in 0 until g) {
-            val x = i / (g - 1f) * 2 - 1; val y = j / (g - 1f) * 2 - 1; var z = 0f
-            for (b in 0 until 7) {
-                val a = b * TAU / 6 + m.t * 0.1f; val d = if (b == 6) 0f else 0.58f + 0.1f * sin(m.t * 0.3f + b)
-                val dx = x - cos(a) * d; val dy = y - sin(a) * d; val l = m.level(if (b == 6) 0.04f else (b + 1) / 7f)
-                z += (0.10f + (if (b == 6) 1.05f else 0.72f) * l) * exp(-(dx * dx + dy * dy) / (if (b == 6) 0.060f else 0.034f))
-            }
-            z += 0.03f * sin(hypot(x, y) * 14 - m.time * 3) * (0.3f + m.kick)
-            hills[j * g + i] = z
-            val rx = x * ca - y * sa; val ry = x * sa + y * ca; val near = 1 / (1.75f - 0.42f * ry)
-            px[j * g + i] = cx + rx * wide * 1.5f * near; py[j * g + i] = cy + (ry * 0.62f - z * 0.62f + 0.16f) * wide * 1.5f * near
-        }
-        // Solid faces from the far edge to the near one, so nearer hills hide those behind
-        val back = ca >= 0; val side = sa >= 0
-        val jr = if (back) 0 until g - 1 else g - 2 downTo 0; val ir = if (side) 0 until g - 1 else g - 2 downTo 0
-        fun cell(i: Int, j: Int) {
-            val a = j * g + i; val b = a + 1; val c = a + g + 1; val d = a + g
-            fun c(k: Int) = shade(0.05f + hills[k] * 0.95f, 0.10f + 0.62f * hills[k])
-            tri(px[a], py[a], px[b], py[b], px[c], py[c], c(a), c(b), c(c)); tri(px[a], py[a], px[c], py[c], px[d], py[d], c(a), c(c), c(d))
-            val t = (hills[a] + hills[c]) / 2; val l = shade(0.05f + t, 0.42f + 1.0f * t); val k = s * 0.0034f
-            p2(px[a], py[a], px[b], py[b], k, l); p2(px[a], py[a], px[d], py[d], k, l)
-        }
-        if (abs(ca) > abs(sa)) for (j in jr) for (i in ir) cell(i, j) else for (i in ir) for (j in jr) cell(i, j)
-        paint()
-    }
 
     // ---- Fourier: any closed curve is a sum of turning circles
 
@@ -452,48 +400,8 @@ class Patterns(private val rnd: Random = Random.Default) : Strokes() {
     private var fold = 0; private var foldAt = -1; private var foldBlend = 1f; private var foldWas = 0
     private val arm = FloatArray(6)
 
-    private fun fourierAt(f: Int, a: Float, out: FloatArray): Unit {
-        // Turning speeds 1, 1-f, 1+f, 1-2f, 1+2f give a figure with f equal corners
-        var x = 0f; var y = 0f
-        for (k in 0 until 5) { val v = speed(f, k); x += arm[k] * cos(v * a); y += arm[k] * sin(v * a) }
-        out[0] = x; out[1] = y
-    }
-    private fun speed(f: Int, k: Int) = when (k) { 0 -> 1; 1 -> 1 - f; 2 -> 1 + f; 3 -> 1 - 2 * f; else -> 1 + 2 * f }
     private val pt = FloatArray(2)
 
-    private fun fourier() {
-        val turnNow = m.beats / 16
-        if (turnNow != foldAt) { if (foldAt >= 0) { foldWas = fold; fold = (fold + 1) % folds.size; foldBlend = 0f }; foldAt = turnNow }
-        foldBlend = min(1f, foldBlend + m.dt * 0.9f)
-        val sizes = floatArrayOf(1f, 0.42f, 0.24f, 0.15f, 0.10f)
-        for (k in 0 until 5) arm[k] = sizes[k] * (0.45f + 1.0f * m.level(k * 0.2f)) * (if (k % 2 == 1) sin(m.t * (0.21f + 0.05f * k) + k).let { 0.55f + 0.6f * it } else 1f)
-        val room = s * (0.42f + 0.05f * m.bass) / (arm.sumOf { abs(it).toDouble() }.toFloat() + 0.05f); val spin = m.t * 0.1f; val f0 = folds[foldWas]; val f1 = folds[fold]; val steps = 420
-        fun trace(scale: Float, turn: Float) {
-            val c = cos(turn); val z = sin(turn)
-            for (i in 0 until steps) {
-                val a = i * TAU / steps; fourierAt(f1, a, pt); var x = pt[0]; var y = pt[1]
-                if (foldBlend < 1) { val b = foldBlend * foldBlend * (3 - 2 * foldBlend); fourierAt(f0, a, pt); x = pt[0] + (x - pt[0]) * b; y = pt[1] + (y - pt[1]) * b }
-                p(cx + (x * c - y * z) * scale, cy + (x * z + y * c) * scale)
-            }
-        }
-        e.add = true
-        for (k in 7 downTo 1) { trace(room * (1 + 0.36f * k), spin - k * 0.09f); line(max(1f, s * 0.0035f), fade(tone(pong(k * 0.28f - m.t * 0.2f)), 0.14f + 0.5f * m.level(k / 8f)), true) }
-        trace(room, spin)
-        val held = n
-        val rim = fade(tone(0.3f), 0.10f + 0.18f * m.bass); val none = tone(0.3f) and 0xFFFFFF
-        for (i in 0 until held step 2) { val j = (i + 2) % held; q(cx, cy, cx, cy, xy[i], xy[i + 1], xy[j], xy[j + 1], none, rim) }
-        pour(); glowing(s * (0.005f + 0.004f * m.bass), tone(0.55f), 1f, true)
-        // The machine that draws it
-        val a = m.t * 0.8f; val c = cos(spin); val z = sin(spin); var x = 0f; var y = 0f
-        for (k in 0 until 5) {
-            val r = arm[k] * room; val v = speed(f1, k); val nx = x + arm[k] * cos(v * a); val ny = y + arm[k] * sin(v * a)
-            val sx = cx + (x * c - y * z) * room; val sy = cy + (x * z + y * c) * room; val tx = cx + (nx * c - ny * z) * room; val ty = cy + (nx * z + ny * c) * room
-            arc(sx, sy, r); line(max(1f, s * 0.0024f), fade(tone(1f), 0.55f), true)
-            p(sx, sy); p(tx, ty); lines(max(1f, s * 0.004f), fade(-1, 0.75f))
-            x = nx; y = ny
-            if (k == 4) { p(tx, ty); e.dots(xy, n, s * 0.05f, fade(tone(1f), 0.3f)); dots(s * (0.020f + 0.012f * m.kick), -1) }
-        }
-    }
 
     private fun arc(x: Float, y: Float, r: Float) {
         val steps = (24 + r / s * 90).toInt().coerceAtMost(200)
@@ -582,9 +490,9 @@ class Patterns(private val rnd: Random = Random.Default) : Strokes() {
                     if (r == 0) break
                 }
                 val held = n; n = 0; if (held == 0) continue
-                if (v == 0) { e.dots(xy, held, cell * (0.16f + 0.16f * l), shade(0f, 0.30f + 0.3f * l)); continue }
+                if (v == 0) { spots(held, cell * (0.16f + 0.16f * l), shade(0f, 0.30f + 0.3f * l)); continue }
                 val c = if (d == 2) pong(r * 0.08f - m.t * 0.3f) else (v - 1) / (d - 2f); val size = cell * (0.48f + 0.42f * l + 0.18f * edge)
-                e.dots(xy, held, size, shade(c, 0.35f + 0.45f * l + 0.3f * edge)); e.dots(xy, held, size * 0.55f, shade(c, 0.72f + 0.55f * l + 0.4f * edge))
+                spots(held, size, shade(c, 0.35f + 0.45f * l + 0.3f * edge)); spots(held, size * 0.55f, shade(c, 0.72f + 0.55f * l + 0.4f * edge))
             }
         }
     }
@@ -702,25 +610,6 @@ class Patterns(private val rnd: Random = Random.Default) : Strokes() {
         out
     }
 
-    private fun lorenz() {
-        val count = storm.size / 3; val turn = -0.785f + 0.75f * sin(m.t * 0.22f); val c = cos(turn); val z = sin(turn); val tip = 0.25f * sin(m.t * 0.23f)
-        val ct = cos(tip); val st = sin(tip); val wide = min(s * 0.56f, w * 0.445f) * (1 + 0.05f * m.bass); val tall = min(h * 0.42f, wide * 1.6f)
-        fun put(i: Int) {
-            val x = storm[i * 3] * c - storm[i * 3 + 1] * z; val d = storm[i * 3] * z + storm[i * 3 + 1] * c; val y = -storm[i * 3 + 2]
-            val near = 1 / (1 - 0.22f * (d * ct - y * st)); p(cx + x * wide * near, cy + (y * ct + d * st) * tall * near)
-        }
-        e.add = true
-        val chunk = 50; val pulse = m.t * 0.10f
-        for (j in 0 until count - chunk step chunk) {
-            val q = j / count.toFloat(); val l = m.level(fract(q * 3)); val hot = (1 - fract(q * 2 - pulse)).pow(5)
-            for (i in j..j + chunk) put(i)
-            val col = tone(pong(q * 4 + m.t * 0.08f))
-            line(s * (0.006f + 0.010f * l), fade(col, 0.07f + 0.13f * l + 0.18f * hot), keep = true); line(s * (0.0016f + 0.0022f * l + 0.002f * hot), fade(blend(col, -1, 0.5f * hot), 0.42f + 0.4f * l + 0.3f * hot))
-        }
-        // Sparks that ride along it
-        for (k in 0 until 26) { val at = fract(k / 26f + m.t * 0.018f) * (count - 1); put(at.toInt()) }
-        val held = n; e.dots(xy, held, s * (0.030f + 0.03f * m.kick), fade(tone(1f), 0.28f)); dots(s * (0.009f + 0.006f * m.kick), -1)
-    }
 
     // ---- Voronoi: every place belongs to its nearest point
 

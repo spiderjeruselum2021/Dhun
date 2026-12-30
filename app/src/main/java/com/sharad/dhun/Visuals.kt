@@ -119,7 +119,7 @@ private fun dot(i: Int, j: Int = 0): Float { val x = sin(i * 127.1f + j * 311.7f
 private val SHARP = setOf(VizStyle.Plasma, VizStyle.Pools, VizStyle.Chrome, VizStyle.Fire, VizStyle.Mandelbrot, VizStyle.Turing)
     .plus(VizStyle.entries.filter { it.chip }).plus(VizStyle.Tesla).plus(VizStyle.Panda).plus(VizStyle.Ride).plus(listOf(VizStyle.Ocean, VizStyle.Indraloka, VizStyle.Samurai))
 /** How sharp a visual is drawn at best. Nothing in a cloud has an edge, so the nebula needs only half, which is four times less work. */
-private fun finest(s: VizStyle) = when (s) { VizStyle.Nebula -> 0.5f; VizStyle.Threads, VizStyle.Street, VizStyle.Web -> 0.62f; VizStyle.Symphony, VizStyle.Creation, VizStyle.Squares, VizStyle.Lake, VizStyle.Silk, VizStyle.Plume -> 0.8f; else -> 1f }
+private fun finest(s: VizStyle) = when (s) { VizStyle.Nebula -> 0.62f; VizStyle.Threads, VizStyle.Street, VizStyle.Web -> 0.62f; VizStyle.Symphony, VizStyle.Creation, VizStyle.Squares, VizStyle.Lake, VizStyle.Silk, VizStyle.Plume -> 0.8f; else -> 1f }
 private val NIGHT = Color(0xFF080A1C)
 
 /** Holds everything that changes from frame to frame. */
@@ -253,6 +253,7 @@ private class Engine {
         mood.apply {
             this.dt = dt; time += dt; bars = levels.bar; gain = 1f; kick = this@Engine.kick; snap = this@Engine.snap; hat = this@Engine.hat; energy = story.energy; build = story.build; drop = story.drop; opening = story.opening; closing = story.closing; if (v.style.family == Family.Music) { notes = pitch.notes; home = pitch.home; if (!playing) pitch.rest(dt) }
             this.bass = min(1f, bass); mid = level(0.45f); high = level(0.8f); loud = min(1f, levels.loud)
+            length = this@Engine.length; beatIn()
             t += dt * (v.fall / 1.6f).coerceIn(0.4f, 2.2f) * (if (playing) (0.35f + 1.5f * loud) * telling.pace else 0.12f)
         }
         when (v.style) {
@@ -656,16 +657,19 @@ private class Engine {
             if (v.style.ordinal >= VizStyle.Dna.ordinal) scenes.draw(v.style, easel, mood, tint) else if (v.style.ordinal >= VizStyle.Poincare.ordinal) physics.draw(v.style, easel, mood, tint) else patterns.draw(v.style, easel, mood, tint)
         } else when (v.style) {
             VizStyle.Bars -> {
-                val gap = w * 0.22f / n
-                val bw = (w - gap * (n + 1)) / n
-                val full = h * 0.9f
-                val brush = Brush.verticalGradient(0f to colours[2], 0.45f to colours[1], 1f to colours[0], startY = h - full, endY = h)
+                // Bars of coloured glass that stand on a dark, polished floor
+                val gap = w * 0.22f / n; val bw = (w - gap * (n + 1)) / n; val floor = h * 0.84f; val full = floor * 0.94f; val round = CornerRadius(min(bw * 0.42f, w * 0.012f))
+                drawRect(Brush.verticalGradient(0f to colours[1].copy(alpha = 0f), 1f to colours[1].copy(alpha = 0.10f + 0.16f * kick), startY = h * 0.25f, endY = floor), size = Size(w, floor)); drawRect(Brush.verticalGradient(listOf(colours[0].copy(alpha = 0.16f + 0.14f * kick), Color.Transparent), startY = floor, endY = h), Offset(0f, floor), Size(w, h - floor))
+                val brush = Brush.verticalGradient(0f to colours[2], 0.45f to colours[1], 1f to colours[0], startY = floor - full, endY = floor); val below = Brush.verticalGradient(0f to colours[0].copy(alpha = 0.42f), 1f to Color.Transparent, startY = floor, endY = h); val side = Color.White.copy(alpha = 0.26f); val dark = Color.Black.copy(alpha = 0.22f)
+                val spring = 1f + 0.05f * mood.hop
                 for (i in 0 until n) {
-                    val x = gap + i * (bw + gap)
-                    val bh = max(2f, levels.bar[i] * full)
-                    if (colours is Rainbow) drawRect(mix(colours, i / (n - 1f)), Offset(x, h - bh), Size(bw, bh)) else drawRect(brush, Offset(x, h - bh), Size(bw, bh))
-                    if (v.caps) drawRect(colours[2], Offset(x, h - max(bh, levels.cap[i] * full) - h * 0.018f), Size(bw, h * 0.01f))
+                    val x = gap + i * (bw + gap); val l = levels.bar[i]; val bh = max(bw * 0.5f, l * full * spring); val own = if (colours is Rainbow) mix(colours, i / (n - 1f)) else null
+                    if (own != null) drawRoundRect(own, Offset(x, floor - bh), Size(bw, bh), round) else drawRoundRect(brush, Offset(x, floor - bh), Size(bw, bh), round)
+                    drawRoundRect(side, Offset(x + bw * 0.12f, floor - bh + bw * 0.20f), Size(bw * 0.18f, max(0f, bh - bw * 0.4f)), round); drawRect(dark, Offset(x + bw * 0.80f, floor - bh + bw * 0.3f), Size(bw * 0.20f, max(0f, bh - bw * 0.3f))); drawRoundRect(Color.White.copy(alpha = 0.25f + 0.6f * l), Offset(x, floor - bh), Size(bw, max(1.5f, h * 0.005f)), round)
+                    val rh = min(h - floor, bh * 0.45f); if (own != null) drawRect(own.copy(alpha = 0.20f), Offset(x, floor + 2f), Size(bw, rh)) else drawRect(below, Offset(x, floor + 2f), Size(bw, rh))
+                    if (v.caps) { val y = floor - max(bh, levels.cap[i] * full) - h * 0.018f; drawRoundRect(colours[2], Offset(x, y), Size(bw, h * 0.009f), round); drawRect(colours[2].copy(alpha = 0.18f), Offset(x - gap * 0.5f, y - h * 0.006f), Size(bw + gap, h * 0.021f)) }
                 }
+                drawRect(Color.White.copy(alpha = 0.16f + 0.25f * kick), Offset(0f, floor), Size(w, max(1f, h * 0.0016f)))
             }
             VizStyle.Mirror -> {
                 val gap = w * 0.3f / n
@@ -675,7 +679,7 @@ private class Engine {
                     val k = (kotlin.math.abs(i - (n - 1) / 2f) * 2).toInt().coerceIn(0, n - 1)
                     val bh = max(bw, levels.bar[k] * h * 0.86f)
                     val x = gap + i * (bw + gap)
-                    drawRoundRect(mix(colours, levels.bar[k]), Offset(x, (h - bh) / 2), Size(bw, bh), CornerRadius(bw / 2))
+val c1 = mix(colours, levels.bar[k]); val yTop = (h - bh) / 2; drawRoundRect(c1.copy(alpha = 0.16f + 0.10f * kick), Offset(x - gap * 0.45f, yTop - gap * 0.6f), Size(bw + gap * 0.9f, bh + gap * 1.2f), CornerRadius(bw)); drawRoundRect(Brush.verticalGradient(0f to mix(colours, 1f), 0.5f to mix(listOf(c1, Color.White), 0.18f + 0.35f * levels.bar[k]), 1f to mix(colours, 1f), startY = yTop, endY = yTop + bh), Offset(x, yTop), Size(bw, bh), CornerRadius(bw / 2)); drawRoundRect(Color.White.copy(alpha = 0.30f), Offset(x + bw * 0.18f, yTop + bw * 0.45f), Size(bw * 0.17f, max(0f, bh - bw * 0.9f)), CornerRadius(bw * 0.1f))
                     if (v.caps) {
                         val c = max(bh, levels.cap[k] * h * 0.86f) / 2 + bw * 0.8f
                         drawCircle(colours[2], bw * 0.28f, Offset(x + bw / 2, h / 2 - c))
@@ -899,14 +903,17 @@ val at = androidx.compose.ui.unit.IntOffset((i * sw - sw * 0.5f).roundToInt(), (
                     for (k in 0 until rows) {
                         val c = mix(colours, k / (rows - 1f))
                         val on = k < lit || (v.caps && k == top && top > 0)
-                        drawRect(if (on) c else c.copy(alpha = 0.07f), Offset(i * cw + cw * 0.1f, h - (k + 1) * ch + ch * 0.12f), Size(cw * 0.8f, ch * 0.76f))
+                        val at = Offset(i * cw + cw * 0.1f, h - (k + 1) * ch + ch * 0.12f); val size1 = Size(cw * 0.8f, ch * 0.76f); val soft = CornerRadius(min(cw, ch) * 0.14f)
+                        if (on) { if (k == lit - 1) drawRoundRect(c.copy(alpha = 0.28f), Offset(at.x - cw * 0.1f, at.y - ch * 0.12f), Size(cw, ch), soft); drawRoundRect(c, at, size1, soft); drawRoundRect(Color.White.copy(alpha = 0.34f), at, Size(size1.width, size1.height * 0.22f), soft); drawRect(Color.Black.copy(alpha = 0.16f), Offset(at.x, at.y + size1.height * 0.72f), Size(size1.width, size1.height * 0.28f)) } else drawRoundRect(c.copy(alpha = 0.06f), at, size1, soft)
                     }
                 }
             }
             VizStyle.Ridges -> {
-                val rows = history.size
+                val rows = history.size; val glide = (sinceRow / (0.055f / (0.5f + v.fall / 2.5f))).coerceIn(0f, 1f); val top1 = mix(colours, 0.9f)
+                drawCircle(Brush.radialGradient(0f to top1.copy(alpha = 0.55f + 0.2f * kick), 0.32f to top1.copy(alpha = 0.30f), 1f to Color.Transparent, center = Offset(w / 2, h * 0.30f), radius = w * 0.55f), w * 0.55f, Offset(w / 2, h * 0.30f))
                 for (k in rows - 1 downTo 0) {
-                    val near = 1 - k / 22f
+                    // The rows glide: between two steps each one is on its way to the next place
+                    val near = 1 - min(1f, (k + glide) / 22f)
                     val y = h * (0.3f + 0.66f * near * near)
                     val half = w * (0.3f + 0.32f * near)
                     val tall = h * (0.1f + 0.24f * near) * 1.1f
@@ -922,8 +929,8 @@ val at = androidx.compose.ui.unit.IntOffset((i * sw - sw * 0.5f).roundToInt(), (
                         if (i == 0) line.moveTo(x, yy) else line.lineTo(x, yy)
                     }
                     val body = Path().apply { addPath(line); lineTo(w / 2 + half, h * 1.1f); lineTo(w / 2 - half, h * 1.1f); close() }
-                    drawPath(body, Color(0xFF080A1C))
-                    drawPath(line, mix(colours, 1 - near), 0.25f + 0.75f * near, Stroke(max(1.5f, w * 0.005f * near), join = StrokeJoin.Round))
+                    drawPath(body, Brush.verticalGradient(listOf(mix(listOf(Color(0xFF080A1C), mix(colours, 1 - near)), 0.30f), Color(0xFF080A1C)), startY = y - tall * 0.7f, endY = y + tall * 0.25f))
+                    drawPath(line, mix(colours, 1 - near), (0.25f + 0.75f * near) * min(1f, (22f - k - glide) / 4f), Stroke(max(1.5f, w * 0.005f * near), join = StrokeJoin.Round))
                 }
             }
             VizStyle.Stars -> {

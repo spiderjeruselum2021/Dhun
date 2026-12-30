@@ -17,18 +17,20 @@ import kotlin.random.Random
 class Physics(private val rnd: Random = Random.Default) : Strokes() {
 
     fun draw(style: VizStyle, easel: Easel, mood: Mood, colours: IntArray) {
+        if (style == VizStyle.Hopf || style == VizStyle.Tables || style == VizStyle.Huygens) return revival.draw(style, easel, mood, colours)
         if (!begin(easel, mood, colours)) return
+        if (style == VizStyle.Tesseract || style == VizStyle.Pendulum || style == VizStyle.Bodies) { air(); breathe() }
         // Trails are kept as places on the screen, so they start again when its shape changes
         if (w != oldW || h != oldH) { oldW = w; oldH = h; pathN = 0; trackN = 0 }
         when (style) {
-            VizStyle.Hopf -> hopf(); VizStyle.Tables -> tables(); VizStyle.Tesseract -> tesseract()
-            VizStyle.Pendulum -> pendulum(); VizStyle.Huygens -> huygens(); VizStyle.Bodies -> bodies(); VizStyle.Tesla -> if (!globe()) tesla()
+            VizStyle.Tesseract -> tesseract()
+            VizStyle.Pendulum -> pendulum(); VizStyle.Bodies -> bodies(); VizStyle.Tesla -> if (!globe()) tesla()
             else -> scene(style)
         }
-        e.add = false
+        unfilm(); e.add = false
     }
 
-    private var oldW = 0f; private var oldH = 0f
+    private var oldW = 0f; private var oldH = 0f; private val revival by lazy { RevivalStage(rnd) }
 
     // ---- The scenes that the graphics chip works out. See [EFFECTS] for how they look.
 
@@ -61,10 +63,12 @@ class Physics(private val rnd: Random = Random.Default) : Strokes() {
         return best.toFloat()
     }
 
+    private var slide = 0f
     private fun scene(style: VizStyle) {
         val x = made.getOrPut(style) { Effect(style.name.lowercase()) }; val t = m.t
         x.put("t", t % 7200f); x.put("kick", m.kick); x.put("bass", m.bass); x.put("loud", m.loud)
-        if (style.club) x.put("beats", (m.beats % 64).toFloat())
+        if (style.club) x.put("beats", if (style == VizStyle.Crowd) { slide += (m.beats - slide) * min(1f, m.dt * 1.4f); if (abs(m.beats - slide) > 8) slide = m.beats.toFloat(); slide % 64f } else (m.beats % 64).toFloat())
+        if (style == VizStyle.Crowd || style == VizStyle.Fresnel) { x.put("hop", m.hop); x.put("wow", m.wow) }
         when (style) {
             VizStyle.Poincare, VizStyle.Apollonius -> x.put("drift", 0.46f * sin(t * 0.21f), 0.46f * cos(t * 0.17f))
             VizStyle.Julia -> {
@@ -88,48 +92,6 @@ class Physics(private val rnd: Random = Random.Default) : Strokes() {
             else -> {}
         }
         give(x)
-    }
-
-    // ---- Hopf: a ball in four dimensions is made of circles, and every two of them are linked
-
-    private fun hopf() {
-        val steps = 72; val size = s * 0.212f * (1 + 0.05f * m.bass); val spin = m.t * 0.35f; val ca = cos(m.t * 0.17f); val sa = sin(m.t * 0.17f); val tip = 0.5f + 0.35f * sin(m.t * 0.13f); val ct = cos(tip); val st = sin(tip)
-        e.add = true
-        for (band in 0 until 4) {
-            val lat = 0.55f + band * 0.52f + 0.18f * sin(m.t * 0.3f + band); val l = m.level(band / 4f + 0.05f); val a = cos(lat / 2); val b = sin(lat / 2); val many = 9 + band * 3
-            for (k in 0 until many) {
-                val psi = k * TAU / many + spin * (if (band % 2 == 0) 1 else -1) * 0.6f; var light = 0f
-                for (i in 0 until steps) {
-                    val xi = i * TAU / steps; val x = a * cos(xi); val y = a * sin(xi); val u = b * cos(xi + psi); val v = b * sin(xi + psi)
-                    // From four dimensions to three, as a lamp at the pole would throw the shadow
-                    val g = 1 / max(0.10f, 1 - v); val px = x * g; val py = y * g; val pz = u * g; val far = 1 / (1 + 0.16f * hypot(px, hypot(py, pz)))
-                    val x1 = (px * ca - py * sa) * far; val y1 = (px * sa + py * ca) * far; val z1 = pz * far; val y2 = y1 * ct - z1 * st; val z2 = y1 * st + z1 * ct; val near = 1 / (1.35f - 0.11f * z2)
-                    p(cx + x1 * size * near * 1.7f, cy + y2 * size * near * 1.7f); light += near
-                }
-                val c = tone(pong(k * 2f / many + band * 0.21f + m.t * 0.05f)); val on = (light / steps * 1.3f - 0.45f).coerceIn(0.35f, 1f) * (0.42f + 0.7f * l)
-                if (l > 0.30f) glowing(s * (0.0020f + 0.0026f * l), c, on, true) else line(s * 0.0036f, fade(c, on * 1.4f), true)
-            }
-        }
-    }
-
-    // ---- Times tables: join each point on a circle to its double, its triple, and everything between
-
-    private fun tables() {
-        // Lingers at whole numbers, where the hearts and petals close, and turns back before the lines become a tangle
-        val at = 2 + 9 * pong(m.t * 0.011f); val points = 260; val times = at - 0.13f * sin(TAU * at); val r = s * 0.45f; val turn = -TAU / 4; val groups = 13
-        e.add = true
-        for (g in 0 until groups) {
-            var i = g; val l = m.level(g / (groups - 1f))
-            while (i < points) { val a = i * TAU / points + turn; val b = i * times * TAU / points + turn; p(cx + cos(a) * r, cy + sin(a) * r); p(cx + cos(b) * r, cy + sin(b) * r); i += groups }
-            val held = n; lines(s * (0.0016f + 0.0020f * l + 0.0022f * m.kick), fade(tone(pong(g / 6.5f + m.t * 0.05f)), 0.16f + 0.45f * l + 0.32f * m.kick)); n = 0; if (held == 0) continue
-        }
-        for (i in 0 until 160) { val a = i * TAU / 160; p(cx + cos(a) * r, cy + sin(a) * r) }
-        glowing(s * 0.004f, tone(0.5f), 0.6f + 0.4f * m.kick, true)
-        // The sound itself stands around the circle
-        for (g in 0 until 4) {
-            for (i in g until 120 step 4) { val a = i * TAU / 120 + turn; val l = m.level(1 - abs(i / 60f - 1)); val r0 = r * 1.035f; val r1 = r0 + (far - r) * (0.03f + 0.62f * l * l); p(cx + cos(a) * r0, cy + sin(a) * r0); p(cx + cos(a) * r1, cy + sin(a) * r1) }
-            lines(s * 0.009f, fade(tone(g / 3f), 0.55f))
-        }
     }
 
     // ---- Four dimensions: a cube of cubes, and round it the 24-cell, which has no equal in our space
@@ -203,19 +165,6 @@ class Physics(private val rnd: Random = Random.Default) : Strokes() {
 
     // ---- Huygens: pendulums whose lengths differ by just enough to drift apart and meet again
 
-    private fun huygens() {
-        val many = 44; val up = h >= w; val long = max(w, h); val wide = s * 0.40f; val cycle = m.t * 0.022f
-        fun place(i: Int, back: Float) { val u = (i + 0.5f) / many; val a = sin((cycle * TAU - back) * (24 + i * 0.5f)) * wide * (0.82f + 0.18f * m.level(u)); val o = u * long; if (up) p(cx + a, o) else p(o, cy + a) }
-        e.add = true
-        for (g in 9 downTo 1) { for (i in 0 until many) place(i, g * 0.0042f); line(s * 0.004f, fade(tone(pong(g * 0.12f + m.t * 0.05f)), (0.24f + 0.40f * m.kick) * (1 - g / 10f)), keep = true); n = 0 }
-        for (i in 0 until many) place(i, 0f)
-        glowing(s * (0.003f + 0.003f * m.bass + 0.005f * m.kick), tone(0.5f), 0.65f + 0.35f * m.kick)
-        for (i in 0 until many) {
-            val u = (i + 0.5f) / many; val l = m.level(1 - abs(u * 2 - 1)); val c = tone(pong(u * 2 + m.t * 0.05f)); val fat = long / many
-            for (g in 7 downTo 1) { place(i, g * 0.0026f); dots(fat * (0.62f - 0.05f * g), fade(c, 0.13f * (1 - g / 8f))) }
-            place(i, 0f); val held = n; flares(held, fat * (1.3f + 1.1f * l + 1.6f * m.kick), fade(c, 0.12f + 0.2f * l + 0.28f * m.kick)); e.dots(xy, held, fat * (0.62f + 0.30f * l), fade(c, 0.9f)); dots(fat * (0.26f + 0.16f * l), -1)
-        }
-    }
 
     // ---- Three bodies chasing each other round one figure of eight, in space that bends around them
 
@@ -243,7 +192,7 @@ class Physics(private val rnd: Random = Random.Default) : Strokes() {
         for (i in 0 until 3) {
             val c = tone(i / 2f); val q = tracks[i]; val chunk = 15
             for (j in 0 until trackN - 1 step chunk) { for (k in j..min(trackN - 1, j + chunk)) p(q[k * 2], q[k * 2 + 1]); val on = ((j + chunk) / trackN.toFloat()).coerceAtMost(1f); glowing(s * 0.009f * on, c, on * on) }
-            p(at[i * 2], at[i * 2 + 1]); val held = n; flares(held, s * (0.20f + 0.10f * m.kick), fade(c, 0.13f)); flares(held, s * (0.11f + 0.04f * m.kick), fade(c, 0.35f)); e.dots(xy, held, s * 0.062f, fade(blend(c, -1, 0.4f), 0.9f)); dots(s * 0.034f, -1)
+            p(at[i * 2], at[i * 2 + 1]); val held = n; flares(held, s * (0.20f + 0.10f * m.kick), fade(c, 0.13f)); flares(held, s * (0.11f + 0.04f * m.kick), fade(c, 0.35f)); spots(held, s * 0.062f, fade(blend(c, -1, 0.4f), 0.9f)); dots(s * 0.034f, -1)
         }
     }
 
@@ -285,6 +234,6 @@ class Physics(private val rnd: Random = Random.Default) : Strokes() {
         }
         p(cx, cy); val held = n
         flares(held, r0 * (6.5f + 3.5f * m.kick), fade(tone(0.4f), 0.35f + 0.25f * m.loud))
-        e.dots(xy, held, r0 * 2, fade(blend(tone(0.5f), DARK, 0.45f), 1f)); e.dots(xy, held, r0 * 1.5f, fade(tone(0.6f), 0.5f)); dots(r0 * (0.7f + 0.5f * m.kick), fade(-1, 0.9f))
+        spots(held, r0 * 2, fade(blend(tone(0.5f), DARK, 0.45f), 1f)); spots(held, r0 * 1.5f, fade(tone(0.6f), 0.5f)); dots(r0 * (0.7f + 0.5f * m.kick), fade(-1, 0.9f))
     }
 }

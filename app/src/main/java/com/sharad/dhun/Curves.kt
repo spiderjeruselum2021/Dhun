@@ -17,28 +17,14 @@ import kotlin.random.Random
 class CurveStage(private val rnd: Random) : Space() {
     private var clock = 0f; private val tempo = Tempo(2f); private var hit = 0f; private var beat = 0; private var fresh = false; private var gap = 0.5f
 
+    private val revival by lazy { RevivalStage(rnd) }
     fun draw(style: VizStyle, easel: Easel, mood: Mood, colours: IntArray) {
+        if (style == VizStyle.Rose) return revival.draw(style, easel, mood, colours)
         if (!begin(easel, mood, colours)) return
+        if (style == VizStyle.Gielis) { air(); breathe() }
         light = false; val dt = min(0.05f, m.dt); clock += dt; hit = max(0f, hit - dt * 2.2f); fresh = false; tempo.step(dt, m.soon) { hit = 1f; beat++; fresh = true }; gap = tempo.gap
-        when (style) { VizStyle.Rose -> rose(dt); VizStyle.Gielis -> gielis(dt); VizStyle.Wolfram -> wolfram(dt); else -> tree(dt) }
-        light = false; pour(); e.add = false
-    }
-
-    // ---- Roses: r = cos(k a). A whole k gives petals, a fraction gives petals that overlap
-
-    private val kinds = arrayOf(intArrayOf(5, 1), intArrayOf(7, 3), intArrayOf(4, 1), intArrayOf(5, 4), intArrayOf(8, 5), intArrayOf(7, 1), intArrayOf(3, 2), intArrayOf(9, 7), intArrayOf(6, 1), intArrayOf(8, 3))
-    private var roseAt = 0; private var roseWas = 0; private var bloom = 1f; private var spin = 0f
-    private fun rose(dt: Float) {
-        val now = Math.floorMod(beat / 8, kinds.size); if (now != roseAt) { roseWas = roseAt; roseAt = now; bloom = 0f }; bloom = min(1f, bloom + dt * 1.0f); spin += dt * (0.10f + 0.35f * m.loud + 0.5f * hit); val q = smooth(bloom); val size = s * 0.45f * (0.94f + 0.08f * hit)
-        light = true; glow(cx, cy, s * 0.55f, tone(0.5f), 0.12f + 0.12f * m.kick); light = false; e.add = true
-        for (pass in 0..1) { val (a0, d0) = kinds[if (pass == 0) roseWas else roseAt]; val on = if (pass == 0) 1 - q else q; if (on < 0.02f) continue; val k = a0 / d0.toFloat(); val turns = if (a0 * d0 % 2 == 1) d0 else 2 * d0; val steps = min(1400, 150 * turns)
-            for (layer in 6 downTo 0) { val l = m.level(layer / 6.5f); val r = size * (0.30f + 0.70f * (layer + 1) / 7f) * (0.80f + 0.34f * l) * (0.55f + 0.45f * on); val turn = spin * (if (layer % 2 == 0) 1 else -1) * (0.4f + 0.1f * layer) + layer * 0.21f; val c = tone(pong(layer / 6f + clock * 0.03f))
-                // Petals are filled with a breath of colour, then outlined
-                if (layer % 3 == 0) { n = 0; for (i in 0 until steps step 3) { val a = i * turns * TAU / steps; val b = min(steps, i + 3) * turns * TAU / steps; val ra = r * cos(k * a); val rb = r * cos(k * b); tri(cx, cy, cx + ra * cos(a + turn), cy + ra * sin(a + turn), cx + rb * cos(b + turn), cy + rb * sin(b + turn), fade(c, 0.02f), fade(c, (0.05f + 0.10f * l + 0.10f * hit) * on), fade(c, (0.05f + 0.10f * l + 0.10f * hit) * on)) }; paint() }
-                n = 0; val chunk = 1000; var i = 0; while (i < steps) { val to = min(steps, i + chunk); for (j in i..to) { val a = j * turns * TAU / steps; val x = r * cos(k * a); p(cx + x * cos(a + turn), cy + x * sin(a + turn)) }; if (layer % 2 == 0) glowing(s * (0.0016f + 0.0030f * l + 0.0022f * hit), c, on * (0.42f + 0.4f * l) / d0.toFloat().pow(0.55f)) else line(s * 0.0020f, fade(c, on * (0.26f + 0.4f * l) / d0.toFloat().pow(0.55f))); i = to } }
-        }
-        // Pollen that leaves on the beat
-        light = true; for (i in 0 until 60) { val a = i * 2.39996f + spin; val r = size * (0.10f + 1.25f * fract(i * 0.618f + clock * 0.10f)); glow(cx + cos(a) * r, cy + sin(a) * r, s * (0.006f + 0.006f * hit), tone(fract(i * 0.29f)), 0.75f * (1 - r / size / 1.4f)) }
+        when (style) { VizStyle.Gielis -> gielis(dt); VizStyle.Wolfram -> wolfram(dt); else -> tree(dt) }
+        light = false; unfilm(); e.add = false
     }
 
     // ---- Superformula

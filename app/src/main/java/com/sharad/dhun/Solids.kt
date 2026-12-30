@@ -71,9 +71,9 @@ class SolidStage : Space() {
     fun draw(style: VizStyle, easel: Easel, mood: Mood, colours: IntArray) {
         if (!begin(easel, mood, colours)) return
         light = false; val dt = min(0.05f, m.dt); clock += dt; round += dt * (0.22f + 0.55f * m.loud + 0.5f * m.kick); hit = max(0f, hit - dt * 1.7f); tempo.step(dt, m.soon) { hit = 1f; beat++ }
-        midX = cx; midY = cy; eye = 7f; unit = s * 0.30f * (1 + 0.035f * m.kick)
+        air(); breathe(); midX = cx; midY = cy; eye = 7f; unit = s * 0.30f * (1 + 0.035f * m.kick)
         when (style) { VizStyle.Mobius -> mobius(); VizStyle.Knots -> knots(); else -> plato(dt) }
-        light = false; pour(); e.add = false
+        light = false; unfilm(); e.add = false
     }
 
     // ---- Möbius
@@ -82,7 +82,7 @@ class SolidStage : Space() {
     private val spot = FloatArray(3)
     private fun mobius() {
         look(round * 0.5f, 0.75f + 0.25f * sin(clock * 0.23f)); room(tone(0.5f)); val rows = 150; val cols = 13; val run = fract(round * 0.055f) * 2 // two turns to come back
-        for (r in 0 until rows) for (c in 0 until cols) { val a = r * TAU / rows; val l = m.level(abs(fract(r / 75f) * 2 - 1)); val v = (c / (cols - 1f) * 2 - 1) * (0.24f + 0.46f * l); strip(a, v, spot); val i = r * cols + c; px[i] = spot[0]; py[i] = spot[1]; pz[i] = spot[2] }
+        for (r in 0 until rows) for (c in 0 until cols) { val a = r * TAU / rows; val l = m.level(abs(fract(r / 75f) * 2 - 1)); val v = (c / (cols - 1f) * 2 - 1) * (0.34f + 0.16f * m.calm(abs(fract(r / 75f) * 2 - 1)) + 0.03f * m.hop); strip(a, v, spot); val i = r * cols + c; px[i] = spot[0]; py[i] = spot[1]; pz[i] = spot[2] }
         net(rows, cols, true, false, 1, 0f, 0.75f) { r, c -> val a = r / rows.toFloat(); val side = c / (cols - 1f); val stripe = smooth((abs(fract(side * 3f) - 0.5f) - 0.32f) * 9f); val l = m.level(abs(fract(a * 2) * 2 - 1)); blend(blend(tone(pong(a * 2 + side * 0.25f)), DARK, 0.55f - 0.55f * l + 0.35f * stripe), -1, 0.40f * l * l) }
         // A light that walks along the middle passes every place twice, on both faces, before it is home
         light = true; for (i in 0 until 46) { val q = run - i * 0.010f; val a = q * TAU; val up = 0.07f * (if (Math.floorMod(kotlin.math.floor(q).toInt(), 2) == 0) 1 else -1); strip(a, 0f, spot); val b = a / 2; space(spot[0] - sin(b) * cos(a) * up, spot[1] + cos(b) * up, spot[2] - sin(b) * sin(a) * up); val on = (1 - i / 46f); glow(at[0], at[1], unit * at[2] * (0.05f + 0.12f * on * (1 + 0.6f * m.kick)), if (i < 3) -1 else tone(1f), on * on * 0.75f) }
