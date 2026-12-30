@@ -29,6 +29,8 @@ turn=lambda r:(sh(f'wm user-rotation lock {r}'),time.sleep(4))
 alive=lambda:'ok' in sh('echo ok')
 ALL=('Metal','Cassette','Terminal','HiFi','Glass','Ticker','Vinyl','Accent','Hud','Handheld','Paper','Invisible')
 def start():
+    # The phone's own screens can hang on a slow test machine and cover everything; crashes still reach the log
+    sh('settings put global hide_error_dialogs 1'); sh('am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS'); sh('am force-stop com.google.android.apps.nexuslauncher')
     sh('am start -W -n com.sharad.dhun/.MainActivity'); time.sleep(8)
     for _ in range(4):
         if find("isn't responding"): tap('Wait',wait=8)

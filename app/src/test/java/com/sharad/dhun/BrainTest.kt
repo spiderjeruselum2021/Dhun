@@ -200,7 +200,7 @@ class BrainTest {
         class Check(override val w: Float, override val h: Float, val chip: Boolean = false) : Easel {
             override fun effect(x: Effect): Boolean { for (v in x.numbers.values) for (f in v) assertTrue(x.name, f.isFinite()); return chip }
             override var add = false; var drawn = 0
-            private fun ok(xy: FloatArray, n: Int) { drawn++; assertTrue(n in 2..xy.size); for (i in 0 until n) assertTrue(xy[i].isFinite() && kotlin.math.abs(xy[i]) < 40_000) }
+            private fun ok(xy: FloatArray, n: Int) { drawn++; assertTrue(n in 2..xy.size); for (i in 0 until n) assertTrue("${w}x$h at $i of $n: ${xy[i]}", xy[i].isFinite() && kotlin.math.abs(xy[i]) < 40_000) }
             override fun dots(xy: FloatArray, n: Int, wide: Float, colour: Int) = ok(xy, n)
             override fun mesh(xy: FloatArray, n: Int, colours: IntArray) { ok(xy, n); assertEquals(0, n % 6) }
             override fun picture(px: IntArray, w: Int, h: Int) { drawn++; assertEquals(w * h, px.size) }
