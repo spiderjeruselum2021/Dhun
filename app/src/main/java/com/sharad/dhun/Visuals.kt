@@ -20,6 +20,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -32,6 +33,7 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
@@ -94,11 +96,22 @@ private fun hue(h: Float, l: Float = 0.6f) = Color.hsl(h.coerceIn(0f, 360f), 0.9
 
 fun paletteOf(v: Viz, cover: Color?): List<Color> = when (v.colours) {
     VizColours.Cover -> (cover ?: Color(0xFFF2A900)).let { listOf(lerp(it, Color.White, 0.12f), lerp(it, Color.White, 0.45f), lerp(it, Color.White, 0.85f)) }
+    VizColours.Rainbow -> Rainbow(0f)
     VizColours.Mine -> listOf(hue(v.hueLow), lerp(hue(v.hueLow), hue(v.hueHigh), 0.5f), hue(v.hueHigh, 0.7f))
     else -> v.colours.stops!!.map { Color(it) }
 }
 
-private fun mix(p: List<Color>, t: Float): Color = if (t < 0.5f) lerp(p[0], p[1], t.coerceAtLeast(0f) * 2) else lerp(p[1], p[2], min(1f, t * 2 - 1))
+/** The rainbow as three colours, for everything that uses just those; [mix] and the effects use all of it. */
+class Rainbow(val phase: Float) : AbstractList<Color>() {
+    private val three = List(3) { Color(rainbow(0.02f + it * 0.42f, phase)) }
+    override val size get() = 3
+    override fun get(index: Int) = three[index]
+}
+
+/** The colours of a visual from bottom to top, for the little round samples. */
+fun sampleOf(v: Viz, cover: Color?): List<Color> = if (v.colours == VizColours.Rainbow) List(9) { Color(rainbow(it / 8f, 0f)) } else paletteOf(v, cover).reversed()
+
+private fun mix(p: List<Color>, t: Float): Color = if (p is Rainbow) Color(rainbow(t, p.phase)) else if (t < 0.5f) lerp(p[0], p[1], t.coerceAtLeast(0f) * 2) else lerp(p[1], p[2], min(1f, t * 2 - 1))
 
 /** The same "random" number every time for the same input, so patterns hold still. */
 private fun dot(i: Int, j: Int = 0): Float { val x = sin(i * 127.1f + j * 311.7f) * 43758.547f; return x - kotlin.math.floor(x) }
@@ -118,9 +131,17 @@ private class Engine {
     private var firePx = IntArray(0)
     private var fireBmp: Bitmap? = null
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
-    private var calm = 0f
     var kick = 0f
-    private var sinceBeat = 1f
+    private var hit = 0f
+    private var snap = 0f
+    private var hat = 0f
+    private val ears = Ears()
+    private val tuner = Tuner()
+    private val hits = ArrayDeque<Beat>()
+    private var told = -1L
+    private var spin = 0f
+    /** How much larger the whole picture is right now. Every visual answers the beat at least in this way. */
+    var swell = 1f
     private val history = ArrayDeque<FloatArray>()
     private var sinceRow = 0f
     private var travel = 0f
@@ -137,12 +158,11 @@ private class Engine {
     private val blobs = Array(7) { FloatArray(3) }
     private val pen = CanvasPen()
     private var tint = IntArray(3)
+    private val tint4 = IntArray(4)
     private val patterns by lazy { Patterns() }
     private val physics by lazy { Physics() }
     private val scenes by lazy { Scenes() }
-    // A second pair of ears that listens a moment ahead, for visuals that must be ready before the beat
-    private val ahead by lazy { Ahead() }
-    private val later by lazy { FloatArray(4096) }
+    private val coming = FloatArray(4096)
     private val easel by lazy { CanvasEasel() }
     private val mood = Mood()
 
@@ -154,7 +174,13 @@ private class Engine {
     private var smooth = 0f
     private var tries = 0
 
-    fun step(dt: Float, playing: Boolean, v: Viz, colours: List<Color>, shape: Float) {
+    private var heardAt = 0L
+    private var arch = Rainbow(0f)
+    /** The rainbow moves; all other colours stay as they are given. */
+    private fun inks(v: Viz, given: List<Color>) = if (v.colours == VizColours.Rainbow) arch else given
+
+    fun step(dt: Float, playing: Boolean, v: Viz, given: List<Color>, shape: Float) {
+        val colours = inks(v, given)
         time += dt
         // Smooth movement matters more than sharpness, so a device that cannot do both works out fewer points
         if (v.style != paced) { paced = v.style; pace = 0.02f; slowFor = 0f; stuck = 0; since = 0f; smooth = 0f; tries = 0; easel.share = 1f }
@@ -173,12 +199,18 @@ private class Engine {
         if (levels.size != v.bars) levels = Levels(v.bars)
         val ring = SoundTap.ring
         if (playing) {
-            val heard = head.advance(dt, ring.written, ring.rate, SoundTap.BUFFER_SEC + v.delay)
+            val heard = head.advance(dt, ring.written, ring.rate, SoundTap.BUFFER_SEC + v.delay); heardAt = heard
             ring.read(samples, heard)
-            mood.soon = if (v.style in FORESEEING) { ring.read(later, heard + (Ahead.LEAD * ring.rate).toLong()); ahead.step(dt, later, ring.rate, v.gain, v.fall) } else -1f
-            spectrum.bars(samples, ring.rate, v.gain, levels.target)
-        } else {
+            // Beats are found a moment before they are heard. Visuals that plan ahead are told at once, and the beat itself lands on its very moment.
+            ears.hear(ring, heard + (Ears.LEAD * ring.rate).toLong(), v.sense) { hits.addLast(it); if (it.kind == 0) Live.heard(it.at) }
             mood.soon = -1f
+            for (b in hits) if (b.kind == 0 && b.at > told) { told = b.at; mood.soon = max(0f, (b.at - heard) / ring.rate.toFloat()); break }
+            if (hits.isNotEmpty() && hits.first().at - heard > ring.rate) { hits.clear(); told = -1L }
+            // The measuring stretch reaches a little into the future, or the bars would trail behind the sound by half its length
+            ring.read(coming, heard + (0.040f * ring.rate).toLong()); spectrum.bars(coming, ring.rate, 1f, levels.target); tuner.step(levels.target, dt, v.gain, v.life, v.low, v.mid, v.high)
+            Live.show(heard, ring.rate, v.delay, levels.target)
+        } else {
+            mood.soon = -1f; hits.clear()
             for (i in samples.indices) samples[i] *= 0.86f
             levels.target.fill(0f)
         }
@@ -186,18 +218,22 @@ private class Engine {
         if (v.style == VizStyle.Swirl) swirl(dt, v, colours)
         if (v.style == VizStyle.Fire) burn(colours)
 
-        // A beat is the bass rising clearly above its recent average.
         val bass = levels.bass
-        sinceBeat += dt
-        kick = max(0f, kick - dt * 3)
-        val beat = playing && bass > calm + 0.09f && sinceBeat > 0.22f
-        if (beat) { kick = 1f; sinceBeat = 0f }
-        calm += (bass - calm) * min(1f, dt * 3)
+        hit = max(0f, hit - dt * 3); snap = max(0f, snap - dt * 5); hat = max(0f, hat - dt * 8); var beat = false
+        while (playing && hits.isNotEmpty() && hits.first().at <= heardAt + 0.008f * ring.rate) {
+            val b = hits.removeFirst(); if (heardAt - b.at > 0.15f * ring.rate) continue
+            when (b.kind) { 0 -> { beat = true; hit = max(hit, b.power) }; 1 -> snap = max(snap, b.power); else -> hat = max(hat, b.power) }
+        }
+        if (beat) Live.beat = System.nanoTime()
+        // Gentle: the picture swells into a beat and out of it again instead of flashing
+        kick = if (v.gentle) kick + (0.45f * hit - kick) * min(1f, dt * 7) else min(1f, hit * (0.35f + 0.65f * v.punch))
+        swell = 1f + (0.022f * kick * kick + (if (v.gentle) 0f else 0.007f * snap)) * v.punch
+        spin = (spin + dt * 0.045f + (if (beat) 0.02f else 0f)) % 1f; if (v.colours == VizColours.Rainbow) arch = Rainbow(spin)
         travel += dt * (0.12f + 1.1f * bass * v.gain)
         if (beat) mood.beats++
         if (v.style.maths) mood.apply {
-            this.dt = dt; time += dt; bars = levels.bar; gain = v.gain; kick = this@Engine.kick
-            this.bass = min(1f, bass * v.gain); mid = level(0.45f); high = level(0.8f); loud = min(1f, levels.loud * v.gain)
+            this.dt = dt; time += dt; bars = levels.bar; gain = 1f; kick = this@Engine.kick; snap = this@Engine.snap; hat = this@Engine.hat
+            this.bass = min(1f, bass); mid = level(0.45f); high = level(0.8f); loud = min(1f, levels.loud)
             t += dt * (v.fall / 1.6f).coerceIn(0.4f, 2.2f) * (if (playing) 0.35f + 1.5f * loud else 0.12f)
         }
         when (v.style) {
@@ -206,7 +242,7 @@ private class Engine {
                 if (sinceRow > 0.055f / (0.5f + v.fall / 2.5f)) { sinceRow = 0f; history.addFirst(levels.bar.copyOf()); while (history.size > 22) history.removeLast() }
             }
             VizStyle.Stars -> for (s in stars) {
-                s[2] -= dt * (0.05f + 0.75f * bass * v.gain) * (0.5f + v.fall / 3)
+                s[2] -= dt * (0.05f + 0.55f * bass * v.gain + 0.85f * kick) * (0.5f + v.fall / 3)
                 if (s[2] <= 0.03f) { s[0] = Random.nextFloat() * 2 - 1; s[1] = Random.nextFloat() * 2 - 1; s[2] = 1f; s[3] = Random.nextFloat() }
             }
             VizStyle.Fountain -> {
@@ -282,6 +318,7 @@ private class Engine {
         val x = ready ?: return false
         easel.on = drawContext.canvas.nativeCanvas; easel.w = size.width; easel.h = size.height
         for (i in 0..2) x.colour("c$i", colours[i].toArgb())
+        x.put("arc", if (colours is Rainbow) colours.phase else -1f)
         return easel.effect(x)
     }
 
@@ -289,7 +326,7 @@ private class Engine {
     private fun flow(v: Viz, colours: List<Color>) {
         val p = travel * 2.2f
         val bend = 1f + 0.8f * levels.bass
-        val lift = 0.45f + 0.75f * min(1f, levels.loud * 1.8f * v.gain)
+        val lift = 0.40f + 0.65f * min(1f, levels.loud * 1.8f * v.gain) + 0.28f * kick
         if (sharp("plasma") { it.put("p", p); it.put("bend", bend); it.put("lift", lift) }) return
         val w = 56
         val h = 72
@@ -317,7 +354,7 @@ private class Engine {
             val l = levels.bar[i * (levels.size - 1) / (blobs.size - 1)]
             blobs[i][0] = w * (0.5f + 0.44f * sin(t * (0.7f + 0.13f * i) + i * 2.1f))
             blobs[i][1] = h * (0.5f + 0.46f * cos(t * (0.55f + 0.11f * i) + i * 1.3f))
-            blobs[i][2] = 0.55f + 1.5f * l * v.gain
+            blobs[i][2] = 0.50f + 1.4f * l * v.gain + 0.45f * kick
         }
     }
 
@@ -363,7 +400,7 @@ private class Engine {
         val high = levels.bar[levels.size * 3 / 4]
         val q = time * 0.22f * (0.6f + v.fall / 3) + travel * 0.35f
         val z = 3.2f / w
-        if (sharp("chrome") { it.put("q", q % 1000f); it.put("mid", mid); it.put("high", high); it.put("steep", 0.46f + 0.40f * min(1f, bass)) }) return
+        if (sharp("chrome") { it.put("q", q % 1000f); it.put("mid", mid); it.put("high", high); it.put("steep", 0.42f + 0.34f * min(1f, bass) + 0.22f * kick) }) return
         for (y in 0 until h) for (x in 0 until w) {
             val a = x * z
             val b = y * z
@@ -531,11 +568,13 @@ private class Engine {
         rain(pen, w, h, tint, time, levels.loud, near = true)
     }
 
-    fun DrawScope.paintOn(v: Viz, colours: List<Color>) {
+    fun DrawScope.paintOn(v: Viz, given: List<Color>) {
+        val colours = inks(v, given)
         val w = size.width
         val h = size.height
         val n = levels.size
         if (v.style.maths) {
+            val tint = if (colours is Rainbow) tint4.also { it[3] = colours.phase.toRawBits() } else tint
             for (i in 0..2) tint[i] = colours[i].toArgb()
             easel.on = drawContext.canvas.nativeCanvas; easel.w = w; easel.h = h
             if (v.style.ordinal >= VizStyle.Dna.ordinal) scenes.draw(v.style, easel, mood, tint) else if (v.style.ordinal >= VizStyle.Poincare.ordinal) physics.draw(v.style, easel, mood, tint) else patterns.draw(v.style, easel, mood, tint)
@@ -548,7 +587,7 @@ private class Engine {
                 for (i in 0 until n) {
                     val x = gap + i * (bw + gap)
                     val bh = max(2f, levels.bar[i] * full)
-                    drawRect(brush, Offset(x, h - bh), Size(bw, bh))
+                    if (colours is Rainbow) drawRect(mix(colours, i / (n - 1f)), Offset(x, h - bh), Size(bw, bh)) else drawRect(brush, Offset(x, h - bh), Size(bw, bh))
                     if (v.caps) drawRect(colours[2], Offset(x, h - max(bh, levels.cap[i] * full) - h * 0.018f), Size(bw, h * 0.01f))
                 }
             }
@@ -571,7 +610,7 @@ private class Engine {
             VizStyle.Wave -> {
                 val start = waveStart(samples, 1500)
                 val pts = 256
-                val brush = Brush.horizontalGradient(colours)
+                val brush = Brush.horizontalGradient(if (colours is Rainbow) List(9) { mix(colours, it / 8f) } else colours)
                 val path = Path()
                 for (i in 0 until pts) {
                     val t = i / (pts - 1f)
@@ -723,7 +762,7 @@ private class Engine {
                             if (row !in 0 until rows) continue
                             val fade = (1 - k / tail.toFloat())
                             val ink = if (k == 0) Color.White else mix(colours, 0.15f + 0.85f * fade * (0.6f + l * 0.6f))
-                            val alpha = fade * (0.55f + 0.75f * l).coerceAtMost(1f)
+                            val alpha = fade * (0.40f + 0.65f * l + 0.40f * kick).coerceAtMost(1f)
                             // Little made-up characters, built from strokes.
                             val seed = c * 57 + row * 13 + if (k < 3) (time * 9).toInt() else 0
                             val x = c * cell + cell * 0.18f; val y = row * cell + cell * 0.14f; val u = cell * 0.16f
@@ -750,8 +789,8 @@ private class Engine {
                     val high = mix(colours, (0.55f + veil * 0.2f).coerceAtMost(1f))
 val at = androidx.compose.ui.unit.IntOffset((i * sw - sw * 0.5f).roundToInt(), (foot - tall).roundToInt())
                     val span = androidx.compose.ui.unit.IntSize((sw * 1.5f).roundToInt().coerceAtLeast(1), tall.roundToInt().coerceAtLeast(1))
-                    drawImage(veilTop, dstOffset = at, dstSize = span, alpha = (0.10f + 0.28f * l).coerceIn(0f, 1f), colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(high))
-                    drawImage(veilFoot, dstOffset = at, dstSize = span, alpha = (0.28f + 0.6f * l).coerceIn(0f, 1f), colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(low))
+                    drawImage(veilTop, dstOffset = at, dstSize = span, alpha = (0.08f + 0.26f * l + 0.20f * kick).coerceIn(0f, 1f), colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(high))
+                    drawImage(veilFoot, dstOffset = at, dstSize = span, alpha = (0.22f + 0.55f * l + 0.35f * kick).coerceIn(0f, 1f), colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(low))
                 }
             }
             VizStyle.Lasers -> {
@@ -768,7 +807,7 @@ val at = androidx.compose.ui.unit.IntOffset((i * sw - sw * 0.5f).roundToInt(), (
                     val to = from + Offset(cos(aim), sin(aim)) * far
                     val c = mix(colours, ((b + q * 2) % beams) / (beams - 1f))
                     val beam = Brush.linearGradient(listOf(c, c.copy(alpha = 0.12f)), from, to)
-                    drawLine(beam, from, to, w * 0.030f * (0.4f + l), StrokeCap.Butt, alpha = 0.16f + 0.18f * l)
+                    drawLine(beam, from, to, w * 0.030f * (0.4f + l + 0.9f * kick), StrokeCap.Butt, alpha = 0.12f + 0.18f * l + 0.16f * kick)
                     drawLine(beam, from, to, w * 0.0065f, StrokeCap.Butt, alpha = (0.2f + 0.9f * l).coerceAtMost(1f))
                     drawLine(Color.White, from, from + (to - from) * 0.5f, w * 0.0018f, alpha = 0.7f * l)
                 }
@@ -814,7 +853,7 @@ val at = androidx.compose.ui.unit.IntOffset((i * sw - sw * 0.5f).roundToInt(), (
             VizStyle.Stars -> {
                 val c = Offset(w / 2, h / 2)
                 val spread = max(w, h) * 0.5f
-                val streak = 0.02f + 0.07f * levels.bass
+                val streak = 0.02f + 0.05f * levels.bass + 0.12f * kick
                 for (s in stars) {
                     val z = s[2]
                     val far = z + streak
@@ -907,12 +946,12 @@ fun Visual(song: Song?, cover: Color?, viz: Viz, isPlaying: Boolean, modifier: M
             }
         }
     }
-    Box(modifier.background(Color(0xFF080A1C)).semantics { contentDescription = "${viz.style.label} moving with the music" }, contentAlignment = Alignment.Center) {
+    Box(modifier.clipToBounds().background(Color(0xFF080A1C)).semantics { contentDescription = "${viz.style.label} moving with the music" }, contentAlignment = Alignment.Center) {
         if (viz.style == VizStyle.Neon) NeonView(isPlaying) { if (frame >= 0) engine.kick else 0f }
         if (viz.style == VizStyle.Video) Shared.clip?.let { ClipView(it, isPlaying, Shared.clipWhole) { if (frame >= 0 && Shared.clipRain) engine.kick else 0f } }
         Canvas(Modifier.fillMaxSize()) {
             if (size.width > 0) shape = size.height / size.width
-            if (frame >= 0) with(engine) { paintOn(v, colours) }
+            if (frame >= 0) with(engine) { scale(swell) { paintOn(v, colours) } }
         }
         if (viz.style == VizStyle.Video && Shared.clip == null) Note("Choose a video in Visuals")
         if (viz.style == VizStyle.Edges) BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -1147,7 +1186,7 @@ fun VisualSheet(vm: Vm, song: Song, cover: Color?, full: () -> Unit, close: () -
                 FlowRow(Modifier.padding(horizontal = 24.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     VizColours.entries.forEach { k ->
                         FilterChip(v.colours == k, { vm.changeViz(v.copy(colours = k)) }, { Text(k.label) }, leadingIcon = {
-                            Box(Modifier.size(18.dp).clip(CircleShape).background(Brush.verticalGradient(paletteOf(v.copy(colours = k), cover).reversed())))
+                            Box(Modifier.size(18.dp).clip(CircleShape).background(if (k == VizColours.Rainbow) Brush.sweepGradient(sampleOf(v.copy(colours = k), cover)) else Brush.verticalGradient(sampleOf(v.copy(colours = k), cover))))
                         })
                     }
                 }
@@ -1172,8 +1211,8 @@ fun VisualSheet(vm: Vm, song: Song, cover: Color?, full: () -> Unit, close: () -
                     VizAuto.entries.forEach { a -> FilterChip(v.auto == a, { vm.changeViz(v.copy(auto = a)) }, { Text(a.label) }) }
                 }
             }
-            item { Knob("Delay for Bluetooth", v.delay, 0f..0.6f, "None", "0.6 seconds") { vm.changeViz(vm.viz.copy(delay = it)) } }
-            item { TextButton({ vm.changeViz(Viz(on = v.on, style = v.style, auto = v.auto)) }, Modifier.padding(horizontal = 12.dp)) { Text("Reset to standard settings") } }
+            item { Matching(vm) }
+            item { TextButton({ vm.changeViz(Viz(on = v.on, style = v.style, auto = v.auto, delay = v.delay, gentle = v.gentle)) }, Modifier.padding(horizontal = 12.dp)) { Text("Reset to standard settings") } }
         }
     }
 }
@@ -1191,7 +1230,7 @@ private fun Favourites(vm: Vm, cover: Color?) {
         for (f in all) {
             val now = f.sameLook(v)
             Row(Modifier.fillMaxWidth().background(if (now) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent).clickable(onClickLabel = "Show this visual") { vm.changeViz(v.wearing(f).copy(on = true)) }.padding(start = 24.dp, end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(28.dp).clip(CircleShape).background(Brush.verticalGradient(paletteOf(f, cover).reversed())))
+                Box(Modifier.size(28.dp).clip(CircleShape).background(if (f.colours == VizColours.Rainbow) Brush.sweepGradient(sampleOf(f, cover)) else Brush.verticalGradient(sampleOf(f, cover))))
                 Column(Modifier.weight(1f).padding(horizontal = 14.dp, vertical = 8.dp)) {
                     Text(f.style.label, style = MaterialTheme.typography.bodyLarge)
                     Text(f.colours.label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

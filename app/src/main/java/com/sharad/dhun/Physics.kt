@@ -174,7 +174,7 @@ class Physics(private val rnd: Random = Random.Default) : Strokes() {
         for (g in 0 until groups) {
             var i = g; val l = m.level(g / (groups - 1f))
             while (i < points) { val a = i * TAU / points + turn; val b = i * times * TAU / points + turn; p(cx + cos(a) * r, cy + sin(a) * r); p(cx + cos(b) * r, cy + sin(b) * r); i += groups }
-            val held = n; lines(s * (0.0016f + 0.0020f * l), fade(tone(pong(g / 6.5f + m.t * 0.05f)), 0.20f + 0.55f * l)); n = 0; if (held == 0) continue
+            val held = n; lines(s * (0.0016f + 0.0020f * l + 0.0022f * m.kick), fade(tone(pong(g / 6.5f + m.t * 0.05f)), 0.16f + 0.45f * l + 0.32f * m.kick)); n = 0; if (held == 0) continue
         }
         for (i in 0 until 160) { val a = i * TAU / 160; p(cx + cos(a) * r, cy + sin(a) * r) }
         glowing(s * 0.004f, tone(0.5f), 0.6f + 0.4f * m.kick, true)
@@ -258,23 +258,23 @@ class Physics(private val rnd: Random = Random.Default) : Strokes() {
         // Always slower than its own waves, or they would no longer run ahead of it
         val pace = hypot(cos(way * 0.9f) * 0.9f * sx, cos(way * 0.63f + 0.8f) * 0.63f * sy); way += m.dt * min(0.35f + 1.0f * m.loud, speed * 0.78f / max(pace, 1e-3f))
         val oldX = srcX; val oldY = srcY; srcX = sin(way * 0.9f) * sx; srcY = sin(way * 0.63f + 0.8f) * sy
-        if (sinceWave > 0.10f && (oldX != 0f || oldY != 0f)) { sinceWave = 0f; val v = max(1e-3f, m.dt); waves.addFirst(floatArrayOf(srcX, srcY, 0f, (srcX - oldX) / v, (srcY - oldY) / v, m.bass, m.kick)) }
+        if ((sinceWave > 0.10f || (sinceWave > 0.03f && m.kick > 0.93f)) && (oldX != 0f || oldY != 0f)) { sinceWave = 0f; val v = max(1e-3f, m.dt); waves.addFirst(floatArrayOf(srcX, srcY, 0f, (srcX - oldX) / v, (srcY - oldY) / v, m.bass, m.kick)) }
         for (q in waves) q[2] += m.dt * speed
         while (waves.isNotEmpty() && (waves.last()[2] > far / s + 0.8f || waves.size > 46)) waves.removeLast()
         e.add = true
         for (q in waves) {
             val r = q[2] * s; if (r < 2) continue
-            val x = cx + q[0] * s; val y = cy + q[1] * s; val parts = (28 + r / s * 50).toInt().coerceAtMost(84); val age = (1 - q[2] / (far / s + 0.8f)).coerceIn(0f, 1f); val fat = s * (0.004f + 0.010f * q[5] + 0.006f * q[6])
+            val x = cx + q[0] * s; val y = cy + q[1] * s; val parts = (28 + r / s * 50).toInt().coerceAtMost(84); val age = (1 - q[2] / (far / s + 0.8f)).coerceIn(0f, 1f); val fat = s * (0.004f + 0.010f * q[5] + 0.008f * q[6]) * (1 + 0.55f * m.kick)
             for (i in 0 until parts) {
                 val a = i * TAU / parts; val b = (i + 1) * TAU / parts; val ca = cos(a); val sa = sin(a); val cb = cos(b); val sb = sin(b)
                 // Ahead of the source the pitch is higher, behind it lower
-                val shift = ((q[3] * cos((a + b) / 2) + q[4] * sin((a + b) / 2)) / speed).coerceIn(-0.9f, 0.9f); val c = fade(tone(0.5f - shift * 0.62f), age * age * (0.30f + 0.55f * q[5]) * (1 + shift * 0.6f) + 0.03f); val none = c and 0xFFFFFF
+                val shift = ((q[3] * cos((a + b) / 2) + q[4] * sin((a + b) / 2)) / speed).coerceIn(-0.9f, 0.9f); val c = fade(tone(0.5f - shift * 0.62f), age * age * (0.22f + 0.45f * q[5] + 0.35f * q[6]) * (1 + shift * 0.6f) * (0.8f + 1.0f * m.kick) + 0.03f); val none = c and 0xFFFFFF
                 q(x + ca * (r - fat), y + sa * (r - fat), x + cb * (r - fat), y + sb * (r - fat), x + cb * r, y + sb * r, x + ca * r, y + sa * r, none, c)
                 q(x + ca * r, y + sa * r, x + cb * r, y + sb * r, x + cb * (r + fat), y + sb * (r + fat), x + ca * (r + fat), y + sa * (r + fat), c, none)
             }
         }
         pour(); p(cx + srcX * s, cy + srcY * s); val held = n
-        flares(held, s * (0.14f + 0.08f * m.kick), fade(tone(1f), 0.16f)); e.dots(xy, held, s * 0.07f, fade(tone(1f), 0.45f)); dots(s * 0.032f, -1)
+        flares(held, s * (0.14f + 0.30f * m.kick), fade(tone(1f), 0.16f + 0.34f * m.kick)); e.dots(xy, held, s * (0.07f + 0.05f * m.kick), fade(tone(1f), 0.45f)); dots(s * 0.032f, -1)
     }
 
     // ---- Chaos: seven double pendulums let go almost alike. Within seconds each goes its own way.
@@ -294,7 +294,7 @@ class Physics(private val rnd: Random = Random.Default) : Strokes() {
         // The old set fades away before a new one is let go
         seen = if (now != swingAt) seen - m.dt * 1.4f else min(1f, seen + m.dt * 1.4f)
         if (now != swingAt && seen <= 0f) { seen = 0f; swingAt = now; val a = 1.7 + rnd.nextDouble() * 1.2; val b = 1.2 + rnd.nextDouble() * 2.0; for (i in 0 until swings) { swing[i][0] = a + i * 0.004; swing[i][1] = b; swing[i][2] = 0.0; swing[i][3] = 0.0 }; pathN = 0 }
-        val time = m.dt * (0.5f + 1.1f * m.loud); val parts = 6; val dt = time / parts.toDouble()
+        val time = m.dt * (0.45f + 0.9f * m.loud + 0.9f * m.kick); val parts = 6; val dt = time / parts.toDouble()
         for (v in swing) repeat(parts) {
             pull(v, k1); for (i in 0..3) tmp[i] = v[i] + dt / 2 * k1[i]; pull(tmp, k2); for (i in 0..3) tmp[i] = v[i] + dt / 2 * k2[i]; pull(tmp, k3); for (i in 0..3) tmp[i] = v[i] + dt * k3[i]; pull(tmp, k4)
             for (i in 0..3) v[i] += dt / 6 * (k1[i] + 2 * k2[i] + 2 * k3[i] + k4[i])
@@ -305,9 +305,9 @@ class Physics(private val rnd: Random = Random.Default) : Strokes() {
             val v = swing[i]; val x1 = cx + sin(v[0]).toFloat() * arm; val y1 = oy + cos(v[0]).toFloat() * arm; val x2 = x1 + sin(v[1]).toFloat() * arm; val y2 = y1 + cos(v[1]).toFloat() * arm; val q = path[i]; val c = tone(i / (swings - 1f)); val l = m.level(i / (swings - 1f) * 0.9f)
             if (pathN > 0) { q[pathN * 2 - 2] = x2; q[pathN * 2 - 1] = y2 }
             val chunk = 19
-            for (j in 0 until pathN - 1 step chunk) { for (k in j..min(pathN - 1, j + chunk)) p(q[k * 2], q[k * 2 + 1]); val on = ((j + chunk) / pathN.toFloat()).coerceAtMost(1f) * seen; if (on > 0.55f) glowing(s * (0.0018f + 0.004f * l * on), c, on * on * (0.45f + 0.5f * l)) else line(s * 0.0032f, fade(c, on * on * 0.9f)) }
+            for (j in 0 until pathN - 1 step chunk) { for (k in j..min(pathN - 1, j + chunk)) p(q[k * 2], q[k * 2 + 1]); val on = ((j + chunk) / pathN.toFloat()).coerceAtMost(1f) * seen; if (on > 0.55f) glowing(s * (0.0018f + 0.004f * l * on + 0.0045f * m.kick * on), c, on * on * (0.40f + 0.4f * l + 0.45f * m.kick)) else line(s * 0.0032f, fade(c, on * on * 0.9f)) }
             p(cx, oy); p(x1, y1); p(x2, y2); line(s * 0.005f, fade(blend(c, -1, 0.3f), 0.55f * seen))
-            p(x1, y1); p(x2, y2); val held = n; flares(held, s * (0.050f + 0.03f * m.kick), fade(c, 0.25f * seen)); dots(s * 0.022f, fade(blend(c, -1, 0.5f), seen))
+            p(x1, y1); p(x2, y2); val held = n; flares(held, s * (0.050f + 0.10f * m.kick), fade(c, (0.22f + 0.30f * m.kick) * seen)); dots(s * (0.022f + 0.012f * m.kick), fade(blend(c, -1, 0.5f), seen))
         }
         p(cx, oy); dots(s * 0.018f, -1)
     }
@@ -318,13 +318,13 @@ class Physics(private val rnd: Random = Random.Default) : Strokes() {
         val many = 44; val up = h >= w; val long = max(w, h); val wide = s * 0.40f; val cycle = m.t * 0.022f
         fun place(i: Int, back: Float) { val u = (i + 0.5f) / many; val a = sin((cycle * TAU - back) * (24 + i * 0.5f)) * wide * (0.82f + 0.18f * m.level(u)); val o = u * long; if (up) p(cx + a, o) else p(o, cy + a) }
         e.add = true
-        for (g in 9 downTo 1) { for (i in 0 until many) place(i, g * 0.0042f); line(s * 0.004f, fade(tone(pong(g * 0.12f + m.t * 0.05f)), 0.30f * (1 - g / 10f)), keep = true); n = 0 }
+        for (g in 9 downTo 1) { for (i in 0 until many) place(i, g * 0.0042f); line(s * 0.004f, fade(tone(pong(g * 0.12f + m.t * 0.05f)), (0.24f + 0.40f * m.kick) * (1 - g / 10f)), keep = true); n = 0 }
         for (i in 0 until many) place(i, 0f)
-        glowing(s * (0.003f + 0.003f * m.bass), tone(0.5f), 0.75f)
+        glowing(s * (0.003f + 0.003f * m.bass + 0.005f * m.kick), tone(0.5f), 0.65f + 0.35f * m.kick)
         for (i in 0 until many) {
             val u = (i + 0.5f) / many; val l = m.level(1 - abs(u * 2 - 1)); val c = tone(pong(u * 2 + m.t * 0.05f)); val fat = long / many
             for (g in 7 downTo 1) { place(i, g * 0.0026f); dots(fat * (0.62f - 0.05f * g), fade(c, 0.13f * (1 - g / 8f))) }
-            place(i, 0f); val held = n; flares(held, fat * (1.3f + 1.1f * l + 0.5f * m.kick), fade(c, 0.12f + 0.2f * l)); e.dots(xy, held, fat * (0.62f + 0.30f * l), fade(c, 0.9f)); dots(fat * (0.26f + 0.16f * l), -1)
+            place(i, 0f); val held = n; flares(held, fat * (1.3f + 1.1f * l + 1.6f * m.kick), fade(c, 0.12f + 0.2f * l + 0.28f * m.kick)); e.dots(xy, held, fat * (0.62f + 0.30f * l), fade(c, 0.9f)); dots(fat * (0.26f + 0.16f * l), -1)
         }
     }
 

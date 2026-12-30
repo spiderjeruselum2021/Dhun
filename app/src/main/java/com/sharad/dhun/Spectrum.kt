@@ -141,38 +141,20 @@ class PlayHead {
     }
 }
 
-/** The visuals that plan ahead, and so have to hear every beat a moment early. */
-val FORESEEING = setOf(VizStyle.Panda, VizStyle.Warp, VizStyle.Well, VizStyle.Ride, VizStyle.Paint, VizStyle.Greek)
-
-/** Listens to the sound that is about to be heard, so a visual can be ready when a beat arrives. */
-class Ahead {
-    private val spectrum = Spectrum()
-    private val levels = Levels(28)
-    private var calm = 0f
-    private var since = 1f
-
-    /** Seconds until a beat that has just been noticed, or -1. [s] is the sound up to [LEAD] seconds from now. */
-    fun step(dt: Float, s: FloatArray, rate: Int, gain: Float, fall: Float): Float {
-        spectrum.bars(s, rate, gain, levels.target); levels.step(dt, fall)
-        val bass = levels.bass; since += dt
-        val beat = bass > calm + 0.09f && since > 0.22f
-        if (beat) since = 0f
-        calm += (bass - calm) * min(1f, dt * 3)
-        return if (beat) LEAD - LATE else -1f
-    }
-
-    companion object {
-        /** How far ahead it listens. Dhun prepares its sound 0.4 seconds early, so this much is always there. */
-        const val LEAD = 0.30f
-        /** How long after its sound a beat is noticed. */
-        const val LATE = 0.05f
-    }
-}
-
 /** Where a wave should start being drawn so that it stands still instead of jittering. */
 fun waveStart(s: FloatArray, room: Int): Int {
     for (i in 1 until room) if (s[i - 1] < 0 && s[i] >= 0) return i
     return 0
+}
+
+/**
+ * The colours of the rainbow from red (0) to violet (1), all moved round the circle by [phase]. "tone" in Effects.kt works them out in the same way.
+ * Yellow and cyan look lighter than blue, so blue is lifted a little.
+ */
+fun rainbow(q: Float, phase: Float): Int {
+    val x = q.coerceIn(0f, 1f) * 0.84f + phase; var c = 0xFF
+    for (k in 0..2) c = (c shl 8) or ((0.55f + 0.60f * cos(2 * PI.toFloat() * (x - k / 3f))).coerceIn(0.08f, 1f) * 255).toInt()
+    return c
 }
 
 /** Which family a visual belongs to. */
@@ -275,6 +257,7 @@ enum class VizColours(val label: String, val stops: List<Int>?) {
     Steel("Chrome", listOf(0xFF6D7C99.toInt(), 0xFFC3D0E4.toInt(), 0xFFFFFFFF.toInt())),
     Polar("Northern lights", listOf(0xFF19D9A0.toInt(), 0xFF3F9BFF.toInt(), 0xFFC06BFF.toInt())),
     Galaxy("Galaxy", listOf(0xFF2B5C9E.toInt(), 0xFFE8965A.toInt(), 0xFFFFE6BE.toInt())),
+    Rainbow("Rainbow", null),
     Mine("My colours", null),
 }
 
@@ -290,13 +273,24 @@ data class Viz(
     val caps: Boolean = true,
     val delay: Float = 0f,
     val auto: VizAuto = VizAuto.Off,
+    /** How easily a sound counts as a beat, and how strongly the picture answers one. */
+    val sense: Float = 1f,
+    val punch: Float = 1f,
+    /** How much changes stand out, and how much each part of the music counts. */
+    val life: Float = 0.6f,
+    val low: Float = 1f,
+    val mid: Float = 1f,
+    val high: Float = 1f,
+    /** Softer answers to the beat, for eyes that are sensitive to flashing. */
+    val gentle: Boolean = false,
 ) {
-    fun save() = listOf(on, style.name, colours.name, hueLow, hueHigh, bars, gain, fall, caps, delay, auto.name).joinToString("|")
+    fun save() = listOf(on, style.name, colours.name, hueLow, hueHigh, bars, gain, fall, caps, delay, auto.name, sense, punch, life, low, mid, high, gentle).joinToString("|")
 
     companion object {
         fun load(s: String?): Viz = runCatching {
             val p = s!!.split('|')
-            Viz(p[0].toBoolean(), VizStyle.valueOf(p[1]), VizColours.valueOf(p[2]), p[3].toFloat(), p[4].toFloat(), p[5].toInt().coerceIn(8, 64), p[6].toFloat(), p[7].toFloat(), p[8].toBoolean(), p[9].toFloat(), p.getOrNull(10)?.let { VizAuto.valueOf(it) } ?: VizAuto.Off)
+            Viz(p[0].toBoolean(), VizStyle.valueOf(p[1]), VizColours.valueOf(p[2]), p[3].toFloat(), p[4].toFloat(), p[5].toInt().coerceIn(8, 64), p[6].toFloat(), p[7].toFloat(), p[8].toBoolean(), p[9].toFloat(), p.getOrNull(10)?.let { VizAuto.valueOf(it) } ?: VizAuto.Off,
+                p.getOrNull(11)?.toFloat() ?: 1f, p.getOrNull(12)?.toFloat() ?: 1f, p.getOrNull(13)?.toFloat() ?: 0.6f, p.getOrNull(14)?.toFloat() ?: 1f, p.getOrNull(15)?.toFloat() ?: 1f, p.getOrNull(16)?.toFloat() ?: 1f, p.getOrNull(17)?.toBoolean() ?: false)
         }.getOrDefault(Viz())
     }
 }
@@ -305,7 +299,7 @@ data class Viz(
 fun Viz.sameLook(o: Viz) = style == o.style && colours == o.colours && (colours != VizColours.Mine || (hueLow == o.hueLow && hueHigh == o.hueHigh))
 
 /** Puts on a saved favourite. What belongs to the device or to the moment stays as it is. */
-fun Viz.wearing(f: Viz) = f.copy(on = on, delay = delay, auto = auto)
+fun Viz.wearing(f: Viz) = f.copy(on = on, delay = delay, auto = auto, gentle = gentle)
 
 /** The favourite [by] places further on, or the first one when none is showing. */
 fun stepFavourite(v: Viz, all: List<Viz>, by: Int): Viz {

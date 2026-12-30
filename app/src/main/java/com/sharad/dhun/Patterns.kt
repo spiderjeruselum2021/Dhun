@@ -46,6 +46,9 @@ class Mood {
     var loud = 0f
     var kick = 0f
     var beats = 0
+    /** Like [kick], for snares and claps, and for hi-hats. */
+    var snap = 0f
+    var hat = 0f
     /** Seconds until a beat that has just been noticed ahead of the sound, or below zero when there is none. */
     var soon = -1f
     var bars = FloatArray(28)
@@ -76,7 +79,10 @@ internal fun fade(c: Int, a: Float) = (c and 0xFFFFFF) or ((a.coerceIn(0f, 1f) *
 /** The drawing tools that every pattern shares. */
 abstract class Strokes {
     protected val tones = IntArray(64)
-    protected val given = IntArray(3)
+    /** The three colours in use, and a fourth number for the rainbow: see [arc]. */
+    protected var given = IntArray(3)
+    /** Where the rainbow stands, or below zero for the usual three colours. */
+    protected var arc = -1f
     protected val xy = FloatArray(96000)
     protected val ink = IntArray(48000)
     protected var n = 0
@@ -188,8 +194,9 @@ abstract class Strokes {
         e = easel; m = mood; w = e.w; h = e.h
         if (w < 8 || h < 8) return false
         if (!given.contentEquals(colours)) {
-            colours.copyInto(given)
-            for (i in 0 until 64) { val q = i / 63f; tones[i] = if (q < 0.5f) blend(given[0], given[1], q * 2) else blend(given[1], given[2], q * 2 - 1) }
+            if (given.size != colours.size) given = IntArray(colours.size)
+            colours.copyInto(given); arc = if (colours.size > 3) Float.fromBits(colours[3]) else -1f
+            for (i in 0 until 64) { val q = i / 63f; tones[i] = if (arc >= 0) rainbow(q, arc) else if (q < 0.5f) blend(given[0], given[1], q * 2) else blend(given[1], given[2], q * 2 - 1) }
         }
         cx = w / 2; cy = h / 2; s = min(w, h); far = hypot(w, h) / 2; n = 0; e.add = false
         return true
@@ -197,6 +204,7 @@ abstract class Strokes {
 
     protected fun give(x: Effect): Boolean {
         for (i in 0..2) x.colour("c$i", given[i])
+        x.put("arc", arc)
         m.toBars(x); return e.effect(x)
     }
 }
@@ -297,9 +305,9 @@ class Patterns(private val rnd: Random = Random.Default) : Strokes() {
             val id = Math.floorMod(j, 7); val l = m.level(id / 7f); val q = pong(j * 0.37f)
             val a = m.t * 0.32f * (if (j % 2 == 0) 1 else -1) + j * 1.1f
             val c = tone(q); val near = min(1f, r / (s * 0.05f)) * (1 - (r / 2 / far)).coerceIn(0.15f, 1f)
-            val wide = max(1f, s * 0.0035f * (0.7f + 1.8f * l) * min(2f, 0.5f + r / s))
+            val wide = max(1f, s * 0.0035f * (0.7f + 1.6f * l + 1.3f * m.kick) * min(2f, 0.5f + r / s))
             val x = FloatArray(3) { cx + r * cos(a + it * TAU / 3) }; val y = FloatArray(3) { cy + r * sin(a + it * TAU / 3) }
-            for (k in 0 until 3) { val b = (k + 1) % 3; tri(cx, cy, x[k], y[k], x[b], y[b], fade(c, 0.02f), fade(c, near * (0.08f + 0.30f * l))) }
+            for (k in 0 until 3) { val b = (k + 1) % 3; tri(cx, cy, x[k], y[k], x[b], y[b], fade(c, 0.02f), fade(c, near * (0.06f + 0.26f * l + 0.24f * m.kick))) }
             paint()
             // The compass: circles around each corner that pass through the middle
             for (k in 0 until 3) { arc(x[k], y[k], r); line(max(1f, s * 0.0018f), fade(c, near * (0.16f + 0.3f * l)), true) }
@@ -527,14 +535,14 @@ class Patterns(private val rnd: Random = Random.Default) : Strokes() {
             val q = fract(k / 16f + m.t * 0.035f); val l = m.level(q); val r = q * far * 1.25f
             val st = 90
             for (i in 0 until st) { val a = i * TAU / st; val rr = r * (1 + 0.05f * sin(a * 6 + k + m.t) * (0.4f + l)); p(cx + cos(a) * rr, by + sin(a) * rr) }
-            line(s * (0.0025f + 0.010f * l), fade(tone(pong(q * 2.4f)), (0.10f + 0.55f * l) * (1 - q * 0.7f)), true)
+            line(s * (0.0025f + 0.010f * l), fade(tone(pong(q * 2.4f)), (0.08f + 0.50f * l + 0.45f * m.kick * exp(-abs(q - (1 - m.kick)) * 5f)) * (1 - q * 0.7f)), true)
         }
         val chunk = 20
         for (side in intArrayOf(1, -1)) for (j in 0 until span step chunk) {
             val q = j / span.toFloat()
             // Real numbers point up the screen, so the curve and its mirror twin sit left and right
             for (i in j..j + chunk) { val k = (i0 + i) * 2; p(cx + side * zeta[k + 1] * unit, by - zeta[k] * unit) }
-            glowing(s * (0.002f + 0.0045f * q) * (1 + 0.6f * m.loud), tone(q), q * q * 0.95f + 0.05f)
+            glowing(s * (0.002f + 0.0045f * q) * (1 + 0.5f * m.loud + 0.9f * m.kick), tone(q), q * q * 0.95f + 0.05f + 0.2f * m.kick * q)
         }
         val k = (i0 + span) * 2; val near = 1 - min(1f, hypot(zeta[k], zeta[k + 1]) / 0.45f)
         for (side in intArrayOf(1, -1)) p(cx + side * zeta[k + 1] * unit, by - zeta[k] * unit)

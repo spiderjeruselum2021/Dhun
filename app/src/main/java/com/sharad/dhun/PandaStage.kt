@@ -102,7 +102,7 @@ class PandaStage(private val rnd: Random) : Space() {
     fun draw(easel: Easel, mood: Mood, colours: IntArray) {
         if (!begin(easel, mood, colours)) return
         light = false; val dt = min(0.05f, m.dt); clock += dt; plan(dt); val quiet = sinceSoon > 2.5f
-        u = min(w * 0.192f, h * 0.258f); feet = cy + u * 1.42f; hue[0] = tone(0f); hue[1] = tone(1f); camX = 0.42f * sin(clock * 0.24f) + 0.10f * bend
+        u = min(w * 0.172f, h * 0.240f); feet = cy + u * 1.42f; hue[0] = tone(0f); hue[1] = tone(1f); camX = 0.42f * sin(clock * 0.24f) + 0.10f * bend
         swing(dt, quiet); for (b in ArrayList(blocks)) if (b.due <= 0f) { blocks.remove(b); cut(b) }
         fly(dt)
         bend *= exp(-dt * 5f); joy = max(0f, joy - dt); bounce = max(0f, bounce - dt * 3.2f); boom = max(0f, boom - dt * 1.6f)
@@ -129,16 +129,16 @@ class PandaStage(private val rnd: Random) : Space() {
             // Each arm is two straight pieces: where it starts, where it goes, and the same divided by its length squared
             for (k in 0..1) { val a = if (k == 0) shoulder[i] else elbow[i]; val b = if (k == 0) elbow[i] else hand[i]; val o = i * 6 + k * 3; var d = 1e-5f; for (c in 0..2) { limbs[o + c] = a[c]; bones[o + c] = b[c] - a[c]; d += bones[o + c] * bones[o + c] }; for (c in 0..2) ways[o + c] = bones[o + c] / d }
         }
-        val happy = smooth(joy * 6f); val tilt = lean * 0.6f + bend * 0.08f; val yaw = 0.16f * look + 0.05f * sin(clock * 0.9f); val shutNow = if (happy > 0.02f) 0f else shut
+        val happy = smooth(joy * 5f) * 0.9f; val tilt = lean * 0.6f + bend * 0.08f; val yaw = 0.16f * look + 0.05f * sin(clock * 0.9f); val shutNow = shut
         x.put("t", clock % 7200f); x.put("kick", m.kick); x.put("bass", m.bass); x.put("loud", m.loud); x.put("camx", camX)
         x.put("view", u / w, feet / h, 0.62f + 0.35f * m.kick + 1.25f * arms[0].hit * arms[0].hit, 0.62f + 0.35f * m.kick + 1.25f * arms[1].hit * arms[1].hit)
         x.put("limb", *limbs); x.put("bone", *bones); x.put("along1", *ways); x.put("grip", *grips); x.put("tip", *tips)
         // Turns a place in space into one on the upright body and on the head. Columns first, as the graphics chip wants them.
         val by = -(0.25f - dip); x.put("bodyturn", leanC, leanS, 0f, -leanS, leanC, 0f, 0f, 0f, 1f); x.put("bodyat", -leanS * by, leanC * by + 0.25f, 0f)
         val ct = cos(lean + tilt); val st = sin(lean + tilt); val ca = cos(yaw); val sa = sin(yaw); val c0 = cos(tilt); val s0 = sin(tilt)
-        val hx = -leanS * by - 0.05f * bend; val hy = leanC * by + 0.25f - 2.04f + 0.05f * m.kick; val hz = -0.04f; val ox = c0 * hx - s0 * hy; val oy = s0 * hx + c0 * hy
+        val hx = -leanS * by - 0.05f * bend; val hy = leanC * by + 0.25f - 1.90f + 0.04f * m.kick; val hz = -0.04f; val ox = c0 * hx - s0 * hy; val oy = s0 * hx + c0 * hy
         x.put("headturn", ca * ct, st, sa * ct, -ca * st, ct, -sa * st, -sa, 0f, ca); x.put("headat", ca * ox - sa * hz, oy, sa * ox + ca * hz)
-        x.put("look", look, happy, if (happy > 0.02f) happy else -shutNow, 0.505f - 0.17f * max(happy, shutNow)); x.put("feet1", if (bend < 0) abs(bend) * 0.10f else 0f, if (bend > 0) abs(bend) * 0.10f else 0f)
+        x.put("look", look, happy, 0f, 0.330f - 0.10f * shutNow); x.put("feet1", if (bend < 0) abs(bend) * 0.10f else 0f, if (bend > 0) abs(bend) * 0.10f else 0f)
         return give(x)
     }
 
@@ -253,10 +253,14 @@ class PandaStage(private val rnd: Random) : Space() {
             val day = max(0f, (fx * -0.40f + fy * 0.72f + fz * 0.56f + 0.35f) / 1.35f); val edge = 1 - max(0f, face); val fuzz = edge * edge * edge; val sh = max(0f, fx * (ex - 0.40f) * 0.55f + fy * (ey + 0.72f) * 0.55f + fz * (ez + 0.56f) * 0.55f); val shine = sh * sh * sh * sh * sh * sh
             val blush = if (blade == 1) 0.62f * smooth((b.red[i] - 0.80f) * 5f) else 0f; val skin = blend(blend(blend(c[0], c[1], b.red[i]), 0xFFF08A62.toInt(), blush), blend(c[1], DARK, 0.6f), b.dark[i] * 0.75f); var ink = blend(DARK, skin, 0.50f + 0.62f * day); ink = blend(ink, blend(skin, moon, 0.35f), 0.45f * fuzz); inks[i] = fade(blend(ink, -1, 0.30f * shine), on)
         }
+        // Which way round the corners of a side go on the screen tells whether it faces us. Judging by its slope alone fails close to the eye.
+        var most = 0f; var sign = 1f
+        fun turn(a: Int, d: Int, f: Int) = (scr[d * 2] - scr[a * 2]) * (scr[f * 2 + 1] - scr[a * 2 + 1]) - (scr[d * 2 + 1] - scr[a * 2 + 1]) * (scr[f * 2] - scr[a * 2])
+        for (i in 1 until b.rows) for (j in 0 until s) { val a = i * s + j; if (vis[a] > most) { val z = turn(a, i * s + (j + 1) % s, (i + 1) * s + (j + 1) % s); if (z != 0f) { most = vis[a]; sign = if (z > 0) 1f else -1f } } }
         // A thin soft edge first, so the fruit looks downy and its outline is never jagged
         see(x, y, z); val mx = at[0]; val my = at[1]
         for (pass in 0..1) for (i in 0 until b.rows) for (j in 0 until s) {
-            val a = i * s + j; val d = i * s + (j + 1) % s; val e = a + s; val f = d + s; if (max(max(vis[a], vis[d]), max(vis[e], vis[f])) < -0.12f) continue
+            val a = i * s + j; val d = i * s + (j + 1) % s; val e = a + s; val f = d + s; if (max(turn(a, d, f) * sign, turn(a, f, e) * sign) <= 0f) continue
             if (pass == 0) { val o = 1.014f
             fun ox(k: Int) = mx + (scr[k * 2] - mx) * o
             fun oy(k: Int) = my + (scr[k * 2 + 1] - my) * o
@@ -367,7 +371,7 @@ class PandaStage(private val rnd: Random) : Space() {
                 fun strength(q: Float): Float { val o = max(0f, 1 - mixed(t, t1, q) / 0.17f); return o * o * (3 - 2 * o) }
                 val o0 = strength(j / 5f); val o1 = strength((j + 1) / 5f); val none = c and 0xFFFFFF; val pale = blend(c, -1, 0.35f); pose(mixed(a, b, j / 5f)); end(0.55f); val ax = at[0]; val ay = at[1]; end(1.25f); val bx = at[0]; val by = at[1]; end(1.52f); val dx = at[0]; val dy = at[1]
                 pose(mixed(a, b, (j + 1) / 5f)); end(0.55f); val ex = at[0]; val ey = at[1]; end(1.25f); val fx = at[0]; val fy = at[1]; end(1.52f); val gx = at[0]; val gy = at[1]
-                val m0 = fade(c, 0.34f * o0); val m1 = fade(c, 0.34f * o1); val e0 = fade(pale, 0.60f * o0); val e1 = fade(pale, 0.60f * o1)
+                val m0 = fade(c, 0.30f * o0); val m1 = fade(c, 0.34f * o1); val e0 = fade(pale, 0.60f * o0); val e1 = fade(pale, 0.60f * o1)
                 tri(ax, ay, ex, ey, fx, fy, none, none, m1); tri(ax, ay, fx, fy, bx, by, none, m1, m0); tri(bx, by, fx, fy, gx, gy, m0, m1, e1); tri(bx, by, gx, gy, dx, dy, m0, e1, e0)
             }
             a = b; t = t1
@@ -439,16 +443,15 @@ class PandaStage(private val rnd: Random) : Space() {
     /** Small pandas at the edge of the grove, hopping to the beat with sticks of light. */
     private fun crowd() {
         for (i in 0 until 8) {
-            val s = if (i % 2 == 0) -1 else 1; val z = -1.25f - 0.45f * ((i / 2) % 2); val x = s * (1.62f + 0.52f * (i / 2)); val beat = m.kick; val hop = 0.15f * sin(PI.toFloat() * (1 - beat).coerceIn(0f, 1f)) * (if ((m.beats + i) % 2 == 0) 1f else 0.35f) * (if (beat > 0.01f) 1f else 0f); see(x, hop, z); val k = u * at[2] * 0.40f; val sx = at[0]; val sy = at[1]; if (sx < -k * 2 || sx > w + k * 2) continue
-            val c = tone(fract(i * 0.29f + 0.1f)); val white = blend(blend(DARK, -1, 0.66f), c, 0.12f + 0.12f * beat); val grey = blend(white, DARK, 0.45f); val black = 0xFF14131F.toInt(); val rim = blend(black, tone(0.5f), 0.34f); val lean = 0.10f * sin(clock * 3f + i); val wave = sin(clock * 6.3f + i * 1.3f) * 0.42f
+            val s = if (i % 2 == 0) -1 else 1; val z = -1.25f - 0.45f * ((i / 2) % 2); val x = s * (1.62f + 0.52f * (i / 2)); val beat = m.kick; val hop = 0.15f * sin(PI.toFloat() * (1 - beat).coerceIn(0f, 1f)) * (if ((m.beats + i) % 2 == 0) 1f else 0.35f) * (if (beat > 0.01f) 1f else 0f); see(x, hop, z); val k = u * at[2] * 0.38f; val sx = at[0]; val sy = at[1]; if (sx < -k * 2 || sx > w + k * 2) continue
+            val c = tone(fract(i * 0.29f + 0.1f)); val white = blend(blend(DARK, -1, 0.30f), c, 0.14f + 0.20f * beat); val grey = blend(white, DARK, 0.6f); val black = 0xFF14131F.toInt(); val rim = blend(black, tone(0.5f), 0.34f); val lean = 0.10f * sin(clock * 3f + i); val wave = sin(clock * 6.3f + i * 1.3f) * 0.42f
             see(x, 0f, z); oval(at[0], at[1], k * 0.62f, k * 0.12f, 0f, fade(DARK, 0.7f), DARK and 0xFFFFFF, 0f)
             for (q in intArrayOf(-1, 1)) oval(sx + q * k * 0.26f, sy - k * 0.12f, k * 0.20f, k * 0.15f, 0f, black, rim)
             oval(sx, sy - k * 0.52f, k * 0.44f, k * 0.46f, lean, white, grey); oval(sx + lean * k * 0.2f, sy - k * 0.80f, k * 0.40f, k * 0.17f, lean, black, rim)
-            val hx = sx + lean * k * 0.6f; val hy = sy - k * 1.24f
+            val hx = sx + lean * k * 0.6f; val hy = sy - k * 1.18f
             for (q in intArrayOf(-1, 1)) { val a = -TAU / 4 + q * 0.50f + wave; val ax = sx + q * k * 0.34f; val ay = sy - k * 0.84f; val bx = ax + cos(a) * k * 0.52f; val by = ay + sin(a) * k * 0.52f; bar(ax, ay, bx, by, k * 0.20f, black); oval(bx, by, k * 0.11f, k * 0.11f, 0f, black, rim, 0f); val tx = bx + cos(a) * k * 0.62f; val ty = by + sin(a) * k * 0.62f; light = true; val ink = tone(fract(i * 0.29f + 0.5f + 0.25f * q)); for (o in 0..2) glow(mixed(bx, tx, o / 2f), mixed(by, ty, o / 2f), k * 0.26f, ink, 0.32f + 0.25f * beat); bar(bx, by, tx, ty, k * 0.085f, blend(ink, -1, 0.55f)); light = false }
-            for (q in intArrayOf(-1, 1)) oval(hx + q * k * 0.36f, hy - k * 0.32f, k * 0.16f, k * 0.16f, 0f, black, rim)
-            oval(hx, hy, k * 0.50f, k * 0.42f, lean, white, grey)
-            for (q in intArrayOf(-1, 1)) { oval(hx + q * k * 0.19f, hy - k * 0.02f, k * 0.12f, k * 0.15f, q * 0.5f, black, black, 0f); oval(hx + q * k * 0.18f + k * 0.02f, hy - k * 0.05f, k * 0.035f, k * 0.035f, 0f, -1, -1, 0f) }; oval(hx, hy + k * 0.10f, k * 0.055f, k * 0.04f, 0f, black, black, 0f); oval(hx, hy + k * 0.21f, k * 0.07f, k * 0.05f * (0.3f + beat), 0f, 0xFFD85A74.toInt(), 0xFF7A2A40.toInt(), 0f)
+            for (q in intArrayOf(-1, 1)) oval(hx + q * k * 0.30f, hy - k * 0.28f, k * 0.12f, k * 0.12f, 0f, black, rim)
+            oval(hx, hy, k * 0.40f, k * 0.36f, lean, white, grey)
         }
         pour()
     }

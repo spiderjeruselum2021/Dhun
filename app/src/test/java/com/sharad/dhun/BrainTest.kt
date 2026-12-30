@@ -209,7 +209,7 @@ class BrainTest {
         for (s in VizStyle.entries.filter { it.chip }) assertTrue(s.name, s.name.lowercase() in EFFECTS)
         for (s in VizStyle.entries.filter { it.maths && !it.chip }) for ((w, h) in listOf(1080f to 2400f, 2960f to 1848f, 300f to 300f, 640f to 90f, 60f to 400f)) {
             val p = Patterns(kotlin.random.Random(2)); val p2 = Physics(kotlin.random.Random(2)); val p3 = Scenes(kotlin.random.Random(2)); val m = Mood(); val c = Check(w, h, s >= VizStyle.Panda && w > h); m.dt = 0.03f
-            for (i in 0 until 60) { val l = if (i % 3 == 0) 0f else 1f; m.bars.fill(l); m.loud = l; m.bass = l; m.kick = l; m.beats = i / 2; m.soon = if (i % 9 == 4) 0.25f else -1f; m.t += if (i % 20 == 0) 60f else 0.05f; val was = c.drawn; val inks = intArrayOf(-1, -256, -65536); if (s.ordinal < VizStyle.Poincare.ordinal) p.draw(s, c, m, inks) else if (s >= VizStyle.Dna) p3.draw(s, c, m, inks) else p2.draw(s, c, m, inks); assertTrue("$s $w x $h", c.drawn > was) }
+            for (i in 0 until 60) { val l = if (i % 3 == 0) 0f else 1f; m.bars.fill(l); m.loud = l; m.bass = l; m.kick = l; m.beats = i / 2; m.soon = if (i % 9 == 4) 0.25f else -1f; m.t += if (i % 20 == 0) 60f else 0.05f; val was = c.drawn; val inks = if (i % 2 == 0) intArrayOf(-1, -256, -65536) else intArrayOf(-1, -256, -65536, (i / 60f).toRawBits()); if (s.ordinal < VizStyle.Poincare.ordinal) p.draw(s, c, m, inks) else if (s >= VizStyle.Dna) p3.draw(s, c, m, inks) else p2.draw(s, c, m, inks); assertTrue("$s $w x $h", c.drawn > was) }
         }
         // The first zero of the zeta function sits at 14.1347
         val z = Patterns(); val i = Math.round(14.1347f / z.zetaStep); assertTrue(kotlin.math.hypot(z.zeta[i * 2], z.zeta[i * 2 + 1]) < 0.03f)
@@ -238,11 +238,33 @@ class BrainTest {
         for (bpm in listOf(90, 120, 140)) {
             val rate = 48000; val beat = rate * 60 / bpm; val r = kotlin.random.Random(4)
             val sound = FloatArray(rate * 14) { i -> val t = (i % beat) / rate.toFloat(); (0.75 * Math.exp(-t * 9.0) * Math.sin(2 * Math.PI * (52 * t + 3 * (1 - Math.exp(-t * 30.0)))) + 0.05 * (r.nextFloat() - 0.5)).toFloat() }
-            val ears = Ahead(); val s = FloatArray(4096); var time = 1f; val off = ArrayList<Float>(); val dt = 1 / 60f
-            while (time < 12f) { val end = ((time + Ahead.LEAD) * rate).toInt(); System.arraycopy(sound, end - 4096, s, 0, 4096); val soon = ears.step(dt, s, rate, 1f, 1.6f); if (soon >= 0 && time > 3) { val at = (time + soon) * bpm / 60; off += (at - Math.round(at)) * 60f / bpm }; time += dt }
-            println("beats at $bpm: ${off.size} found, off by ${off.map { Math.round(it * 1000) }.distinct()} ms")
-            assertTrue("$bpm: ${off.size}", off.size >= 9 * bpm / 60 - 2); assertTrue("$bpm: $off", off.all { kotlin.math.abs(it) < 0.045f })
+            for ((name, song) in listOf("plain" to sound, "very soft" to FloatArray(sound.size) { sound[it] * 0.04f }, "loud and dense" to FloatArray(sound.size) { kotlin.math.tanh((sound[it] + 0.5f * kotlin.math.sin(it * 0.0072f) + 0.12f * kotlin.math.sin(it * 0.029f)) * 3) })) for (fps in listOf(60, 20)) {
+            val ring = SoundRing(20); ring.rate = rate; for (x in song) ring.add(x); val ears = Ears(); val off = ArrayList<Float>(); var time = 1f
+            while (time < 12f) { ears.hear(ring, ((time + Ears.LEAD) * rate).toLong(), 1f) { if (it.kind == 0 && it.at > 3 * rate) { val at = it.at / rate.toFloat() * bpm / 60; off += (at - Math.round(at)) * 60f / bpm } }; time += 1f / fps }
+            println("$name at $bpm, $fps fps: ${off.size} found, off by ${off.map { Math.round(it * 1000) }.distinct()} ms")
+            assertTrue("$name $bpm: ${off.size}", off.size in 9 * bpm / 60 - 2..9 * bpm / 60 + 3); assertTrue("$name $bpm: $off", off.all { kotlin.math.abs(it) < 0.02f }) }
         }
+    }
+
+    @Test fun softAndLoudSongsMoveThePictureAlike() {
+        fun run(level: Float): FloatArray { val t = Tuner(); val out = FloatArray(28); var high = 0f; var low = 1f; for (f in 0 until 1200) { val hit = if (f % 30 < 6) 1f else 0.75f; for (i in out.indices) out[i] = level * hit; t.step(out, 1 / 60f, 1f, 0.6f, 1f, 1f, 1f); if (f > 900) { high = maxOf(high, out[4]); low = minOf(low, out[4]) } }; return floatArrayOf(low, high) }
+        val soft = run(0.35f); val loud = run(1f); assertTrue("${soft.toList()} ${loud.toList()}", kotlin.math.abs(soft[1] - loud[1]) < 0.06f && loud[1] > 0.75f); assertTrue("stands out: ${loud.toList()}", loud[1] - loud[0] > 0.30f)
+        val t = Tuner(); val b = FloatArray(28) { 0.3f }; t.step(b, 0.016f, 1f, 0f, 0f, 1f, 2f); assertEquals(0f, b[0], 1e-6f); assertTrue(b[27] > b[13])
+        val quiet = Tuner(); repeat(2000) { b.fill(0.01f); quiet.step(b, 0.016f, 1f, 0.6f, 1f, 1f, 1f) }; assertTrue(b[3] < 0.1f)
+    }
+
+    @Test fun tappingAlongFindsTheDelay() {
+        val r = kotlin.random.Random(2)
+        for (late in listOf(0f, 0.12f, 0.24f)) { val beats = List(24) { it * 0.52f + 0.02f * r.nextFloat() }; val taps = List(12) { beats[it + 8] + late + (r.nextFloat() - 0.5f) * 0.06f }; assertEquals(late, tapDelay(taps, beats)!!, 0.03f) }
+        assertEquals(null, tapDelay(List(12) { it * 0.37f + r.nextFloat() * 0.3f }, List(24) { it * 0.52f }))
+        assertEquals(null, tapDelay(listOf(1f, 2f), listOf(1f, 2f, 3f, 4f)))
+    }
+
+    @Test fun olderSettingsStillLoad() {
+        val old = Viz.load("true|Ride|Cyber|200.0|330.0|28|1.2|1.6|true|0.2|Song"); assertEquals(VizStyle.Ride, old.style); assertEquals(0.2f, old.delay, 0f); assertEquals(Viz().life, old.life, 0f)
+        val new = Viz(colours = VizColours.Rainbow, low = 1.5f, sense = 0.7f, gentle = true, delay = -0.05f); assertEquals(new, Viz.load(new.save()))
+        // Red, green and violet, all clear colours
+        assertTrue((rainbow(0f, 0f) shr 16 and 255) > 240); assertTrue((rainbow(0.4f, 0f) shr 8 and 255) > 240); assertEquals(rainbow(0f, 0f), rainbow(0f, 1f))
     }
 
     @Test fun soundtracksAreToldApart() {

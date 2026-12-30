@@ -46,7 +46,7 @@ class RideStage(private val rnd: Random) : Space() {
     }
     /** Whether hills hide a place from the camera. */
     private fun hidden(x: Float, y: Float, z: Float): Boolean { for (i in 1..9) { val t = i / 10f; val a = eye3[0] + (x - eye3[0]) * t; val b = eye3[1] + (y - eye3[1]) * t; val c = eye3[2] + (z - eye3[2]) * t; if (b < land(a, c) - 0.05f) return true }; return false }
-    private fun air(c: Int, d: Float) = blend(c, 0xFFF49F7C.toInt(), 1 - exp(-(d / 46f).pow(1.7f)))
+    private fun air(c: Int, d: Float) = blend(c, 0xFFD0906F.toInt(), 1 - exp(-(d / 46f).pow(1.6f)))
 
     private val f4 = FloatArray(8)
     /** A flat piece with four corners in space, which has to be in front of the camera. */
@@ -71,8 +71,8 @@ class RideStage(private val rnd: Random) : Space() {
         // A jump: up on one beat and down two beats later
         if (air >= 0) { air += dt / long; hop = 4 * 1.15f * air * (1 - air); if (air >= 1f) { air = -1f; hop = 0f; land1() } }
         val turn = (railX(gone + 0.6f) - railX(gone - 0.6f)) / 1.2f; bank += ((railX(gone + 1.2f) - 2 * railX(gone) + railX(gone - 1.2f)) * 1.6f - bank) * min(1f, dt * 6f)
-        val tallNow = h > w; val back = if (tallNow) 3.7f else 3.1f; val z0 = gone - back; val side = railX(gone) * 0.72f + railX(z0) * 0.28f; val ex = side + sin(clock * 0.31f) * 0.55f; val rock = shake * shake * 0.10f
-        var ey = max(railY(gone) + (if (tallNow) 1.75f else 1.45f) + hop * 0.55f + 0.12f * sin(clock * 0.43f), land(ex, z0) + 0.7f); ey += rock * sin(clock * 61f)
+        val tallNow = h > w; val back = if (tallNow) 5.3f else 4.3f; val z0 = gone - back; val side = railX(gone) * 0.72f + railX(z0) * 0.28f; val ex = side + sin(clock * 0.31f) * 0.55f; val rock = shake * shake * 0.10f
+        var ey = max(railY(gone) + (if (tallNow) 2.25f else 1.75f) + hop * 0.55f + 0.12f * sin(clock * 0.43f), land(ex, z0) + 0.7f); ey += rock * sin(clock * 61f)
         lens = if (tallNow) 1.02f else 0.80f; lensY = if (tallNow) 0.50f else 0.47f; aim(ex + rock * sin(clock * 47f), ey, z0, railX(gone + 6f) * 0.8f + railX(gone) * 0.2f, railY(gone + 5f) + 0.55f + hop * 0.35f, gone + 6f)
 
         val x = lands; x.put("t", clock % 7200f); x.put("kick", m.kick); x.put("bass", m.bass); x.put("loud", m.loud); x.put("eye1", eye3[0], eye3[1], eye3[2]); x.put("up1", uy[0] / lens, uy[1] / lens, uy[2] / lens); x.put("ahead1", fz[0], fz[1], fz[2]); x.put("lens", 0.5f, lensY); x.put("flash", flash)
@@ -97,7 +97,7 @@ class RideStage(private val rnd: Random) : Space() {
     private fun dust(x: Float, y: Float, z: Float, k: Int) { repeat(k) { val s = if (it % 2 == 0) -1 else 1; bits += Bit(x + s * 0.30f, y + 0.05f, z - 0.2f, s * (0.4f + 1.8f * rnd.nextFloat()), 0.6f + 2.4f * rnd.nextFloat(), pace * 0.55f * rnd.nextFloat(), if (it % 3 == 0) -1 else 0xFFFFB45A.toInt(), 0.010f + 0.012f * rnd.nextFloat(), 0.35f + 0.5f * rnd.nextFloat(), 0) } }
 
     private fun fly(dt: Float) {
-        for (v in vents) { v.age += dt; if (v.age < 0.55f) repeat(3) { val a = rnd.nextFloat() * TAU; val o = 0.25f + 0.5f * rnd.nextFloat(); bits += Bit(v.x, land(v.x, v.z) + 0.1f, v.z, cos(a) * o, (3.2f + 2.6f * rnd.nextFloat()) * v.big, sin(a) * o, if (rnd.nextFloat() < 0.3f) 0xFFFFF0A0.toInt() else if (rnd.nextBoolean()) 0xFFFFA22A.toInt() else 0xFFFF5A1C.toInt(), 0.035f + 0.045f * rnd.nextFloat(), 0.9f + 0.6f * rnd.nextFloat(), 1) } }
+        for (v in vents) { v.age += dt; if (v.age < 0.55f) repeat(3) { val a = rnd.nextFloat() * TAU; val o = 0.25f + 0.5f * rnd.nextFloat(); bits += Bit(v.x, land(v.x, v.z) + 0.1f, v.z, cos(a) * o, (3.2f + 2.6f * rnd.nextFloat()) * v.big, sin(a) * o, if (rnd.nextFloat() < 0.3f) 0xFFFFF0A0.toInt() else if (rnd.nextBoolean()) 0xFFFFA22A.toInt() else 0xFFFF5A1C.toInt(), 0.012f + 0.020f * rnd.nextFloat() * rnd.nextFloat(), 0.9f + 0.6f * rnd.nextFloat(), 1) } }
         vents.removeAll { it.age > 1.8f || it.z < gone - 5 }
         // Sparks under the wheels, more of them in the bends
         if (air < 0 && rnd.nextFloat() < 0.35f + abs(bank) * 1.4f + m.kick * 0.5f) { val s = if (rnd.nextBoolean()) -1 else 1; bits += Bit(railX(gone) + s * 0.27f, railY(gone) + 0.03f, gone - 0.25f, s * 0.9f * rnd.nextFloat(), 0.5f + 1.3f * rnd.nextFloat(), pace * 0.25f, 0xFFFFD98A.toInt(), 0.009f, 0.25f + 0.25f * rnd.nextFloat(), 0) }
@@ -124,7 +124,7 @@ class RideStage(private val rnd: Random) : Space() {
     }
 
     private fun track(i: Int) {
-        val wood = 0xFFC98A52.toInt(); val dim = 0xFF7E4A2C.toInt(); val iron = 0xFFC9A3A0.toInt(); val parts = 3
+        val wood = blend(0xFF8F6F54.toInt(), 0xFF6A5344.toInt(), pick(i, 31)); val dim = 0xFF43322A.toInt(); val iron = 0xFF7F7470.toInt(); val parts = 3
         for (j in parts - 1 downTo 0) {
             val z = i + j / parts.toFloat(); val z1 = z + 1f / parts; if (z1 < eye3[2] + 0.25f) continue; if (missing(z) || missing(z1)) { if (missing(z) != missing(z1)) { val e = if (missing(z)) z1 else z; for (s in intArrayOf(-1, 1)) barrel(railX(e) + s * 0.62f, railY(e), e) }; continue }
             val x = railX(z); val y = railY(z); val x1 = railX(z1); val y1 = railY(z1); if (depthOf(x, y, z) > 14 && hidden(x, y + 0.05f, z)) continue; val d = depth; val a = air(wood, d); val b = air(dim, d); val zm = (z + z1) / 2; val xm = railX(zm); val ym = railY(zm); val shift = (pick(i * 3 + j, 2) - 0.5f) * 0.10f
@@ -132,6 +132,8 @@ class RideStage(private val rnd: Random) : Space() {
             val g = land(xm, zm); if (ym - g > 0.35f && j == 1) { for (s in intArrayOf(-1, 1)) beam(xm + s * 0.30f, ym - 0.06f, zm, xm + s * 0.46f, g - 0.1f, zm, 0.085f, a, b); if (ym - g > 0.9f) { beam(xm - 0.40f, g + 0.15f, zm, xm + 0.32f, ym - 0.12f, zm, 0.05f, b, b); beam(xm + 0.40f, g + 0.15f, zm, xm - 0.32f, ym - 0.12f, zm, 0.05f, b, b) } }
             // The sleeper: its top, and the end that faces us
             sheet(xm - 0.44f + shift, ym, zm + 0.07f, xm + 0.44f + shift, ym, zm + 0.07f, xm + 0.44f + shift, ym, zm - 0.07f, xm - 0.44f + shift, ym, zm - 0.07f, a, blend(a, b, 0.25f)); sheet(xm - 0.44f + shift, ym, zm - 0.07f, xm + 0.44f + shift, ym, zm - 0.07f, xm + 0.44f + shift, ym - 0.06f, zm - 0.07f, xm - 0.44f + shift, ym - 0.06f, zm - 0.07f, b, blend(b, DARK, 0.3f))
+            // Grain in the wood of the nearest ones
+            if (d < 7f) for (g in 0..2) { val o = -0.045f + 0.045f * g; sheet(xm - 0.42f + shift, ym + 0.002f, zm + o + 0.008f, xm + 0.42f + shift, ym + 0.002f, zm + o + 0.008f * pick(i, g + 50), xm + 0.42f + shift, ym + 0.002f, zm + o, xm - 0.42f + shift, ym + 0.002f, zm + o - 0.006f, fade(b, 0.55f), fade(b, 0.35f)) }
             for (s in intArrayOf(-1, 1)) { val r = 0.27f * s; val c = air(iron, d); sheet(x + r - 0.025f, y + 0.055f, z, x + r + 0.025f, y + 0.055f, z, x1 + r + 0.025f, y1 + 0.055f, z1, x1 + r - 0.025f, y1 + 0.055f, z1, blend(c, -1, 0.35f + 0.4f * m.kick), blend(c, -1, 0.35f + 0.4f * m.kick)); val o = r - 0.025f * s; sheet(x + o, y + 0.055f, z, x1 + o, y1 + 0.055f, z1, x1 + o, y1, z1, x + o, y, z, blend(c, DARK, 0.35f), blend(c, DARK, 0.55f)) }
         }
     }
@@ -149,9 +151,9 @@ class RideStage(private val rnd: Random) : Space() {
 
     /** A palm whose crown nods with the music. */
     private fun palm(x: Float, z: Float, tall: Float, i: Int) {
-        val y = land(x, z); val lean = (pick(i, 11) - 0.5f) * 0.9f; val sway = 0.05f * sin(clock * 1.5f + i) + 0.07f * m.kick * (if (i % 2 == 0) 1 else -1); depthOf(x, y, z); val d = depth; if (d < 2.4f) return; val bark = air(0xFFA9714B.toInt(), d); val shade = air(0xFF5C3440.toInt(), d); val k0 = 6
+        val y = land(x, z); val lean = (pick(i, 11) - 0.5f) * 0.9f; val sway = 0.05f * sin(clock * 1.5f + i) + 0.07f * m.kick * (if (i % 2 == 0) 1 else -1); depthOf(x, y, z); val d = depth; if (d < 2.4f) return; val bark = air(0xFF84694F.toInt(), d); val shade = air(0xFF3A2B28.toInt(), d); val k0 = 6
         for (j in 0 until k0) { val a = j / k0.toFloat(); val b = (j + 1f) / k0; beam(x + (lean + sway) * a * a, y + tall * a, z, x + (lean + sway) * b * b, y + tall * b, z, 0.17f - 0.07f * a, bark, shade) }
-        val tx1 = x + lean + sway; val ty1 = y + tall; val leaf = air(0xFF3FBF4F.toInt(), d); val deep = air(0xFF0E5A3A.toInt(), d); val sun = air(0xFFB9F06A.toInt(), d); val long = 0.80f + 0.25f * pick(i, 12); val fronds = if (d > 26) 6 else 9
+        val tx1 = x + lean + sway; val ty1 = y + tall; val leaf = air(0xFF557A34.toInt(), d); val deep = air(0xFF1C3620.toInt(), d); val sun = air(0xFFB2B45A.toInt(), d); val long = 0.80f + 0.25f * pick(i, 12); val fronds = if (d > 26) 6 else 9
         for (f in 0 until fronds) {
             val a = f * TAU / fronds + i; val ca = cos(a); val sa = sin(a); val lift = 0.42f + 0.10f * sin(clock * 2.1f + f + i) + 0.10f * m.kick; var ox = 0f; var oy = 0f; var or = 0f; var ok = false; val lit = 0.5f - 0.5f * ca; val up = blend(leaf, sun, 0.15f + 0.55f * lit); val steps = if (d > 26) 4 else 6
             for (j in 0..steps) { val t = j / steps.toFloat(); val r = long * t; val yy = ty1 + lift * sin(t * 2.6f) * long * 0.62f - t * t * 0.55f * long; val now = cam(tx1 + ca * r, yy, z + sa * r); val sx = at[0]; val sy = at[1]; val wide = 0.17f * at[2] * sin(PI.toFloat() * (0.10f + 0.88f * t)); if (ok && now) { q(ox, oy, sx, sy, sx, sy + wide, ox, oy + or, up, blend(deep, leaf, 0.35f)); q(ox, oy, sx, sy, sx, sy - wide * 0.42f, ox, oy - or * 0.42f, up, sun); if (d < 16) for (g in 1..2) { val u = g / 3f; val px = mixed(ox, sx, u); val py = mixed(oy, sy, u); val pr = mixed(or, wide, u); tri2(px, py + pr * 0.9f, px + (sx - ox) * 0.45f, py + pr * 0.95f, px + (sx - ox) * 0.42f, py + pr * 1.7f, deep) } }; ox = sx; oy = sy; or = wide; ok = now }
@@ -162,11 +164,15 @@ class RideStage(private val rnd: Random) : Space() {
 
     /** Crystals that light up with their own note. */
     private fun crystals(x: Float, z: Float, i: Int) {
-        val y = land(x, z); val c = if (pick(i, 3) < 0.55f) 0xFF35E6F0.toInt() else 0xFFB45CFF.toInt(); val l = m.level(pick(i, 5)); depthOf(x, y, z); val d = depth; if (d < 0.8f) return; val near = air(c, d * 0.7f); if (cam(x, y + 0.2f, z)) { light = true; glow(at[0], at[1], at[2] * (0.6f + 0.4f * l), c, 0.16f + 0.45f * l); light = false }
+        val y = land(x, z); val c = tone(pick(i, 3)); val l = m.level(pick(i, 5)); depthOf(x, y, z); val d = depth; if (d < 0.8f) return; val near = air(c, d * 0.7f); if (cam(x, y + 0.2f, z)) { light = true; glow(at[0], at[1], at[2] * (0.6f + 0.4f * l), c, 0.16f + 0.45f * l); light = false }
         for (k in 0 until 5) { val a = k * 1.26f + i; val o = 0.17f * (if (k == 0) 0f else 1f); val tall = (0.62f - 0.09f * k) * (0.8f + 0.5f * pick(i, k + 20)); val lx = cos(a) * o; val lean = lx * 1.6f; if (!cam(x + lx, y - 0.05f, z)) continue; val x0 = at[0]; val y0 = at[1]; val r = at[2] * (0.085f - 0.008f * k); if (!cam(x + lx + lean, y + tall, z)) continue; val x1 = at[0]; val y1 = at[1]; val mx = mixed(x0, x1, 0.72f); val my = mixed(y0, y1, 0.72f)
             val a1 = blend(blend(DARK, near, 0.62f + 0.38f * l), -1, 0.05f); val a2 = blend(near, -1, 0.30f + 0.55f * l); q(x0 - r, y0, mx - r, my, mx - r * 0.15f, my + r * 0.3f, x0 - r * 0.15f, y0 + r * 0.3f, a2, near); q(x0 - r * 0.15f, y0 + r * 0.3f, mx - r * 0.15f, my + r * 0.3f, mx + r, my, x0 + r, y0, near, a1); q(mx - r, my, x1, y1, x1, y1, mx - r * 0.15f, my + r * 0.3f, blend(a2, -1, 0.4f), a2); q(mx - r * 0.15f, my + r * 0.3f, x1, y1, x1, y1, mx + r, my, a2, near) }
     }
-    private fun stone(x: Float, z: Float, r: Float, i: Int) { val y = land(x, z); if (!cam(x, y + r * 0.4f, z) || depth < 0.8f) return; val k = at[2] * r; val sx = at[0]; val sy = at[1]; val top = air(0xFFE58A5C.toInt(), depth); val mid = air(0xFF9B4A47.toInt(), depth); val low = air(0xFF43213A.toInt(), depth); val p0 = 7; var ax = 0f; var ay = 0f; for (j in 0..p0) { val a = j * TAU / p0 + i; val v = 0.82f + 0.3f * pick(i, j % p0 + 30); val bx = sx + cos(a) * k * v; val by = sy + sin(a) * k * v * 0.72f; if (j > 0) { val l = -(sin(a - TAU / p0 / 2)) * 0.6f - cos(a - TAU / p0 / 2) * 0.5f; val c = if (l > 0) blend(mid, top, min(1f, l * 1.3f)) else blend(mid, low, min(1f, -l * 1.2f)); q(sx - k * 0.18f, sy - k * 0.22f, sx - k * 0.18f, sy - k * 0.22f, bx, by, ax, ay, blend(c, top, 0.35f), c) }; ax = bx; ay = by } }
+    private fun stone(x: Float, z: Float, r: Float, i: Int) { val y = land(x, z); if (!cam(x, y + r * 0.4f, z) || depth < 0.8f) return; val k = at[2] * r; val sx = at[0]; val sy = at[1]; val top = air(0xFFA97C62.toInt(), depth); val mid = air(0xFF5B433C.toInt(), depth); val low = air(0xFF241A1C.toInt(), depth); val lean = pick(i, 33) - 0.5f; oval(sx, sy, k * 1.02f, k * 0.70f, lean, mid, low)
+        // A worn boulder: a lit shoulder, a dark foot, and cracks
+        oval(sx - k * 0.26f, sy - k * 0.22f, k * 0.55f, k * 0.32f, lean, top, mid, 0f); oval(sx + k * 0.42f, sy + k * 0.10f, k * 0.40f, k * 0.34f, lean + 0.5f, blend(mid, low, 0.4f), low)
+        if (k > 14f) for (j in 0..3) { val a = pick(i, j + 40) * TAU; val x0 = sx + cos(a) * k * 0.2f; val y0 = sy + sin(a) * k * 0.14f; val a1 = a + pick(i, j + 50) - 0.5f; bar(x0, y0, x0 + cos(a1) * k * 0.5f, y0 + sin(a1) * k * 0.32f, max(1f, k * 0.022f), fade(low, 0.7f)) }
+    }
 
     /** Fire from the ground: a column of flame that rises on the beat and sinks again. */
     private fun blaze(v: Vent) {
@@ -174,10 +180,10 @@ class RideStage(private val rnd: Random) : Space() {
         // Five tongues of different height, each with a red skin, an orange body and a pale heart
         for (layer in 0..2) for (g in 0 until 5) {
             val o = (g - 2) * 0.17f; val part = (1f - 0.30f * abs(g - 2)) * (0.72f + 0.28f * sin(clock * (7f + g) + g * 2.1f + v.x)); val wide = (0.24f - 0.07f * layer) * k * (0.5f + 0.5f * up); val c = intArrayOf(0xFFF0380E.toInt(), 0xFFFF8F1C.toInt(), 0xFFFFEFA0.toInt())[layer]; val hi = tall * part * (1f - 0.24f * layer); var ox = sx + o * k; var oy = sy; var or = wide * 0.8f
-            for (j in 1..8) { val t = j / 8f; val x = sx + o * k * (1 - 0.5f * t) + sin(clock * 8f - t * 6f + g * 1.7f + v.x) * k * 0.13f * t; val yy = sy - hi * t; val r = wide * max(0f, sin(PI.toFloat() * min(1f, 0.32f + 0.68f * t))).pow(0.8f); val a = fade(c, 0.85f * (1 - t * 0.6f)); val b = fade(c, 0.10f); q(ox, oy, x, yy, x - r, yy, ox - or, oy, a, b); q(ox, oy, x, yy, x + r, yy, ox + or, oy, a, b); ox = x; oy = yy; or = r }
+            for (j in 1..8) { val t = j / 8f; val x = sx + o * k * (1 - 0.5f * t) + sin(clock * 8f - t * 6f + g * 1.7f + v.x) * k * 0.13f * t; val yy = sy - hi * t; val r = wide * max(0f, sin(PI.toFloat() * min(1f, 0.32f + 0.68f * t))).pow(0.8f); val a = fade(c, 0.85f * (1 - t * 0.6f) * min(1f, j * 0.34f)); val b = fade(c, 0f); q(ox, oy, x, yy, x - r, yy, ox - or, oy, a, b); q(ox, oy, x, yy, x + r, yy, ox + or, oy, a, b); ox = x; oy = yy; or = r }
         }
     }
-    private fun drop(b: Bit) { if (!cam(b.x, b.y, b.z)) return; val sx = at[0]; val sy = at[1]; val k = at[2] * b.r; val on = min(1f, (1 - b.age / b.life) * 2); if (!cam(b.x - b.vx * 0.05f, b.y - b.vy * 0.05f, b.z - b.vz * 0.05f)) return; light = true; glow(sx, sy, max(2f, k * 3.2f), b.c, 0.40f * on); light = false; bar(sx, sy, at[0], at[1], max(1.4f, k * 1.7f), fade(b.c, on)); oval(sx, sy, max(0.9f, k), max(0.9f, k), 0f, fade(blend(b.c, 0xFFFFF3B0.toInt(), 0.6f), on), fade(b.c, on)) }
+    private fun drop(b: Bit) { if (!cam(b.x, b.y, b.z)) return; val sx = at[0]; val sy = at[1]; val k = at[2] * b.r; val on = min(1f, (1 - b.age / b.life) * 2); if (!cam(b.x - b.vx * 0.05f, b.y - b.vy * 0.05f, b.z - b.vz * 0.05f)) return; light = true; glow(sx, sy, max(2f, k * 4.5f), b.c, 0.34f * on); light = false; bar(sx, sy, at[0], at[1], max(1.4f, k * 1.7f), fade(b.c, on)); oval(sx, sy, max(0.9f, k), max(0.9f, k), 0f, fade(blend(b.c, 0xFFFFF3B0.toInt(), 0.6f), on), fade(b.c, on)) }
 
     /** Gold that hangs over the track exactly where the cart will be on the beat. */
     private fun nugget(z: Float, i: Int) {
@@ -198,7 +204,7 @@ class RideStage(private val rnd: Random) : Space() {
         // Its shadow on the track
         if (cam(x, railY(z) + 0.02f, z)) oval(at[0], at[1], at[2] * 0.42f, at[2] * 0.12f, 0f, 0x90000000.toInt(), 0, 0f)
         for (s in intArrayOf(-1, 1)) for (c in floatArrayOf(0.28f, -0.28f)) if (pt(s * 0.27f, 0.02f, c)) { val r = at[2] * 0.105f; val wx = at[0]; val wy = at[1]; oval(wx, wy, r * 0.45f, r, 0f, 0xFF5B5566.toInt(), 0xFF201A28.toInt(), 0f); val a = -gone * 9f; bar(wx - cos(a) * r * 0.3f, wy - sin(a) * r * 0.7f, wx + cos(a) * r * 0.3f, wy + sin(a) * r * 0.7f, max(1f, r * 0.12f), 0xFFB9AFC2.toInt()) }
-        val wood = 0xFFE0893C.toInt(); val dim = 0xFF8A4526.toInt(); val dark = 0xFF4A2430.toInt()
+        val wood = 0xFF99714C.toInt(); val dim = 0xFF573B29.toInt(); val dark = 0xFF241917.toInt()
         // Front and inside first, then the driver, then the back towards us
         corner(0, -0.36f, 0.50f, -0.42f); corner(1, 0.36f, 0.50f, -0.42f); corner(2, 0.36f, 0.50f, 0.42f); corner(3, -0.36f, 0.50f, 0.42f); corner(4, -0.27f, 0.08f, -0.34f); corner(5, 0.27f, 0.08f, -0.34f); corner(6, 0.27f, 0.08f, 0.34f); corner(7, -0.27f, 0.08f, 0.34f)
         side(0, 1, 2, 3, dark, blend(dark, DARK, 0.4f)); side(3, 2, 6, 7, dim, dark); pour()
@@ -210,29 +216,42 @@ class RideStage(private val rnd: Random) : Space() {
             fun my(p: Int, o: Int, t: Float) = mixed(v[p * 2 + 1], v[o * 2 + 1], t)
             q(mx(0, 4, a), my(0, 4, a), mx(1, 5, a), my(1, 5, a), mx(1, 5, b - 0.03f), my(1, 5, b - 0.03f), mx(0, 4, b - 0.03f), my(0, 4, b - 0.03f), blend(c, -1, 0.10f + 0.10f * flare), blend(c, dim, 0.35f)); q(mx(0, 4, b - 0.03f), my(0, 4, b - 0.03f), mx(1, 5, b - 0.03f), my(1, 5, b - 0.03f), mx(1, 5, b), my(1, 5, b), mx(0, 4, b), my(0, 4, b), dark, dark) }
         val k = hypot(v[2] - v[0], v[3] - v[1]) / 0.72f
-        for (t in floatArrayOf(0.10f, 0.90f)) bar(mixed(v[0], v[2], t), mixed(v[1], v[3], t), mixed(v[8], v[10], t), mixed(v[9], v[11], t), k * 0.055f, 0xFF6E6478.toInt()); for (t in floatArrayOf(0.10f, 0.90f)) for (u0 in floatArrayOf(0.15f, 0.5f, 0.85f)) oval(mixed(mixed(v[0], v[2], t), mixed(v[8], v[10], t), u0), mixed(mixed(v[1], v[3], t), mixed(v[9], v[11], t), u0), k * 0.017f, k * 0.017f, 0f, 0xFFF1E3C4.toInt(), 0xFFA98F8A.toInt(), 0f)
-        bar(v[0], v[1], v[2], v[3], k * 0.050f, 0xFFFFB866.toInt()); bar(v[0], v[1], v[6], v[7], k * 0.035f, 0xFFD98A4A.toInt()); bar(v[2], v[3], v[4], v[5], k * 0.035f, 0xFFD98A4A.toInt())
+        for (t in floatArrayOf(0.10f, 0.90f)) bar(mixed(v[0], v[2], t), mixed(v[1], v[3], t), mixed(v[8], v[10], t), mixed(v[9], v[11], t), k * 0.055f, 0xFF5E5654.toInt()); for (t in floatArrayOf(0.10f, 0.90f)) for (u0 in floatArrayOf(0.15f, 0.5f, 0.85f)) oval(mixed(mixed(v[0], v[2], t), mixed(v[8], v[10], t), u0), mixed(mixed(v[1], v[3], t), mixed(v[9], v[11], t), u0), k * 0.017f, k * 0.017f, 0f, 0xFFC9BDAE.toInt(), 0xFF6E625E.toInt(), 0f)
+        bar(v[0], v[1], v[2], v[3], k * 0.042f, 0xFF8D817B.toInt()); bar(v[0], v[1], v[6], v[7], k * 0.030f, 0xFF6B615D.toInt()); bar(v[2], v[3], v[4], v[5], k * 0.030f, 0xFF6B615D.toInt())
         // Two red lamps at the back that brighten with the beat
         for (s in intArrayOf(-1, 1)) if (pt(s * 0.17f, 0.24f, -0.40f)) { light = true; glow(at[0], at[1], at[2] * (0.14f + 0.16f * flare), 0xFFFF4A2A.toInt(), 0.45f + 0.5f * flare); light = false; oval(at[0], at[1], at[2] * 0.030f, at[2] * 0.030f, 0f, 0xFFFFE0B0.toInt(), 0xFFFF4A2A.toInt()) }
         pour()
     }
 
+    /**
+     * A round, furry part of a body: tufts that lie downwards over a shaded shape, with single hairs over the edge.
+     * [rx] and [ry] are its size in pixels, [top] its colour in the light and [low] in the shade.
+     */
+    private fun fur(x: Float, y: Float, rx: Float, ry: Float, lean: Float, top: Int, low: Int, seed: Int) {
+        oval(x, y, rx, ry, lean, top, low); if (rx < 5f) return; val c = cos(lean); val s1 = sin(lean); val many = (rx * 2.2f).toInt().coerceIn(24, 110)
+        fun hair(a: Float, b: Float, u: Float, v: Float, long: Float, wide: Float, ink: Int, on: Float) { val x0 = x + (a * c - b * s1) * 1f; val y0 = y + a * s1 + b * c; val d = hypot(u, v) + 1e-4f; val ux = (u * c - v * s1) / d; val uy1 = (u * s1 + v * c) / d; val x1 = x0 + ux * long; val y1 = y0 + uy1 * long; q(x0 - uy1 * wide, y0 + ux * wide, x0 + uy1 * wide, y0 - ux * wide, x1, y1, x1, y1, fade(ink, on), fade(ink, on * 0.25f)) }
+        // The sun stands ahead and to the left, so that side is lit
+        for (i in 0 until many * 2) { val r = sqrt(pick(seed, i + 40)); val t = pick(seed + 3, i + 90) * TAU; val a = cos(t) * r * 0.93f; val b = sin(t) * r * 0.90f; val lit = (0.55f - 0.45f * a - 0.45f * b + 0.45f * (pick(seed, i + 7) - 0.5f)).coerceIn(0f, 1f); hair(a * rx, b * ry - ry * 0.05f, a * 0.45f, 1f, ry * (0.14f + 0.10f * pick(seed, i + 13)), rx * 0.018f, blend(low, top, lit), 0.75f) }
+        for (i in 0 until many) { val t = (i + pick(seed, i)) * TAU / many; val a = cos(t); val b = sin(t); val lit = (0.62f - 0.5f * a - 0.45f * b).coerceIn(0f, 1f); hair(a * rx * 0.96f, b * ry * 0.96f, a + 0.25f * (pick(seed, i + 5) - 0.5f), b + 0.55f, rx * (0.05f + 0.07f * pick(seed, i + 21)), rx * 0.016f, blend(blend(low, top, lit), 0xFFFFC48A.toInt(), 0.35f * lit), 0.85f) }
+        pour()
+    }
+
+    /** The panda from behind: broad back, black band over the shoulders, both forelegs on the rim of the cart. */
     private fun rider(pt: (Float, Float, Float) -> Boolean, lean: Float) {
-        val white = 0xFFFFF4EC.toInt(); val grey = 0xFFA98AA4.toInt(); val black = 0xFF2B2434.toInt(); val rim1 = 0xFF7A4A55.toInt(); val yell = smooth(joy * 5f); val nod = 0.03f * m.kick
-        // Both arms go up when it flies
-        for (s in intArrayOf(-1, 1)) { val wave = 0.05f * sin(clock * 17f + s) * yell; if (!pt(s * 0.17f, 0.66f, 0f)) return; val ax = at[0]; val ay = at[1]; val k = at[2]; pt(s * (0.29f + 0.03f * yell), mixed(0.56f, 0.93f, yell), 0.05f); val bx = at[0]; val by = at[1]; pt(s * (0.31f + wave), mixed(0.53f, 1.20f, yell), 0.06f); limb(ax, ay, bx, by, at[0], at[1], k * 0.078f, k * 0.062f, black, rim1); oval(at[0], at[1], k * 0.075f, k * 0.075f, 0f, black, rim1) }
-        if (!pt(0f, 0.55f, 0f)) return; val k = at[2]; oval(at[0], at[1], k * 0.225f, k * 0.24f, lean, white, grey); pt(0f, 0.68f, 0f); oval(at[0], at[1], k * 0.215f, k * 0.105f, lean, black, rim1)
-        // A scarf that streams behind
-        pt(0f, 0.765f, -0.06f); val sx = at[0]; val sy = at[1]; val red = 0xFFE23A3A.toInt(); var ox = sx + k * 0.10f; var oy = sy; for (j in 1..7) { val t = j / 7f; pt(0.10f + 0.30f * t + 0.03f * sin(clock * 9f - t * 5f), 0.765f + 0.10f * t * sin(clock * 11f - t * 6f) + 0.02f, -0.10f - 0.30f * t); val r = k * 0.042f; q(ox, oy - r, at[0], at[1] - r, at[0], at[1] + r, ox, oy + r, blend(red, -1, 0.12f + 0.12f * sin(clock * 11f - t * 6f)), blend(red, DARK, 0.30f)); ox = at[0]; oy = at[1] }; oval(sx, sy, k * 0.185f, k * 0.062f, lean, red, blend(red, DARK, 0.45f)); pour()
-        // The head from behind, in a miner's helmet with a lamp
-        pt(0f, 0.965f - nod, 0f); val hx = at[0]; val hy = at[1]; val c = cos(lean); val s1 = sin(lean)
-        fun fx(a: Float, b: Float) = hx + (a * c + b * s1) * k
-        fun fy(a: Float, b: Float) = hy + (a * s1 - b * c) * k
-        for (s in intArrayOf(-1, 1)) { oval(fx(s * 0.19f, 0.135f), fy(s * 0.19f, 0.135f), k * 0.082f, k * 0.082f, lean, black, rim1); oval(fx(s * 0.195f, 0.130f), fy(s * 0.195f, 0.130f), k * 0.040f, k * 0.040f, lean, 0xFF8A5560.toInt(), black, 0f) }
-        oval(hx, hy, k * 0.250f, k * 0.205f, lean, white, grey); pour()
-        val gold = 0xFFFFC22E.toInt(); val low = 0xFFB4641A.toInt(); for (j in 0 until 16) { val a = PI.toFloat() * j / 16; val b = PI.toFloat() * (j + 1) / 16; val l = 0.5f + 0.5f * cos(a - 2.3f); q(fx(0f, 0.045f), fy(0f, 0.045f), fx(0f, 0.045f), fy(0f, 0.045f), fx(cos(b) * 0.215f, 0.045f + sin(b) * 0.185f), fy(cos(b) * 0.215f, 0.045f + sin(b) * 0.185f), fx(cos(a) * 0.215f, 0.045f + sin(a) * 0.185f), fy(cos(a) * 0.215f, 0.045f + sin(a) * 0.185f), blend(gold, -1, 0.12f), blend(low, gold, l)) }
-        limb(fx(-0.225f, 0.045f), fy(-0.225f, 0.045f), fx(0f, 0.022f), fy(0f, 0.022f), fx(0.225f, 0.045f), fy(0.225f, 0.045f), k * 0.024f, k * 0.024f, gold, low); limb(fx(0f, 0.05f), fy(0f, 0.05f), fx(0f, 0.15f), fy(0f, 0.15f), fx(0f, 0.228f), fy(0f, 0.228f), k * 0.022f, k * 0.020f, blend(gold, -1, 0.35f), gold); pour()
-        light = true; glow(fx(0f, 0.235f), fy(0f, 0.235f), k * (0.26f + 0.22f * flare), 0xFFFFF0C0.toInt(), 0.40f + 0.45f * flare); light = false
+        val white = 0xFFE9DFCF.toInt(); val grey = 0xFF7A6A66.toInt(); val black = 0xFF3A3130.toInt(); val deep = 0xFF0D0B0E.toInt(); val yell = smooth(joy * 5f); val nod = 0.022f * m.kick + 0.008f * sin(clock * 2.3f); val turn = lean * 1.3f
+        if (!pt(0f, 0.50f, 0f)) return; val k = at[2]; val bx = at[0]; val by = at[1]
+        // Its forelegs hold on in front, and are thrown up when it flies
+        for (s in intArrayOf(-1, 1)) { val wave = 0.05f * sin(clock * 15f + s) * yell; pt(s * 0.175f, 0.70f, 0.02f); val ax = at[0]; val ay = at[1]; pt(s * (0.285f + 0.02f * yell), mixed(0.60f, 0.92f, yell), 0.12f); val ex = at[0]; val ey = at[1]; pt(s * (0.30f + wave), mixed(0.52f, 1.13f, yell), 0.30f); val hx = at[0]; val hy = at[1]; limb(ax, ay, ex, ey, hx, hy, k * 0.085f, k * 0.062f, black, deep); fur(mixed(ax, ex, 0.6f), mixed(ay, ey, 0.6f), k * 0.074f, k * 0.092f, s * -0.4f, black, deep, 60 + s); fur(hx, hy, k * 0.062f, k * 0.058f, 0f, black, deep, 70 + s) }
+        fur(bx, by, k * 0.255f, k * 0.245f, lean, white, grey, 11)
+        pt(0f, 0.655f, 0.01f); fur(at[0], at[1], k * 0.236f, k * 0.150f, lean, black, deep, 23)
+        // The head, turned a little into the bend
+        pt(0.05f * turn, 0.875f - nod, 0.05f); val hx = at[0]; val hy = at[1]; val hl = lean * 1.2f; val c = cos(hl); val s1 = sin(hl)
+        fun ex(a: Float, b: Float) = hx + (a * c + b * s1) * k
+        fun ey(a: Float, b: Float) = hy + (a * s1 - b * c) * k
+        val flick = 0.012f * m.snap; for (s in intArrayOf(-1, 1)) fur(ex(s * 0.142f, 0.128f + flick), ey(s * 0.142f, 0.128f + flick), k * 0.052f, k * 0.054f, hl + s * 0.3f, black, deep, 80 + s)
+        fur(hx, hy, k * 0.190f, k * 0.160f, hl, white, grey, 37)
+        // The last light of the sun runs round its left side
+        light = true; for (j in 0 until 14) { val a = PI.toFloat() * (0.62f + 0.62f * j / 14f); glow(ex(cos(a) * 0.185f, sin(a) * 0.155f), ey(cos(a) * 0.185f, sin(a) * 0.155f), k * 0.035f, 0xFFFFA860.toInt(), 0.16f + 0.14f * flare) }; light = false; pour()
     }
 
     /** What is between us and the cart: sparks, embers and, when it is fast, the wind. */
