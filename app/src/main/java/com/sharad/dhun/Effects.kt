@@ -25,7 +25,7 @@ class Effect(val name: String) {
     }
 }
 
-private const val BASE = """
+internal const val BASE = """
 uniform float2 size;
 uniform float3 c0;
 uniform float3 c1;
@@ -38,12 +38,12 @@ float pong(float x) { return 1.0 - abs(fract(x / 2.0) * 2.0 - 1.0); }
 half4 done(float3 c, float2 xy) { float n = fract(52.9829189 * fract(dot(xy, float2(0.06711056, 0.00583715)))); return half4(half3(clamp(c + (n - 0.5) / 255.0, 0.0, 1.0)), 1.0); }
 """
 
-private const val LEVELS = """
+internal const val LEVELS = """
 uniform float bars[16];
 float level(float q) { float x = clamp(q, 0.0, 1.0) * 15.0; float s = 0.0; for (int i = 0; i < 16; i++) { s += bars[i] * max(0.0, 1.0 - abs(x - float(i))); } return s; }
 """
 
-private const val MUSIC = LEVELS + """
+internal const val MUSIC = LEVELS + """
 uniform float t;
 uniform float kick;
 uniform float bass;

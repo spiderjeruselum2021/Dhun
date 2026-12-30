@@ -62,11 +62,10 @@ class Story {
         val wasLow = mean(low, 4, 40); val wasAll = mean(all, 4, 30)
         // In steady music an equally strong kick was heard a moment ago, so it has to beat the best of the last two seconds
         var best = 0f; for (i in 3..20) best = max(best, mean(low, i, i + 2))
-        if (ready < 0f && sinceDrop > 9f && nowLow > topLow * 0.86f && nowLow - wasLow > max(0.09f, topLow * 0.14f) && nowLow > best * 1.08f && (nowAll - wasAll > 0.035f || nowAll > topAll * 0.75f)) ready = max(0f, ahead - 2 * STEP) + LATE
+        if (ready < 0f && sinceDrop > 9f && nowLow > topLow * 0.86f && nowLow - wasLow > max(0.09f, topLow * 0.14f) && nowLow > best * 1.08f && (nowAll > topAll * 0.30f)) ready = max(0f, ahead - 2 * STEP) + LATE
         // Quieter or fuller for a while: another part, without a bang
         val kind = if (energy < 0.32f) -1 else if (energy > 0.62f) 1 else 0; if (kind != 0 && kind != mood && sincePart > 12f) { held += STEP; if (held > 2.5f) part(kind) } else held = 0f
     }
-    fun peek() = "low %.2f %.2f %.2f %.2f %.2f %.2f %.2f %.2f %.2f %.2f %.2f %.2f all %.2f top %.2f %.2f".format(*(0..11).map { mean(low, it, it + 1) }.toTypedArray(), mean(all, 0, 2), topLow, topAll)
     private fun smooth3(x: Float): Float { val q = x.coerceIn(0f, 1f); return q * q * (3 - 2 * q) }
 
     companion object { private const val STEP = 0.1f; private const val KEEP = 80; private const val LATE = 0.25f; private const val OPEN = 9f; private const val CLOSE = 11f }
