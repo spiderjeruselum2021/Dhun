@@ -1,15 +1,11 @@
 exec(open('ci/tools.py').read())
 start()
 lg=open('out/stream.txt','w'); sp.Popen(['adb','logcat','-v','time','*:E','dhun:I'],stdout=lg)
-go('--es viz Bars --es colours Neon --ez full false',6); shot('sheet_player')
-if tap('Visuals',wait=3):
-    shot('sheet_top')
-    tap('Space',wait=2); shot('sheet_space')
-    if tap('Golden galaxy',wait=3): shot('sheet_golden')
-    for i in range(3): sh('input swipe 500 1900 500 900 400'); time.sleep(1.5); shot(f'sheet_down{i}')
+go('--es viz Golden --ez full false',6); shot('gold_player')
+if tap('Visuals',wait=4):
+    shot('gold_top')
+    for i in range(2): sh('input swipe 500 1900 500 1200 400'); time.sleep(1.5); shot(f'gold_down{i}')
+    if tap('Ember',wait=4): shot('gold_ember')
+    if tap('Its own',wait=4): shot('gold_own')
     back()
-for p in 'Symphony Golden Bubbles River Horizon Web Creation Lake Skyline Street Squares Lightroom Mirrors Ledtunnel Plates Stardust Silk Plume Folds Threads Veils Glass'.split():
-    go(f'--es viz {p}',6); shot('v_'+p); print('ALIVE',p,alive(),flush=True)
-turn(1)
-for p in 'Golden Street Plates Mirrors Lake Symphony'.split(): go(f'--es viz {p}',6); shot('w_'+p)
-turn(0); go('--es screen home',3); shot('end_alive')
+go('--es screen home',3); shot('end_alive')
