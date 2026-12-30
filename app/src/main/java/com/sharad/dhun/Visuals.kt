@@ -679,7 +679,7 @@ private class Engine {
                     val k = (kotlin.math.abs(i - (n - 1) / 2f) * 2).toInt().coerceIn(0, n - 1)
                     val bh = max(bw, levels.bar[k] * h * 0.86f)
                     val x = gap + i * (bw + gap)
-val c1 = mix(colours, levels.bar[k]); val yTop = (h - bh) / 2; drawRoundRect(c1.copy(alpha = 0.16f + 0.10f * kick), Offset(x - gap * 0.45f, yTop - gap * 0.6f), Size(bw + gap * 0.9f, bh + gap * 1.2f), CornerRadius(bw)); drawRoundRect(Brush.verticalGradient(0f to mix(colours, 1f), 0.5f to mix(listOf(c1, Color.White), 0.18f + 0.35f * levels.bar[k]), 1f to mix(colours, 1f), startY = yTop, endY = yTop + bh), Offset(x, yTop), Size(bw, bh), CornerRadius(bw / 2)); drawRoundRect(Color.White.copy(alpha = 0.30f), Offset(x + bw * 0.18f, yTop + bw * 0.45f), Size(bw * 0.17f, max(0f, bh - bw * 0.9f)), CornerRadius(bw * 0.1f))
+val c1 = mix(colours, levels.bar[k]); val yTop = (h - bh) / 2; drawRoundRect(c1.copy(alpha = 0.16f + 0.10f * kick), Offset(x - gap * 0.45f, yTop - gap * 0.6f), Size(bw + gap * 0.9f, bh + gap * 1.2f), CornerRadius(bw)); drawRoundRect(Brush.verticalGradient(0f to mix(colours, 1f), 0.5f to lerp(c1, Color.White, 0.18f + 0.35f * levels.bar[k]), 1f to mix(colours, 1f), startY = yTop, endY = yTop + bh), Offset(x, yTop), Size(bw, bh), CornerRadius(bw / 2)); drawRoundRect(Color.White.copy(alpha = 0.30f), Offset(x + bw * 0.18f, yTop + bw * 0.45f), Size(bw * 0.17f, max(0f, bh - bw * 0.9f)), CornerRadius(bw * 0.1f))
                     if (v.caps) {
                         val c = max(bh, levels.cap[k] * h * 0.86f) / 2 + bw * 0.8f
                         drawCircle(colours[2], bw * 0.28f, Offset(x + bw / 2, h / 2 - c))
@@ -929,7 +929,7 @@ val at = androidx.compose.ui.unit.IntOffset((i * sw - sw * 0.5f).roundToInt(), (
                         if (i == 0) line.moveTo(x, yy) else line.lineTo(x, yy)
                     }
                     val body = Path().apply { addPath(line); lineTo(w / 2 + half, h * 1.1f); lineTo(w / 2 - half, h * 1.1f); close() }
-                    drawPath(body, Brush.verticalGradient(listOf(mix(listOf(Color(0xFF080A1C), mix(colours, 1 - near)), 0.30f), Color(0xFF080A1C)), startY = y - tall * 0.7f, endY = y + tall * 0.25f))
+                    drawPath(body, Brush.verticalGradient(listOf(lerp(Color(0xFF080A1C), mix(colours, 1 - near), 0.30f), Color(0xFF080A1C)), startY = y - tall * 0.7f, endY = y + tall * 0.25f))
                     drawPath(line, mix(colours, 1 - near), (0.25f + 0.75f * near) * min(1f, (22f - k - glide) / 4f), Stroke(max(1.5f, w * 0.005f * near), join = StrokeJoin.Round))
                 }
             }
