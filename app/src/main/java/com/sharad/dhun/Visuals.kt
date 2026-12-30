@@ -118,6 +118,8 @@ private fun dot(i: Int, j: Int = 0): Float { val x = sin(i * 127.1f + j * 311.7f
 
 private val SHARP = setOf(VizStyle.Plasma, VizStyle.Pools, VizStyle.Chrome, VizStyle.Fire, VizStyle.Mandelbrot, VizStyle.Turing)
     .plus(VizStyle.entries.filter { it.chip }).plus(VizStyle.Tesla).plus(VizStyle.Panda).plus(VizStyle.Ride).plus(listOf(VizStyle.Ocean, VizStyle.Indraloka, VizStyle.Samurai))
+/** How sharp a visual is drawn at best. Nothing in a cloud has an edge, so the nebula needs only half, which is four times less work. */
+private fun finest(s: VizStyle) = if (s == VizStyle.Nebula) 0.5f else 1f
 private val NIGHT = Color(0xFF080A1C)
 
 /** Holds everything that changes from frame to frame. */
@@ -184,7 +186,7 @@ private class Engine {
         val colours = inks(v, given)
         time += dt
         // Smooth movement matters more than sharpness, so a device that cannot do both works out fewer points
-        if (v.style != paced) { paced = v.style; pace = 0.02f; slowFor = 0f; stuck = 0; since = 0f; smooth = 0f; tries = 0; easel.share = 1f }
+        if (v.style != paced) { paced = v.style; pace = 0.02f; slowFor = 0f; stuck = 0; since = 0f; smooth = 0f; tries = 0; easel.share = finest(v.style) }
         since += dt
         // The first moments don't count: the little program is still being prepared then. Nor does a pause, when fewer pictures are drawn anyway.
         if (playing && since > 0.7f && easel.sharp && !Shared.alwaysSharp && v.style in SHARP) {
@@ -194,7 +196,7 @@ private class Engine {
             if (stuck >= 2) { stuck = 0; slowFor = 2f }
             // After a good while of smooth running it may try a step up again, but not over and over
             smooth = if (pace < 0.019f) smooth + dt else 0f
-            if (easel.share < 0.99f && smooth > 20f && tries < 2) { tries++; smooth = 0f; easel.share = min(1f, easel.share / 0.72f) }
+            if (easel.share < finest(v.style) - 0.01f && smooth > 20f && tries < 2) { tries++; smooth = 0f; easel.share = min(finest(v.style), easel.share / 0.72f) }
             if (slowFor > 1.2f && easel.share > 0.3f) { smooth = 0f; slowFor = 0f; pace = 0.02f; easel.share *= 0.72f; android.util.Log.i("dhun", "visual: ${v.style} at ${(easel.share * 100).toInt()}%") }
         }
         if (levels.size != v.bars) levels = Levels(v.bars)
