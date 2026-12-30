@@ -141,6 +141,9 @@ class PlayHead {
     }
 }
 
+/** The visuals that plan ahead, and so have to hear every beat a moment early. */
+val FORESEEING = setOf(VizStyle.Panda, VizStyle.Warp, VizStyle.Well, VizStyle.Ride, VizStyle.Paint, VizStyle.Greek)
+
 /** Listens to the sound that is about to be heard, so a visual can be ready when a beat arrives. */
 class Ahead {
     private val spectrum = Spectrum()
@@ -190,7 +193,8 @@ enum class VizStyle(val label: String, val maths: Boolean = false, val chip: Boo
     Maxwell("Maxwell fields", true, false, true), Doppler("Doppler waves", true, false, true), Pendulum("Double pendulum", true, false, true), Huygens("Huygens pendulums", true, false, true), Bodies("Three bodies", true, false, true), Tesla("Tesla globe", true, false, true),
     Mirrorball("Mirror ball", true, true, club = true), Dancefloor("Dance floor", true, true, club = true), Crowd("Club crowd", true, true, club = true),
     Spotlights("Light show", true, true, club = true), Vinyl("Spinning record", true, true, club = true), Groove("Seventies groove", true, true, club = true),
-    Dna("DNA sequencing", true, false, true), Panda("Panda blades", true, club = true);
+    Dna("DNA sequencing", true, false, true), Panda("Panda blades", true, club = true),
+    Paint("Paint pendulum", true, false, true), Well("Curved spacetime", true, false, true), Warp("Warp drive", true, false, true), Greek("Greek letters", true, false, true), Ride("Volcano ride", true, club = true);
 
     val family get() = if (club) Family.Club else if (physics) Family.Physics else if (maths) Family.Maths else Family.Classic
 }
@@ -251,6 +255,11 @@ val IDEAS = mapOf(
     VizStyle.Groove to "Wide ribbons of colour in the taste of the seventies.",
     VizStyle.Dna to "The real human gene for insulin, read one letter at a time. A pairs with T, and C with G.",
     VizStyle.Panda to "Ripe peaches and green ones. It hears each beat a moment before you do, so every cut lands on it.",
+    VizStyle.Paint to "A leaking bucket spins as it swings. Each stream of paint is one band of the music, and beats make it splash.",
+    VizStyle.Well to "Three clocks circle a black hole. The closer one is to it, the slower its time runs.",
+    VizStyle.Warp to "Natário's warp drive: space slides round the ship without being squeezed. Every bright line sets out on a beat.",
+    VizStyle.Greek to "Eighteen Greek letters and infinity, each with the idea it stands for in science.",
+    VizStyle.Ride to "A mine cart races through lava country. The gold, the fire and every jump arrive on the beat.",
 )
 
 enum class VizAuto(val label: String) { Off("Never"), Song("Every song"), Half("Every 30 seconds") }

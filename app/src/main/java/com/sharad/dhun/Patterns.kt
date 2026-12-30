@@ -31,6 +31,8 @@ interface Easel {
     fun picture(px: IntArray, w: Int, h: Int)
     /** Fills everything with one of the sharp [EFFECTS]. False when this device cannot, and [picture] has to do. */
     fun effect(x: Effect): Boolean = false
+    /** Text round the point (x, y), [tall] high. */
+    fun words(t: String, x: Float, y: Float, tall: Float, colour: Int, lean: Boolean) {}
 }
 
 /** What the music is doing right now. */

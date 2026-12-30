@@ -68,9 +68,22 @@ abstract class Figures : Strokes() {
 
 class Scenes(private val rnd: Random = Random.Default) : Figures() {
     private val dojo by lazy { PandaStage(rnd) }
+    private val paint by lazy { PaintStage(rnd) }
+    private val well by lazy { WellStage(rnd) }
+    private val warp by lazy { WarpStage() }
+    private val greek by lazy { GreekStage() }
+    private val ride by lazy { RideStage(rnd) }
 
     fun draw(style: VizStyle, easel: Easel, mood: Mood, colours: IntArray) {
-        if (style == VizStyle.Panda) return dojo.draw(easel, mood, colours)
+        when (style) {
+            VizStyle.Panda -> return dojo.draw(easel, mood, colours)
+            VizStyle.Paint -> return paint.draw(easel, mood, colours)
+            VizStyle.Well -> return well.draw(easel, mood, colours)
+            VizStyle.Warp -> return warp.draw(easel, mood, colours)
+            VizStyle.Greek -> return greek.draw(easel, mood, colours)
+            VizStyle.Ride -> return ride.draw(easel, mood, colours)
+            else -> {}
+        }
         if (!begin(easel, mood, colours)) return
         if (style == VizStyle.Dna) dna()
         e.add = false

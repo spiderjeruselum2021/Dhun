@@ -205,10 +205,10 @@ class BrainTest {
             override fun mesh(xy: FloatArray, n: Int, colours: IntArray) { ok(xy, n); assertEquals(0, n % 6) }
             override fun picture(px: IntArray, w: Int, h: Int) { drawn++; assertEquals(w * h, px.size) }
         }
-        assertEquals(29, VizStyle.entries.count { it.family == Family.Maths }); assertEquals(12, VizStyle.entries.count { it.physics }); assertEquals(7, VizStyle.entries.count { it.family == Family.Club }); assertEquals(VizStyle.entries.filter { it.maths }.toSet(), IDEAS.keys)
+        assertEquals(29, VizStyle.entries.count { it.family == Family.Maths }); assertEquals(16, VizStyle.entries.count { it.physics }); assertEquals(8, VizStyle.entries.count { it.family == Family.Club }); assertEquals(VizStyle.entries.filter { it.maths }.toSet(), IDEAS.keys)
         for (s in VizStyle.entries.filter { it.chip }) assertTrue(s.name, s.name.lowercase() in EFFECTS)
         for (s in VizStyle.entries.filter { it.maths && !it.chip }) for ((w, h) in listOf(1080f to 2400f, 2960f to 1848f, 300f to 300f, 640f to 90f, 60f to 400f)) {
-            val p = Patterns(kotlin.random.Random(2)); val p2 = Physics(kotlin.random.Random(2)); val p3 = Scenes(kotlin.random.Random(2)); val m = Mood(); val c = Check(w, h, s == VizStyle.Panda && w > h); m.dt = 0.03f
+            val p = Patterns(kotlin.random.Random(2)); val p2 = Physics(kotlin.random.Random(2)); val p3 = Scenes(kotlin.random.Random(2)); val m = Mood(); val c = Check(w, h, s >= VizStyle.Panda && w > h); m.dt = 0.03f
             for (i in 0 until 60) { val l = if (i % 3 == 0) 0f else 1f; m.bars.fill(l); m.loud = l; m.bass = l; m.kick = l; m.beats = i / 2; m.soon = if (i % 9 == 4) 0.25f else -1f; m.t += if (i % 20 == 0) 60f else 0.05f; val was = c.drawn; val inks = intArrayOf(-1, -256, -65536); if (s.ordinal < VizStyle.Poincare.ordinal) p.draw(s, c, m, inks) else if (s >= VizStyle.Dna) p3.draw(s, c, m, inks) else p2.draw(s, c, m, inks); assertTrue("$s $w x $h", c.drawn > was) }
         }
         // The first zero of the zeta function sits at 14.1347
@@ -219,6 +219,18 @@ class BrainTest {
         val order = "TCAG"; val table = "FFLLSSSSYY**CC*WLLLLPPPPHHQQRRRRIIIMTTTTNNKKSSRRVVVVAAAADDEEGGGG"
         val protein = INSULIN.chunked(3).joinToString("") { c -> table[order.indexOf(c[0]) * 16 + order.indexOf(c[1]) * 4 + order.indexOf(c[2])].toString() }
         assertEquals("MALWMRLLPLLALLALWGPDPAAAFVNQHLCGSHLVEALYLVCGERGFFYTPKTRREAEDLQVGQVELGGGPGAGSLQPLALEGSLQKRGIVEQCCTSICSLYQLENYCN*", protein)
+    }
+
+    @Test fun theZetaCurveHasItsZeros() {
+        for (t in listOf(14.134725, 21.022040, 25.010858, 30.424876, 32.935062, 37.586178, 40.918719, 43.327073)) assertTrue("$t: ${zetaOnLine(t)}", zetaOnLine(t) < 1e-3)
+        assertEquals(1.4603545, zetaOnLine(0.0), 1e-5)
+    }
+
+    /** Whatever is planned for a beat has to happen on it. */
+    @Test fun plansMeetTheBeat() {
+        for (gap in listOf(0.43f, 0.5f, 0.66f)) { val p = Tempo(3f); val dt = 1 / 60f; var t = 0f; var next = 1; val off = ArrayList<Float>(); var early = 0
+            while (t < 20f) { t += dt; var soon = -1f; if (t + 0.25f >= next * gap) { soon = next * gap - t; next++ }; p.step(dt, soon) { c -> if (t > 4) { off += kotlin.math.abs(t / gap - Math.round(t / gap)) * gap; if (c.age > 1.5f) early++ } } }
+            assertTrue("$gap: ${off.size}", off.size >= (16 / gap).toInt() - 1); assertTrue("$gap: ${off.max()}", off.max() < 0.03f); assertTrue("$gap planned ahead: $early of ${off.size}", early > off.size * 0.9f) }
     }
 
     /** The beats foretold have to be the beats that are then heard. */

@@ -651,4 +651,51 @@ half4 main(float2 xy) {
     return half4(half3(clamp(col + n1, 0.0, 1.0) * alpha), clamp(all1, 0.0, 1.0));
 }
 """,
+    // Lava country, seen from behind a mine cart. The track, the trees and the rider are drawn over it by RideStage, which knows the same hills.
+    "ride" to BASE + MUSIC + """
+uniform float3 eye1;
+uniform float3 right1;
+uniform float3 up1;
+uniform float3 ahead1;
+uniform float2 lens;
+uniform float flash;
+float smoothn(float2 p) { float2 i = floor(p); float2 f = p - i; f = f * f * (3.0 - 2.0 * f); return mix(mix(hash(i), hash(i + float2(1.0, 0.0)), f.x), mix(hash(i + float2(0.0, 1.0)), hash(i + float2(1.0, 1.0)), f.x), f.y); }
+float railx(float z) { return 2.4 * sin(z * 0.08) + 1.2 * sin(z * 0.19 + 1.3); }
+float raily(float z) { return 1.2 * sin(z * 0.07 + 0.6) + 0.6 * sin(z * 0.16); }
+float land(float2 p) { float d = abs(p.x - railx(p.y)); float away = smoothstep(1.0, 8.0, d); return raily(p.y) - 0.80 - 1.7 * smoothstep(0.1, 0.9, sin(p.y * 0.05 + 2.0)) + away * (1.2 * sin(p.x * 0.41 + p.y * 0.17) * sin(p.y * 0.23 - p.x * 0.2) + 0.5 * sin(p.x * 0.9 + 1.0) * sin(p.y * 0.61) + 0.20 * d); }
+// Lava runs where two slow noises are equal: one net of wide streams and one of fine cracks
+float3 veins(float2 p) { float2 q = p + 0.9 * float2(smoothn(p * 0.7), smoothn(p * 0.7 + 7.0)); float a = abs(smoothn(q * 0.55) - 0.5); float b = abs(smoothn(q * 1.35 + 3.0) - 0.5); float c = abs(smoothn(q * 3.1 + 11.0) - 0.5); return float3(1.0 - smoothstep(0.0, 0.060, a), 1.0 - smoothstep(0.0, 0.055, b), 1.0 - smoothstep(0.0, 0.05, c)); }
+float3 lava(float k) { return mix(float3(0.85, 0.10, 0.03), mix(float3(1.0, 0.48, 0.06), float3(1.0, 0.93, 0.55), smoothstep(0.55, 1.0, k)), smoothstep(0.05, 0.6, k)); }
+float3 sky(float3 d) {
+    float h = d.y; float3 c = mix(float3(1.0, 0.76, 0.50), float3(0.98, 0.52, 0.47), smoothstep(0.0, 0.18, h)); c = mix(c, float3(0.52, 0.30, 0.62), smoothstep(0.12, 0.42, h)); c = mix(c, float3(0.20, 0.13, 0.42), smoothstep(0.36, 0.95, h)); c = mix(c, tone(0.45), 0.10);
+    float az = atan(d.x, d.z); float s = max(0.0, dot(d, normalize(float3(-0.42, 0.20, 0.86)))); c += float3(1.0, 0.72, 0.42) * (0.55 * pow(s, 26.0) + 0.9 * pow(s, 420.0)) * (0.8 + 0.4 * kick);
+    // Clouds with a lit upper edge
+    float2 p = float2(az * 3.4 + t * 0.012, h * 9.0); float k = smoothn(p) * 0.55 + smoothn(p * 2.3 + 4.0) * 0.28 + smoothn(p * 5.1 + 9.0) * 0.17; float k2 = smoothn(p + float2(-0.12, 0.35)) * 0.55 + smoothn((p + float2(-0.12, 0.35)) * 2.3 + 4.0) * 0.28 + 0.085; float in1 = smoothstep(0.52, 0.60, k) * smoothstep(0.05, 0.16, h) * smoothstep(0.62, 0.36, h); c = mix(c, mix(float3(0.93, 0.62, 0.62), float3(1.0, 0.95, 0.90), smoothstep(0.02, 0.14, k - k2 + 0.06)), in1 * 0.92);
+    // Three volcanoes on the horizon, smoking and running with lava
+    for (int i = 0; i < 3; i++) {
+        float w = float(i); float a = az - (-0.92 + 0.98 * w); float top = 0.34 - 0.07 * abs(w - 1.0); float wide = 0.050 + 0.02 * w; float rough = (smoothn(float2(az * 16.0 + w * 9.0, h * 14.0)) - 0.5) * 0.05; float side = top - 1.05 * max(0.0, abs(a) - wide) + 0.55 * max(0.0, abs(a) - 0.20) + rough;
+        float plume = smoothn(float2(a * 9.0 + sin(h * 9.0 - t * 0.35 + w) * 0.7, h * 7.0 - t * 0.55 + w * 5.0)); float far1 = exp(-pow(abs(a - 0.12 * (h - top) * (h - top) * 8.0) / (0.045 + 0.38 * max(0.0, h - top)), 2.0)); c = mix(c, mix(float3(0.36, 0.22, 0.34), float3(1.0, 0.45, 0.20), 0.35 * exp(-max(0.0, h - top) * 14.0) * (1.0 + kick)), far1 * step(top - 0.03, h) * smoothstep(0.30, 0.62, plume) * smoothstep(0.80, 0.40, h) * 0.80);
+        float in2 = smoothstep(0.004, -0.004, h - min(side, top + rough * 0.3)) * step(-0.05, h); float strata = 0.5 + 0.5 * sin((h + rough) * 90.0 + a * 12.0); float3 rock = mix(float3(0.29, 0.16, 0.34), float3(0.52, 0.31, 0.45), strata * 0.45 + 0.35 * smoothstep(0.05, -0.12, a)); float run = smoothstep(0.70, 0.80, smoothn(float2(a * 40.0 + 2.0 * smoothn(float2(h * 14.0, w)), w * 3.0 + h * 2.0))) * smoothstep(0.02, 0.10, h); rock = mix(rock, lava(0.65 + 0.3 * level(w / 2.0)), run * (0.35 + 0.65 * level(w / 2.0))); rock = mix(rock, float3(0.98, 0.62, 0.50), 0.52 - 0.35 * smoothstep(0.0, 0.3, h)); c = mix(c, rock, in2);
+        c += float3(1.0, 0.36, 0.10) * exp(-dot(float2(a, h - top), float2(a, h - top)) * 260.0) * (0.45 + 1.1 * kick);
+    }
+    return c;
+}
+half4 main(float2 xy) {
+    float2 q = (xy / size - lens) * float2(size.x, -size.y) / size.x; float3 d = normalize(ahead1 * right1.y + right1 * float3(1.0, 0.0, 1.0) * q.x + up1 * q.y); float k = 0.4; bool hit = false; float was = k;
+    for (int i = 0; i < 62; i++) { float3 p = eye1 + d * k; float g = p.y - land(p.xz); if (g < 0.0) { hit = true; break; } was = k; k += max(0.035 + 0.010 * k, g * 0.62); if (k > 74.0 || p.y > 9.0) break; }
+    float3 c = sky(normalize(float3(d.x, max(d.y, -0.03), d.z)));
+    if (hit) {
+        for (int i = 0; i < 7; i++) { float m = (was + k) * 0.5; float3 p = eye1 + d * m; if (p.y > land(p.xz)) was = m; else k = m; }
+        float3 p = eye1 + d * k; float e = 0.02 + 0.006 * k; float g0 = land(p.xz); float3 n = normalize(float3(g0 - land(p.xz + float2(e, 0.0)), e, g0 - land(p.xz + float2(0.0, e)))); float3 v = veins(p.xz); float detail = smoothn(p.xz * 4.3); float detail2 = smoothn(p.xz * 11.0); n = normalize(n + float3(detail - 0.5, 0.0, detail2 - 0.5) * 0.38 / (1.0 + k * 0.05));
+        float3 sun = normalize(float3(-0.42, 0.42, 0.86)); float shade1 = 1.0; float r = 0.25; for (int i = 0; i < 9; i++) { float3 o = p + sun * r; shade1 = min(shade1, 0.5 + (o.y - land(o.xz)) / (0.35 * r + 0.05)); r += 0.18 + 0.30 * r; } shade1 = smoothstep(0.0, 1.0, shade1);
+        float patch1 = smoothn(p.xz * 0.33 + 20.0) + 0.22 * (detail - 0.5); float grass = smoothstep(0.52, 0.66, patch1) * smoothstep(0.70, 0.90, n.y); float3 rock = mix(float3(0.17, 0.095, 0.17), float3(0.36, 0.20, 0.26), detail * 0.7 + detail2 * 0.3); rock = mix(rock, mix(float3(0.12, 0.33, 0.17), float3(0.30, 0.52, 0.21), 0.2 + detail * 0.4 + detail2 * 0.25), grass);
+        float line1 = level(fract(p.z * 0.035 - t * 0.06)); float width = 0.75 + 0.5 * line1; float heat = max(v.x * width, max(v.y * 0.80, v.z * 0.40)) * (1.0 - 0.85 * grass); float glow = pow(max(v.x, max(v.y * 0.6, 0.0)), 0.6) * (1.0 - 0.8 * grass);
+        float day = max(0.0, dot(n, sun)) * shade1; c = rock * (float3(1.45, 0.98, 0.70) * day * 1.35 + float3(0.52, 0.36, 0.55) * (0.55 + 0.45 * n.y)); c += float3(0.95, 0.25, 0.05) * glow * (0.22 + 0.55 * kick + 0.35 * line1); float beatline = exp(-pow((k - 26.0 * (1.0 - kick)) * 0.35, 2.0)) * kick;
+        float crust = smoothstep(0.35, 0.75, heat + (detail2 - 0.5) * 0.35); c = mix(c, lava(clamp(heat * (0.72 + 0.5 * line1 + 0.45 * kick) + beatline * 0.6, 0.0, 1.0)) * (1.05 + 0.6 * kick), crust); c += float3(1.0, 0.5, 0.15) * beatline * 0.35 * glow;
+        float fog = 1.0 - exp(-pow(k / 46.0, 1.7)); c = mix(c, mix(float3(1.0, 0.66, 0.46), float3(0.93, 0.50, 0.46), clamp(p.y * 0.12, 0.0, 1.0)), fog);
+    }
+    c += float3(1.0, 0.75, 0.45) * flash * 0.25; float2 u = xy / size - 0.5; c *= 1.0 - 0.42 * dot(u, u) * 1.5; c = c * (1.0 + c * 0.10) / (1.0 + c * 0.22);
+    return done(c * 1.06, xy);
+}
+""",
 )

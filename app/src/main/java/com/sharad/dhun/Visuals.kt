@@ -104,7 +104,7 @@ private fun mix(p: List<Color>, t: Float): Color = if (t < 0.5f) lerp(p[0], p[1]
 private fun dot(i: Int, j: Int = 0): Float { val x = sin(i * 127.1f + j * 311.7f) * 43758.547f; return x - kotlin.math.floor(x) }
 
 private val SHARP = setOf(VizStyle.Plasma, VizStyle.Pools, VizStyle.Chrome, VizStyle.Fire, VizStyle.Mandelbrot, VizStyle.Turing)
-    .plus(VizStyle.entries.filter { it.chip }).plus(VizStyle.Tesla).plus(VizStyle.Panda)
+    .plus(VizStyle.entries.filter { it.chip }).plus(VizStyle.Tesla).plus(VizStyle.Panda).plus(VizStyle.Ride)
 private val NIGHT = Color(0xFF080A1C)
 
 /** Holds everything that changes from frame to frame. */
@@ -175,7 +175,7 @@ private class Engine {
         if (playing) {
             val heard = head.advance(dt, ring.written, ring.rate, SoundTap.BUFFER_SEC + v.delay)
             ring.read(samples, heard)
-            mood.soon = if (v.style == VizStyle.Panda) { ring.read(later, heard + (Ahead.LEAD * ring.rate).toLong()); ahead.step(dt, later, ring.rate, v.gain, v.fall) } else -1f
+            mood.soon = if (v.style in FORESEEING) { ring.read(later, heard + (Ahead.LEAD * ring.rate).toLong()); ahead.step(dt, later, ring.rate, v.gain, v.fall) } else -1f
             spectrum.bars(samples, ring.rate, v.gain, levels.target)
         } else {
             mood.soon = -1f
@@ -538,7 +538,7 @@ private class Engine {
         if (v.style.maths) {
             for (i in 0..2) tint[i] = colours[i].toArgb()
             easel.on = drawContext.canvas.nativeCanvas; easel.w = w; easel.h = h
-            if (v.style == VizStyle.Dna || v.style == VizStyle.Panda) scenes.draw(v.style, easel, mood, tint) else if (v.style.ordinal >= VizStyle.Poincare.ordinal) physics.draw(v.style, easel, mood, tint) else patterns.draw(v.style, easel, mood, tint)
+            if (v.style.ordinal >= VizStyle.Dna.ordinal) scenes.draw(v.style, easel, mood, tint) else if (v.style.ordinal >= VizStyle.Poincare.ordinal) physics.draw(v.style, easel, mood, tint) else patterns.draw(v.style, easel, mood, tint)
         } else when (v.style) {
             VizStyle.Bars -> {
                 val gap = w * 0.22f / n
@@ -973,6 +973,10 @@ private class CanvasEasel : Easel {
 
     override fun dots(xy: FloatArray, n: Int, wide: Float, colour: Int) { paint.strokeWidth = wide; paint.color = colour; on.drawPoints(xy, 0, n, paint) }
     override fun mesh(xy: FloatArray, n: Int, colours: IntArray) = on.drawVertices(android.graphics.Canvas.VertexMode.TRIANGLES, n, xy, 0, null, 0, colours, 0, null, 0, 0, plain)
+    private val pen by lazy { Paint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG).apply { textAlign = Paint.Align.CENTER } }
+    private val upright by lazy { android.graphics.Typeface.create(android.graphics.Typeface.SERIF, android.graphics.Typeface.NORMAL) }
+    private val leaning by lazy { android.graphics.Typeface.create(android.graphics.Typeface.SERIF, android.graphics.Typeface.ITALIC) }
+    override fun words(t: String, x: Float, y: Float, tall: Float, colour: Int, lean: Boolean) { pen.typeface = if (lean) leaning else upright; pen.textSize = tall; pen.color = colour; on.drawText(t, x, y + tall * 0.34f, pen) }
     /** How much of the screen's own sharpness the little programs use, from a third to all of it. */
     var share = 1f
     private val node by lazy { android.graphics.RenderNode("visual") }

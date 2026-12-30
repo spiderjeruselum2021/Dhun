@@ -15,7 +15,7 @@ import kotlin.random.Random
    Everything has a real place in space: x to the right, y up, z towards us, in units of about a third of the panda's height. The panda
    itself is the "panda" program in Effects.kt, which looks from the same place. */
 
-class PandaStage(private val rnd: Random) : Figures() {
+class PandaStage(private val rnd: Random) : Stage() {
 
     private class Block(val side: Int, var due: Float, val spin: Float, val both: Boolean) { var sure = false; var struck = false; var age = 0f }
     /** Something small that flies. [kind] is 0 for a spark, 1 for a drop of juice, 2 for an ember. */
@@ -61,7 +61,6 @@ class PandaStage(private val rnd: Random) : Figures() {
 
     private var u = 1f; private var feet = 0f; private var camX = 0f
     private val eyeY = 2.4f; private val eyeZ = 7f
-    private val at = FloatArray(3)
 
     /** From a place in space to a place on the screen. The third number is how much bigger things look there than beside the panda. */
     private fun see(x: Float, y: Float, z: Float): FloatArray { val k = eyeZ / max(0.4f, eyeZ - z); at[0] = cx + (camX + (x - camX) * k) * u; at[1] = feet - (eyeY + (y - eyeY) * k) * u; at[2] = k; return at }
@@ -311,38 +310,11 @@ class PandaStage(private val rnd: Random) : Figures() {
 
     // ---- Lights and small things
 
-    /** Whether light adds up where shapes overlap. Whatever is waiting is drawn first, so many small shapes go out together. */
-    private var light = false
-        set(v) { if (field != v) { pour(); field = v }; e.add = v }
-    private fun bar(ax: Float, ay: Float, bx: Float, by: Float, wide: Float, c: Int) {
-        val d = hypot(bx - ax, by - ay) + 1e-3f; val r = wide * 0.7f + 0.5f; val x = -(by - ay) / d * r; val y = (bx - ax) / d * r; val none = c and 0xFFFFFF
-        q(ax, ay, bx, by, bx + x, by + y, ax + x, ay + y, c, none); q(ax, ay, bx, by, bx - x, by - y, ax - x, ay - y, c, none)
-    }
-
-    override fun glow(x: Float, y: Float, r: Float, c: Int, on: Float) {
-        if (on < 0.004f || x < -r || y < -r || x > w + r || y > h + r) return
-        val none = c and 0xFFFFFF; val a = fade(c, on); val b = fade(c, on * 0.36f); val k = if (r > 60) 26 else 12; var px = x + r; var py = y
-        for (i in 1..k) { val t = i * TAU / k; val nx = x + cos(t) * r; val ny = y + sin(t) * r; q(x, y, x, y, mixed(x, nx, 0.40f), mixed(y, ny, 0.40f), mixed(x, px, 0.40f), mixed(y, py, 0.40f), a, b); q(mixed(x, px, 0.40f), mixed(y, py, 0.40f), mixed(x, nx, 0.40f), mixed(y, ny, 0.40f), nx, ny, px, py, b, none); px = nx; py = ny }
-    }
     /** Light lying on the floor. */
     private fun pool(x: Float, z: Float, r: Float, c: Int, on: Float) {
         if (on < 0.004f) return; val none = c and 0xFFFFFF; val a = fade(c, on); val b = fade(c, on * 0.36f); see(x, 0f, z); val mx = at[0]; val my = at[1]; var px = 0f; var py = 0f; var ax = 0f; var ay = 0f
         for (i in 0..20) { val t = i * TAU / 20; see(x + cos(t) * r, 0f, z + sin(t) * r); val nx = at[0]; val ny = at[1]; see(x + cos(t) * r * 0.4f, 0f, z + sin(t) * r * 0.4f); val bx = at[0]; val by = at[1]; if (i > 0) { q(mx, my, mx, my, bx, by, ax, ay, a, b); q(ax, ay, bx, by, nx, ny, px, py, b, none) }; px = nx; py = ny; ax = bx; ay = by }
     }
-    /** A shaft of light: brightest along its middle, and fading away along its length. */
-    private fun shaft(ax: Float, ay: Float, bx: Float, by: Float, r0: Float, r1: Float, c: Int, on: Float) {
-        val d = hypot(bx - ax, by - ay) + 1e-3f; val x = -(by - ay) / d; val y = (bx - ax) / d; val none = c and 0xFFFFFF; pour(); n = 0
-        for (i in 0..3) { val t = i / 4f; val v = (i + 1) / 4f; val a = fade(c, on * (1 - t) * (1 - t)); val b = fade(c, on * (1 - v) * (1 - v)); val px = mixed(ax, bx, t); val py = mixed(ay, by, t); val qx = mixed(ax, bx, v); val qy = mixed(ay, by, v); val p0 = mixed(r0, r1, t); val p1 = mixed(r0, r1, v)
-            for (z in intArrayOf(-1, 1)) { tri(px, py, qx, qy, qx + x * p1 * z, qy + y * p1 * z, a, b, none); tri(px, py, qx + x * p1 * z, qy + y * p1 * z, px + x * p0 * z, py + y * p0 * z, a, none, none) } }
-        paint()
-    }
-    private fun streak(ax: Float, ay: Float, bx: Float, by: Float, r: Float, c: Int, on: Float) {
-        // Pointed at both ends, widest just behind its head
-        val d = hypot(bx - ax, by - ay) + 1e-3f; val x = -(by - ay) / d; val y = (bx - ax) / d; val a = fade(blend(c, -1, 0.65f), on); val none = c and 0xFFFFFF; val g = fade(c, on * 0.55f); val mx = mixed(ax, bx, 0.18f); val my = mixed(ay, by, 0.18f)
-        for (s in intArrayOf(-1, 1)) { q(ax, ay, mx, my, mx + x * r * 2.4f * s, my + y * r * 2.4f * s, ax, ay, g, none); q(mx, my, bx, by, bx, by, mx + x * r * 2.4f * s, my + y * r * 2.4f * s, g, none) }
-        val t = r * 0.62f; q(mx - x * t, my - y * t, mx + x * t, my + y * t, ax, ay, ax, ay, a, a); q(mx - x * t, my - y * t, mx + x * t, my + y * t, bx, by, bx, by, a, none)
-    }
-
     private fun flying(back: Boolean) {
         light = true
         for (x in motes) {
