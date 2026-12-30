@@ -107,8 +107,23 @@ abstract class Strokes {
         val i = n / 2; ink[i] = a; ink[i + 1] = b; ink[i + 2] = c
         p(ax, ay); p(bx, by); p(x, y)
     }
-    protected fun paint() { if (n > 0) e.mesh(xy, n, ink); n = 0 }
-    protected fun dots(wide: Float, c: Int) { if (n > 0 && wide > 0.3f) e.dots(xy, n, wide, c); n = 0 }
+    protected fun paint() { if (n > 0) { put1(xy, n); e.mesh(xy, n, ink) }; n = 0 }
+    protected fun dots(wide: Float, c: Int) { if (n > 0 && wide > 0.3f) { put1(xy, n); e.dots(xy, n, wide, c) }; n = 0 }
+
+    // A camera over everything, and under it a figure that can lean, squash and stretch as a whole
+    private val lens = floatArrayOf(1f, 0f, 0f, 1f, 0f, 0f); private val stance = floatArrayOf(1f, 0f, 0f, 1f, 0f, 0f); private var filmed = false; private var leaning = false
+    private fun put1(a: FloatArray, k: Int) {
+        if (leaning) turnAll(a, k, stance); if (filmed) turnAll(a, k, lens)
+    }
+    private fun turnAll(a: FloatArray, k: Int, m: FloatArray) { for (i in 0 until k step 2) { val x = a[i]; val y = a[i + 1]; a[i] = m[0] * x + m[1] * y + m[4]; a[i + 1] = m[2] * x + m[3] * y + m[5] } }
+    /** From now on whatever is drawn is turned by [turn] about (x, y), and stretched by [sx] and [sy]. */
+    protected fun stand(turn: Float, x: Float, y: Float, sx: Float = 1f, sy: Float = 1f) { pour(); val c = cos(turn); val d = sin(turn); stance[0] = c * sx; stance[1] = -d * sy; stance[2] = d * sx; stance[3] = c * sy; stance[4] = x - stance[0] * x - stance[1] * y; stance[5] = y - stance[2] * x - stance[3] * y; leaning = true }
+    protected fun upright() { pour(); leaning = false }
+    /** Looks at the picture from [dx], [dy] and closer by: [near] is how much of it is seen. */
+    protected fun film(dx: Float, dy: Float, near: Float) { pour(); lens[0] = 1 / near; lens[1] = 0f; lens[2] = 0f; lens[3] = 1 / near; lens[4] = cx - (cx + dx) / near; lens[5] = cy - (cy + dy) / near; filmed = true }
+    protected fun unfilm() { pour(); filmed = false; leaning = false }
+    protected fun seenX(x: Float) = if (filmed) lens[0] * x + lens[4] else x
+    protected fun seenY(y: Float) = if (filmed) lens[3] * y + lens[5] else y
 
     /** Soft round lights at the first [k] numbers in [xy], fading to nothing at their edge. */
     protected fun flares(k: Int, wide: Float, c: Int) {
@@ -130,11 +145,11 @@ abstract class Strokes {
         // a, b, c, d go round; the first two have colour a, the last two colour b
         if (o + 12 > out.size) pour()
         // Nothing is drawn for parts beyond the screen
-        if ((ax < 0 && bx < 0 && x < 0 && dx < 0) || (ay < 0 && by < 0 && y < 0 && dy < 0) || (ax > w && bx > w && x > w && dx > w) || (ay > h && by > h && y > h && dy > h)) return
+        if (!filmed && !leaning && ((ax < 0 && bx < 0 && x < 0 && dx < 0) || (ay < 0 && by < 0 && y < 0 && dy < 0) || (ax > w && bx > w && x > w && dx > w) || (ay > h && by > h && y > h && dy > h))) return
         val i = o / 2; outInk[i] = a; outInk[i + 1] = a; outInk[i + 2] = b; outInk[i + 3] = a; outInk[i + 4] = b; outInk[i + 5] = b
         out[o] = ax; out[o + 1] = ay; out[o + 2] = bx; out[o + 3] = by; out[o + 4] = x; out[o + 5] = y; out[o + 6] = ax; out[o + 7] = ay; out[o + 8] = x; out[o + 9] = y; out[o + 10] = dx; out[o + 11] = dy; o += 12
     }
-    protected fun pour() { if (o > 0) e.mesh(out, o, outInk); o = 0 }
+    protected fun pour() { if (o > 0) { put1(out, o); e.mesh(out, o, outInk) }; o = 0 }
 
     /** Softens the edge from one point to the next, on the side away from (x, y). Without it slanted edges look stepped. */
     protected fun rim(ax: Float, ay: Float, bx: Float, by: Float, x: Float, y: Float, c: Int) {

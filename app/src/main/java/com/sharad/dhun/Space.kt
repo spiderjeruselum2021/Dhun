@@ -54,7 +54,7 @@ abstract class Space : Figures() {
 
     override fun glow(x: Float, y: Float, r: Float, c: Int, on: Float) {
         if (on < 0.004f || x < -r || y < -r || x > w + r || y > h + r) return
-        val none = c and 0xFFFFFF; val a = fade(c, on); val b = fade(c, on * 0.36f); val k = if (r > 60) 26 else 12; var px = x + r; var py = y
+        val none = c and 0xFFFFFF; val a = fade(c, on); val b = fade(c, on * 0.36f); val k = if (r > 60) 26 else if (r > 9) 12 else 7; var px = x + r; var py = y
         for (i in 1..k) { val t = i * TAU / k; val nx = x + cos(t) * r; val ny = y + sin(t) * r; q(x, y, x, y, mixed(x, nx, 0.40f), mixed(y, ny, 0.40f), mixed(x, px, 0.40f), mixed(y, py, 0.40f), a, b); q(mixed(x, px, 0.40f), mixed(y, py, 0.40f), mixed(x, nx, 0.40f), mixed(y, ny, 0.40f), nx, ny, px, py, b, none); px = nx; py = ny }
     }
     /** A shaft of light: brightest along its middle, and fading away along its length. */
@@ -96,5 +96,5 @@ abstract class Space : Figures() {
         }
     }
 
-    protected fun words(t: String, x: Float, y: Float, tall: Float, c: Int, lean: Boolean = false) { pour(); if (tall > 3f && x > -tall * 9 && x < w + tall * 9 && y > -tall && y < h + tall) e.words(t, x, y, tall, c, lean) }
+    protected fun words(t: String, x: Float, y: Float, tall: Float, c: Int, lean: Boolean = false) { pour(); if (tall > 3f && x > -tall * 9 && x < w + tall * 9 && y > -tall && y < h + tall) e.words(t, seenX(x), seenY(y), tall, c, lean) }
 }

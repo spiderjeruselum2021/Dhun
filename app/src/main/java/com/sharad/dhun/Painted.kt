@@ -17,17 +17,14 @@ import kotlin.random.Random
 fun chapter(energy: Float, build: Float, drop: Float, opening: Float, closing: Float, since: Float): Int =
     if (closing < 0.75f) 4 else if (opening < 0.80f) 0 else if (drop > 0.02f) 3 else if (build > 0.30f) 2 else if (energy < 0.22f) 4 else if (energy < 0.42f) 0 else if (energy > 0.70f && (since / 16f).toInt() % 3 == 2) 3 else if (energy > 0.70f && (since / 16f).toInt() % 3 == 1) 2 else 1
 
-class PaintedStage(private val rnd: Random) : Space() {
-    private var clock = 0f; private var go = 0f; private val tempo = Tempo(2f); private var hit = 0f; private var beat = 0; private val made = HashMap<VizStyle, Effect>(); private var drive = 0f
+class PaintedStage(private val rnd: Random) : Halls() {
+    private val made = HashMap<VizStyle, Effect>(); private var drive = 0f
     private val part = floatArrayOf(1f, 0f, 0f, 0f, 0f); private var grow = 0f; private var since = 0f; private var figure = 0f
-    private fun pick(i: Int, k: Int) = fract(sin(i * 12.9898f + k * 78.233f) * 437.585f)
 
     fun draw(style: VizStyle, easel: Easel, mood: Mood, colours: IntArray) {
         if (!begin(easel, mood, colours)) return
-        light = false; val dt = min(0.05f, m.dt); clock += dt; hit = max(0f, hit - dt * 2.2f); tempo.step(dt, m.soon) { hit = 1f; beat++ }
-        go = (go + dt * (0.35f + 1.5f * m.loud + 0.9f * hit * hit)) % 4000f; drive = (drive + dt * (0.4f + 1.6f * m.loud)) % 4000f
-        val x = made.getOrPut(style) { Effect(style.name.lowercase()) }
-        x.put("t", clock % 7200f); x.put("kick", m.kick); x.put("bass", m.bass); x.put("loud", m.loud); x.put("go", go); x.put("hit", hit); x.put("hat", m.hat)
+        val x = made.getOrPut(style) { Effect(style.name.lowercase()) }; live(x); drive = (drive + dt * (0.4f + 1.6f * m.loud + 2.5f * wow)) % 4000f
+        if (style == VizStyle.Plates || style == VizStyle.Mirrors) { camX = 0f; camY = 0f; camZ = 1f - 0.012f * max(0f, hop); x.put("cam", camX, camY, camZ) }
         when (style) {
             VizStyle.Symphony -> { tell(dt); x.put("part", *part); x.put("grow", grow) }
             VizStyle.Street -> x.put("drive", drive)
@@ -35,8 +32,8 @@ class PaintedStage(private val rnd: Random) : Space() {
             else -> {}
         }
         if (!give(x)) q(0f, 0f, w, 0f, w, h, 0f, h, blend(DARK, tone(0.2f), 0.4f), DARK)
-        when (style) { VizStyle.Symphony -> star(); VizStyle.Golden -> squares(); VizStyle.Bubbles -> beads(); VizStyle.Street -> cars(); VizStyle.Plates -> plates(); VizStyle.Lake -> shooting(dt); else -> {} }
-        light = false; pour(); e.add = false
+        follow(); when (style) { VizStyle.Symphony -> star(); VizStyle.Golden -> squares(); VizStyle.Bubbles -> beads(); VizStyle.Street -> cars(); VizStyle.Plates -> plates(); VizStyle.Lake -> shooting(dt); else -> {} }
+        light = false; allLights(); unfilm(); e.add = false
     }
 
     // ---- The symphony
@@ -89,8 +86,8 @@ class PaintedStage(private val rnd: Random) : Space() {
     private fun beads() {
         val gold = blend(0xFFFFC05A.toInt(), tone(1f), 0.35f); val ox = cx + 0.02f * s; val oy = cy; light = true
         fun angle(r: Float) = TAU * ln(r + 0.012f) * 1.02f - go * 0.07f
-        for (i in 0 until 46) {
-            val r = 0.055f * 1.068f.pow(i + fract(go * 0.05f)); if (r > 1.3f) continue; val a = angle(r) + 0.10f * (pick(i, 2) - 0.5f); val x = ox + cos(a) * r * s; val y = oy + sin(a) * r * s; val l = m.level(fract(i * 0.137f)); val z = s * (0.010f + 0.060f * r) * (0.8f + 0.7f * l); if (x < -z * 3 || y < -z * 3 || x > w + z * 3 || y > h + z * 3) continue
+        for (i0 in 0 until 46) {
+            val far0 = go * 0.05f; val r = 0.055f * 1.068f.pow(i0 + fract(far0)); val i = ((i0 - kotlin.math.floor(far0).toInt()) % 997 + 997) % 997; if (r > 1.3f) continue; val a = angle(r) + 0.10f * (pick(i, 2) - 0.5f); val x = ox + cos(a) * r * s; val y = oy + sin(a) * r * s; val l = m.level(fract(i * 0.137f)); val z = s * (0.010f + 0.060f * r) * (0.8f + 0.7f * l); if (x < -z * 3 || y < -z * 3 || x > w + z * 3 || y > h + z * 3) continue
             // Stretched along the arm it belongs to
             val lean = a + 1.35f + 0.5f * (pick(i, 4) - 0.5f); val ca = cos(lean); val sa = sin(lean); val flat = 0.38f + 0.25f * pick(i, 5); glow(x, y, z * 1.9f, blend(gold, tone(0.1f), 0.35f), 0.16f + 0.40f * l); glow(x, y, z * 0.55f, blend(gold, -1, 0.35f), 0.55f + 0.45f * l)
             val many = (10 + 70 * r).toInt(); for (j in 0 until many) { val q = (j + 0.5f) / many; val b = (j % 2) * PI.toFloat() + q * 5.2f - clock * 0.12f; val d = z * (0.25f + 1.45f * q); val u = cos(b) * d; val v = sin(b) * d * flat; glow(x + u * ca - v * sa, y + u * sa + v * ca, z * (0.30f - 0.14f * q), if (q > 0.6f) blend(gold, tone(0.35f), 0.7f) else gold, (0.34f - 0.22f * q) * (0.55f + 0.9f * l)) }

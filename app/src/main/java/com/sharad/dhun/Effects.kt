@@ -605,7 +605,7 @@ float3 lightfrom(float3 p, float3 n, float3 a, float3 b, float3 c, float on, flo
 half4 main(float2 xy) {
     float u = view.x * size.x; float2 at = float2(xy.x - 0.5 * size.x, view.y * size.y - xy.y) / u; float3 ro = float3(camx, 2.4, 7.0); float3 rd = normalize(float3(at, 0.0) - ro); float px = 1.0 / (u * 7.0);
     // Only what can touch the panda is followed any further
-    float3 lo = (float3(-1.62, -0.02, -0.85) - ro) / rd; float3 hi = (float3(1.62, 2.98, 1.20) - ro) / rd; float3 n0 = min(lo, hi); float3 f0 = max(lo, hi); float from = max(max(n0.x, n0.y), n0.z); float to = min(min(f0.x, f0.y), f0.z);
+    float3 lo = (float3(-1.62, -0.02, -0.85) - ro) / rd; float3 hi = (float3(1.62, 3.60, 1.20) - ro) / rd; float3 n0 = min(lo, hi); float3 f0 = max(lo, hi); float from = max(max(n0.x, n0.y), n0.z); float to = min(min(f0.x, f0.y), f0.z);
     // One loop follows the light: straight to the panda, or, where that misses, off the polished floor and up to it
     float land = -ro.y / rd.y; float3 g = ro + rd * land; bool shiny = rd.y < 0.0 && abs(g.x) < 2.1 && g.z > -1.4 && g.z < 2.6; float dark = shiny ? 0.80 * exp(-dot(g.xz * float2(1.0, 1.35) - float2(0.0, 0.10), g.xz * float2(1.0, 1.35) - float2(0.0, 0.10)) * 1.25) : 0.0;
     float3 col = float3(0.0); float alpha = 0.0; float near1 = 9.0; float at1 = from; bool mirror = to <= from; float k = mirror ? 0.02 : from; float end = mirror ? 3.0 : to; float3 o = ro; float3 way1 = rd; if (mirror) { o = g; way1.y = -rd.y; }

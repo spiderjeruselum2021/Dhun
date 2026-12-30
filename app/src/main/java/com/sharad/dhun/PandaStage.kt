@@ -27,7 +27,7 @@ class PandaStage(private val rnd: Random) : Shaped() {
 
     private val blocks = ArrayList<Block>(); private val motes = ArrayList<Mote>(); private val halves = ArrayList<Half>(); private val rings = ArrayList<Ring>(); private val arms = Array(2) { Arm() }
     private val steps = FloatArray(7); private var stepN = 0; private var sinceSoon = 9f; private var gapNow = 0.5f; private var turnNext = 0; private var count = 0
-    private var bend = 0f; private var joy = 0f; private var clock = 0f; private var bounce = 0f; private var look = 0f; private var shut = 0f; private var boom = 0f
+    private var bend = 0f; private var bendV = 0f; private var jump = 0f; private var jumpV = 0f; private var fell = 0f; private var joy = 0f; private var clock = 0f; private var bounce = 0f; private var look = 0f; private var shut = 0f; private var boom = 0f; private var crouch = 0f
     private val flight = 1.9f; private val early = 0.075f
 
     /** Plans the blocks. [Mood.soon] tells of each beat a moment before it is heard, so the block that belongs to it can be there in time. */
@@ -105,10 +105,10 @@ class PandaStage(private val rnd: Random) : Shaped() {
         u = min(w * 0.172f, h * 0.240f); feet = cy + u * 1.42f; hue[0] = tone(0f); hue[1] = tone(1f); camX = 0.42f * sin(clock * 0.24f) + 0.10f * bend
         swing(dt, quiet); for (b in ArrayList(blocks)) if (b.due <= 0f) { blocks.remove(b); cut(b) }
         fly(dt)
-        bend *= exp(-dt * 5f); joy = max(0f, joy - dt); bounce = max(0f, bounce - dt * 3.2f); boom = max(0f, boom - dt * 1.6f)
+        run { val k = if (dt > 0.02f) 2 else 1; repeat(k) { bendV += (-bend * 150 - bendV * 13) * dt / k; bend += bendV * dt / k } }; if (m.drop > 0.95f && fell < 0.5f) jumpV = 3.6f; fell = m.drop; if (jump <= 0f && jumpV <= 0f && m.drop > 0.25f && bounce > 0.95f) jumpV = 2.4f; jumpV -= dt * 11f; jump = max(0f, jump + jumpV * dt); if (jump == 0f) jumpV = min(0f, jumpV).coerceAtLeast(0f); joy = max(0f, joy - dt); bounce = max(0f, bounce - dt * 3.2f); boom = max(0f, boom - dt * 1.6f)
         var side = 0f; var soonest = 0.9f; for (b in blocks) if (b.due < soonest) { soonest = b.due; side = if (b.side == 0) -1f else 1f }
         look += (side - look) * min(1f, dt * 9f); val blink = if (quiet || fract(clock / 3.7f) > 0.965f) 1f else 0f; shut += (blink - shut) * min(1f, dt * 14f)
-        val lean = bend * 0.10f + 0.020f * sin(clock * 1.7f); leanC = cos(lean); leanS = sin(lean); dip = 0.055f * m.kick + 0.05f * bounce * bounce + 0.012f * sin(clock * 2.4f); for (i in 0..1) place(i)
+        val lean = bend * 0.10f + 0.020f * sin(clock * 1.7f); leanC = cos(lean); leanS = sin(lean); var near1 = 9f; for (b in blocks) if (!b.struck) near1 = min(near1, b.due); crouch += (smooth(1 - near1 / 0.28f) - crouch) * min(1f, dt * 20f); dip = 0.055f * crouch + 0.045f * bounce * bounce - 0.035f * bounce * (1 - bounce) * 4 + 0.012f * sin(clock * 2.4f) - jump; for (i in 0..1) place(i)
 
         sky(); grove(); floor(); crowd(); lanes()
         // Whatever flies behind the panda, then the panda, then the rest
@@ -138,7 +138,7 @@ class PandaStage(private val rnd: Random) : Shaped() {
         val ct = cos(lean + tilt); val st = sin(lean + tilt); val ca = cos(yaw); val sa = sin(yaw); val c0 = cos(tilt); val s0 = sin(tilt)
         val hx = -leanS * by - 0.05f * bend; val hy = leanC * by + 0.25f - 1.90f + 0.04f * m.kick; val hz = -0.04f; val ox = c0 * hx - s0 * hy; val oy = s0 * hx + c0 * hy
         x.put("headturn", ca * ct, st, sa * ct, -ca * st, ct, -sa * st, -sa, 0f, ca); x.put("headat", ca * ox - sa * hz, oy, sa * ox + ca * hz)
-        x.put("look", look, happy, 0f, 0.330f - 0.10f * shutNow); x.put("feet1", if (bend < 0) abs(bend) * 0.10f else 0f, if (bend > 0) abs(bend) * 0.10f else 0f)
+        x.put("look", look, happy, 0f, 0.330f - 0.10f * shutNow); x.put("feet1", jump + (if (bend < 0) abs(bend) * 0.16f else 0f), jump + (if (bend > 0) abs(bend) * 0.16f else 0f))
         val m1 = floatArrayOf(ca * ct, st, sa * ct, -ca * st, ct, -sa * st, -sa, 0f, ca); m1.copyInto(headM); headA[0] = ca * ox - sa * hz; headA[1] = oy; headA[2] = sa * ox + ca * hz
         return give(x)
     }
@@ -200,7 +200,7 @@ class PandaStage(private val rnd: Random) : Shaped() {
     }
 
     private fun cut(b: Block) {
-        val z = if (b.side == 0) -1 else 1; val down = arms[b.side].to > 0.5f; val c = hue[b.side]; val x = z * hitX; arms[b.side].hit = 1f; bend = z * 1f; joy = 0.42f; bounce = 1f; if (b.both) boom = 1f
+        val z = if (b.side == 0) -1 else 1; val down = arms[b.side].to > 0.5f; val c = hue[b.side]; val x = z * hitX; arms[b.side].hit = 1f; bendV += z * (if (b.both) 6f else 15f); joy = 0.42f; bounce = 1f; if (b.both) boom = 1f
         val push = if (down) -1.0f else 1.0f; val turn = FloatArray(9); turned(turn, 0.30f, b.spin * 0.6f - z * 0.5f, -z * 0.25f)
         val pair = if ((z > 0) == down) splitA else splitB
         for (k in 0..1) { val way = if (k == 0) 1f else -1f; halves += Half(pair[k], x, hitY, hitZ, z * (0.7f + 0.9f * rnd.nextFloat()), way * 1.35f + push * 0.7f, 0.5f + 0.9f * rnd.nextFloat(), b.side, turn, way * (2.5f + 3f * rnd.nextFloat()), (rnd.nextFloat() - 0.5f) * 5f, way * z * (1.5f + 2.5f * rnd.nextFloat())) }
@@ -400,11 +400,11 @@ class PandaStage(private val rnd: Random) : Shaped() {
         // The sheet of light it leaves behind while it is quick
         var a = r.a; var t = 0f
         for (k in 0..7) {
-            val b = r.past[k]; val t1 = r.since[k] + m.dt; if (t1 > 0.17f) break
+            val b = r.past[k]; val t1 = r.since[k] + m.dt; if (t1 > 0.11f) break
             if (abs(a - b) > 0.004f) for (j in 0 until 5) {
-                fun strength(q: Float): Float { val o = max(0f, 1 - mixed(t, t1, q) / 0.17f); return o * o * (3 - 2 * o) }
-                val o0 = strength(j / 5f); val o1 = strength((j + 1) / 5f); val none = c and 0xFFFFFF; val pale = blend(c, -1, 0.35f); pose(mixed(a, b, j / 5f)); end(0.55f); val ax = at[0]; val ay = at[1]; end(1.25f); val bx = at[0]; val by = at[1]; end(1.52f); val dx = at[0]; val dy = at[1]
-                pose(mixed(a, b, (j + 1) / 5f)); end(0.55f); val ex = at[0]; val ey = at[1]; end(1.25f); val fx = at[0]; val fy = at[1]; end(1.52f); val gx = at[0]; val gy = at[1]
+                fun strength(q: Float): Float { val o = max(0f, 1 - mixed(t, t1, q) / 0.11f); return o * o * (3 - 2 * o) }
+                val o0 = strength(j / 5f); val o1 = strength((j + 1) / 5f); val none = c and 0xFFFFFF; val pale = blend(c, -1, 0.35f); pose(mixed(a, b, j / 5f)); end(0.95f); val ax = at[0]; val ay = at[1]; end(1.25f); val bx = at[0]; val by = at[1]; end(1.52f); val dx = at[0]; val dy = at[1]
+                pose(mixed(a, b, (j + 1) / 5f)); end(0.95f); val ex = at[0]; val ey = at[1]; end(1.25f); val fx = at[0]; val fy = at[1]; end(1.52f); val gx = at[0]; val gy = at[1]
                 val m0 = fade(c, 0.30f * o0); val m1 = fade(c, 0.34f * o1); val e0 = fade(pale, 0.60f * o0); val e1 = fade(pale, 0.60f * o1)
                 tri(ax, ay, ex, ey, fx, fy, none, none, m1); tri(ax, ay, fx, fy, bx, by, none, m1, m0); tri(bx, by, fx, fy, gx, gy, m0, m1, e1); tri(bx, by, gx, gy, dx, dy, m0, e1, e0)
             }
