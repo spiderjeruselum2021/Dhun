@@ -81,7 +81,7 @@ class WorldStage(private val rnd: Random) : Shaped() {
     private fun wind(x: Float): Float { var v = 0.10f + 0.16f * m.mid + 0.10f * sin(clock * 0.9f + x / s * 3f) + 0.05f * sin(clock * 2.3f - x / s * 9f); for (g in gusts) { val d = (x / s - g[0]) * 3.2f; v += g[1] * exp(-d * d) }; return v }
     private fun field(dt: Float) {
         val up = h > w; val ground = h * (if (up) 0.70f else 0.74f); val sx = w * (if (up) 0.60f else 0.60f); val sy = ground - s * (if (up) 0.56f else 0.42f); val sr = s * (if (up) 0.235f else 0.19f)
-        if (!sky(VizStyle.Samurai) { it.put("sun", sx, sy, sr); it.put("ground", ground) }) { q(0f, 0f, w, 0f, w, ground, 0f, ground, blend(DARK, tone(0.1f), 0.25f), blend(tone(0.7f), 0xFFFF9E57.toInt(), 0.5f)); oval(sx, sy, sr, sr, 0f, 0xFFFFE3B0.toInt(), 0xFFFF8A4A.toInt(), 0f); q(0f, ground * 0.93f, w, ground * 0.93f, w, h, 0f, h, blend(DARK, tone(0.3f), 0.3f), DARK); pour() }
+        if (!sky(VizStyle.Samurai) { it.put("sun", sx / s, sy / s, sr / s); it.put("ground", ground / s) }) { q(0f, 0f, w, 0f, w, ground, 0f, ground, blend(DARK, tone(0.1f), 0.25f), blend(tone(0.7f), 0xFFFF9E57.toInt(), 0.5f)); oval(sx, sy, sr, sr, 0f, 0xFFFFE3B0.toInt(), 0xFFFF8A4A.toInt(), 0f); q(0f, ground * 0.93f, w, ground * 0.93f, w, h, 0f, h, blend(DARK, tone(0.3f), 0.3f), DARK); pour() }
         if (fresh) { gusts += floatArrayOf(-0.35f, 0.35f + 0.55f * m.bass); if (beat % 16 == 8) slash = 0f }; for (g in gusts) { g[0] += dt * 2.3f; g[1] *= 1 - dt * 0.35f }; gusts.removeAll { it[0] > w / s + 0.6f }; slash += dt
         val far = blend(blend(DARK, tone(0.35f), 0.30f), 0xFFB8604A.toInt(), 0.18f); val dark = blend(DARK, 0xFF120C12.toInt(), 0.6f)
         // The sun's rays are the sound: low notes along the ground, high ones straight up

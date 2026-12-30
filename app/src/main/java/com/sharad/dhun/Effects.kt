@@ -738,7 +738,7 @@ uniform float ground;
 float smoothn(float2 p) { float2 i = floor(p); float2 f = p - i; f = f * f * (3.0 - 2.0 * f); return mix(mix(hash(i), hash(i + float2(1.0, 0.0)), f.x), mix(hash(i + float2(0.0, 1.0)), hash(i + float2(1.0, 1.0)), f.x), f.y); }
 float rough1(float2 p) { float v = 0.0; float a = 0.5; for (int i = 0; i < 4; i++) { v += a * smoothn(p); p = float2(p.x * 1.62 + p.y * 1.18, p.y * 1.62 - p.x * 1.18) + 3.7; a *= 0.5; } return v / 0.9375; }
 half4 main(float2 xy) {
-    float s = min(size.x, size.y); float2 p = xy / s; float g = ground / s; float y = (g - p.y) / g; float2 v = p - sun.xy / s; float R = sun.z / s; float r = length(v);
+    float s = min(size.x, size.y); float2 p = xy / s; float g = ground; float y = (g - p.y) / g; float2 v = p - sun.xy; float R = sun.z; float r = length(v);
     float3 low = mix(tone(0.72), float3(1.0, 0.62, 0.34), 0.45); float3 mid = mix(tone(0.42), float3(0.70, 0.30, 0.32), 0.40); float3 high = mix(tone(0.05), float3(0.09, 0.08, 0.20), 0.62) * 0.55; float3 c = mix(low, mid * 0.80, smoothstep(0.0, 0.42, y)); c = mix(c, high, smoothstep(0.30, 1.0, y)); c += low * exp(-r * 2.4) * (0.30 + 0.25 * kick);
     // The sun, with thin bars of cloud across it
     float disc = smoothstep(R + 0.002, R - 0.002, r); float3 hot = mix(mix(tone(0.9), float3(1.0, 0.90, 0.70), 0.62), mix(tone(0.6), float3(1.0, 0.42, 0.26), 0.55), smoothstep(-R, R, v.y)); c = mix(c, hot * (1.05 + 0.20 * kick), disc); c += hot * exp(-max(0.0, r - R) * 9.0) * 0.30 * (1.0 - disc);
