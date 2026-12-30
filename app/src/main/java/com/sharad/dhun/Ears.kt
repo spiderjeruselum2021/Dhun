@@ -123,3 +123,37 @@ fun tapDelay(taps: List<Float>, beats: List<Float>): Float? {
     }
     return if (best > taps.size * 0.45f) delay else null
 }
+
+/** Hears which of the twelve notes are sounding, whatever their octave, and which one the music keeps coming back to. */
+class Pitch {
+    private val spectrum = Spectrum(4096)
+    private val mag = FloatArray(2048)
+    private val raw = FloatArray(12)
+    private val often = FloatArray(12)
+    val notes = FloatArray(12)
+    /** The note heard most over the last half minute, 0 for C. */
+    var home = 0; private set
+    private var wait = 0f
+    private var top = 0.01f
+
+    /** [s] holds the last 4096 samples. The work is done about 20 times a second, and [notes] glides in between. */
+    fun hear(s: FloatArray, rate: Int, dt: Float) {
+        wait -= dt
+        if (wait <= 0f) {
+            wait = 0.05f; spectrum.magnitudes(s, 0, mag); raw.fill(0f); val hz = rate / 4096f
+            // Only clear peaks count, and each is placed between the steps of the measurement
+            for (k in max(2, (110 / hz).toInt())..min(mag.size - 2, (2100 / hz).toInt())) {
+                val m = mag[k]; if (m < mag[k - 1] || m <= mag[k + 1]) continue
+                val a = mag[k - 1]; val c = mag[k + 1]; val shift = if (a + c - 2 * m < -1e-9f) 0.5f * (a - c) / (a - 2 * m + c) else 0f
+                val f = (k + shift) * hz; val step = 12 * ln(f / 261.6256f) / ln(2f); val near = kotlin.math.round(step); val off = step - near
+                if (kotlin.math.abs(off) < 0.42f) raw[Math.floorMod(near.toInt(), 12)] += kotlin.math.sqrt(m) * (1 - off * off * 4) / (1 + f / 900f)
+            }
+            var best = 0f; for (v in raw) best = max(best, v); top = max(best, top * 0.985f)
+            for (i in 0 until 12) { val v = raw[i] / max(top, 0.02f); raw[i] = if (v < 0.28f) 0f else v; often[i] = often[i] * 0.9985f + raw[i] * raw[i] }
+            // A new resting note has to be clearly ahead, or the picture would keep turning
+            var h = home; for (i in 0 until 12) if (often[i] > often[h]) h = i; if (often[h] > often[home] * 1.15f) home = h
+        }
+        for (i in 0 until 12) notes[i] += (raw[i] - notes[i]) * min(1f, dt * (if (raw[i] > notes[i]) 22f else 5f))
+    }
+    fun rest(dt: Float) { for (i in 0 until 12) notes[i] *= max(0f, 1 - dt * 4) }
+}

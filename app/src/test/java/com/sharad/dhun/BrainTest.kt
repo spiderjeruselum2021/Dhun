@@ -205,11 +205,11 @@ class BrainTest {
             override fun mesh(xy: FloatArray, n: Int, colours: IntArray) { ok(xy, n); assertEquals(0, n % 6) }
             override fun picture(px: IntArray, w: Int, h: Int) { drawn++; assertEquals(w * h, px.size) }
         }
-        assertEquals(29, VizStyle.entries.count { it.family == Family.Maths }); assertEquals(16, VizStyle.entries.count { it.physics }); assertEquals(8, VizStyle.entries.count { it.family == Family.Club }); assertEquals(VizStyle.entries.filter { it.maths }.toSet(), IDEAS.keys)
+        assertEquals(38, VizStyle.entries.count { it.family == Family.Maths }); assertTrue(Family.entries.all { f -> VizStyle.entries.any { it.family == f } }); assertEquals(16, VizStyle.entries.count { it.physics }); assertEquals(8, VizStyle.entries.count { it.family == Family.Club }); assertEquals(VizStyle.entries.filter { it.maths }.toSet(), IDEAS.keys)
         for (s in VizStyle.entries.filter { it.chip }) assertTrue(s.name, s.name.lowercase() in EFFECTS)
         for (s in VizStyle.entries.filter { it.maths && !it.chip }) for ((w, h) in listOf(1080f to 2400f, 2960f to 1848f, 300f to 300f, 640f to 90f, 60f to 400f)) {
             val p = Patterns(kotlin.random.Random(2)); val p2 = Physics(kotlin.random.Random(2)); val p3 = Scenes(kotlin.random.Random(2)); val m = Mood(); val c = Check(w, h, s >= VizStyle.Panda && w > h); m.dt = 0.03f
-            for (i in 0 until 60) { val l = if (i % 3 == 0) 0f else 1f; m.bars.fill(l); m.loud = l; m.bass = l; m.kick = l; m.beats = i / 2; m.soon = if (i % 9 == 4) 0.25f else -1f; m.t += if (i % 20 == 0) 60f else 0.05f; val was = c.drawn; val inks = if (i % 2 == 0) intArrayOf(-1, -256, -65536) else intArrayOf(-1, -256, -65536, (i / 60f).toRawBits()); if (s.ordinal < VizStyle.Poincare.ordinal) p.draw(s, c, m, inks) else if (s >= VizStyle.Dna) p3.draw(s, c, m, inks) else p2.draw(s, c, m, inks); assertTrue("$s $w x $h", c.drawn > was) }
+            for (i in 0 until 60) { val l = if (i % 3 == 0) 0f else 1f; m.bars.fill(l); m.loud = l; m.bass = l; m.kick = l; m.beats = i / 2; m.soon = if (i % 9 == 4) 0.25f else -1f; m.snap = l; m.hat = l; m.home = i / 7 % 12; for (k in 0 until 12) m.notes[k] = if ((i + k) % 3 == 0) l else 0f; m.t += if (i % 20 == 0) 60f else 0.05f; val was = c.drawn; val inks = if (i % 2 == 0) intArrayOf(-1, -256, -65536) else intArrayOf(-1, -256, -65536, (i / 60f).toRawBits()); if (s.ordinal < VizStyle.Poincare.ordinal) p.draw(s, c, m, inks) else if (s >= VizStyle.Dna) p3.draw(s, c, m, inks) else p2.draw(s, c, m, inks); assertTrue("$s $w x $h", c.drawn > was) }
         }
         // The first zero of the zeta function sits at 14.1347
         val z = Patterns(); val i = Math.round(14.1347f / z.zetaStep); assertTrue(kotlin.math.hypot(z.zeta[i * 2], z.zeta[i * 2 + 1]) < 0.03f)
@@ -251,6 +251,14 @@ class BrainTest {
         val soft = run(0.35f); val loud = run(1f); assertTrue("${soft.toList()} ${loud.toList()}", kotlin.math.abs(soft[1] - loud[1]) < 0.06f && loud[1] > 0.75f); assertTrue("stands out: ${loud.toList()}", loud[1] - loud[0] > 0.30f)
         val t = Tuner(); val b = FloatArray(28) { 0.3f }; t.step(b, 0.016f, 1f, 0f, 0f, 1f, 2f); assertEquals(0f, b[0], 1e-6f); assertTrue(b[27] > b[13])
         val quiet = Tuner(); repeat(2000) { b.fill(0.01f); quiet.step(b, 0.016f, 1f, 0.6f, 1f, 1f, 1f) }; assertTrue(b[3] < 0.1f)
+    }
+
+    @Test fun hearsNotesAndChords() {
+        fun play(vararg hz: Double, level: Double = 0.2) = FloatArray(4096) { i -> hz.sumOf { f -> (1..4).sumOf { k -> level / k * kotlin.math.sin(2 * Math.PI * f * k * i / 44100) } }.toFloat() }
+        fun hear(x: FloatArray): Pitch { val p = Pitch(); repeat(60) { p.hear(x, 44100, 1 / 60f) }; return p }
+        val a = hear(play(220.0, 277.18, 329.63)); assertEquals("A major ${a.notes.toList()}", 9, chordOf(a.notes))
+        assertEquals("D minor", 12 + 2, chordOf(hear(play(293.66, 349.23, 440.0)).notes)); assertEquals("soft C major", 0, chordOf(hear(play(261.63, 329.63, 392.0, level = 0.01)).notes))
+        assertEquals("rests on G", 7, hear(play(196.0)).home); assertEquals(-1, chordOf(FloatArray(12)))
     }
 
     @Test fun tappingAlongFindsTheDelay() {

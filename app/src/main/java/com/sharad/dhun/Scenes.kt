@@ -73,6 +73,10 @@ class Scenes(private val rnd: Random = Random.Default) : Figures() {
     private val warp by lazy { WarpStage() }
     private val greek by lazy { GreekStage() }
     private val ride by lazy { RideStage(rnd) }
+    private val solids by lazy { SolidStage() }
+    private val curves by lazy { CurveStage(rnd) }
+    private val music by lazy { MusicStage() }
+    private val worlds by lazy { WorldStage(rnd) }
 
     fun draw(style: VizStyle, easel: Easel, mood: Mood, colours: IntArray) {
         when (style) {
@@ -82,6 +86,10 @@ class Scenes(private val rnd: Random = Random.Default) : Figures() {
             VizStyle.Warp -> return warp.draw(easel, mood, colours)
             VizStyle.Greek -> return greek.draw(easel, mood, colours)
             VizStyle.Ride -> return ride.draw(easel, mood, colours)
+            VizStyle.Mobius, VizStyle.Klein, VizStyle.Knots, VizStyle.Plato, VizStyle.Harmonics -> return solids.draw(style, easel, mood, colours)
+            VizStyle.Rose, VizStyle.Spiro, VizStyle.Gielis, VizStyle.Wolfram, VizStyle.Tree -> return curves.draw(style, easel, mood, colours)
+            VizStyle.Raga, VizStyle.Fifths, VizStyle.Tala, VizStyle.Print -> return music.draw(style, easel, mood, colours)
+            VizStyle.Nebula, VizStyle.Collision, VizStyle.Ocean, VizStyle.Indraloka, VizStyle.Rainy, VizStyle.Samurai -> return worlds.draw(style, easel, mood, colours)
             else -> {}
         }
         if (!begin(easel, mood, colours)) return

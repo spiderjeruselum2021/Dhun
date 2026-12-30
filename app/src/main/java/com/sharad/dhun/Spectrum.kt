@@ -158,10 +158,10 @@ fun rainbow(q: Float, phase: Float): Int {
 }
 
 /** Which family a visual belongs to. */
-enum class Family(val label: String) { Classic("Classic"), Club("Club"), Maths("Maths"), Physics("Science") }
+enum class Family(val label: String) { Classic("Classic"), Club("Club"), Maths("Maths"), Physics("Science"), Space("Space"), Nature("Nature"), Music("Music"), Worlds("Worlds") }
 
 /** [maths] is true for everything in Patterns.kt and Physics.kt. Those marked [chip] can only be drawn by the graphics chip, on Android 13 or later. */
-enum class VizStyle(val label: String, val maths: Boolean = false, val chip: Boolean = false, val physics: Boolean = false, val club: Boolean = false) { Bars("Bars"), Mirror("Mirror bars"), Wave("Wave"), Ring("Ring"), Swirl("Swirl"), Fire("Fire"),
+enum class VizStyle(val label: String, val maths: Boolean = false, val chip: Boolean = false, val physics: Boolean = false, val club: Boolean = false, private val kind: Family? = null) { Bars("Bars"), Mirror("Mirror bars"), Wave("Wave"), Ring("Ring"), Swirl("Swirl"), Fire("Fire"),
     Blocks("Blocks"), Ridges("Mountains"), Stars("Stars"), Tunnel("Tunnel"), Fountain("Fountain"), Kaleido("Kaleidoscope"), Ripples("Ripples"), Plasma("Plasma"),
     Edges("Edge burst"), Pools("Colour pools"), City("Neon city"), Glitch("Glitch"), Chrome("Liquid chrome"), Rain("Data rain"), Aurora("Aurora"), Lasers("Lasers"),
     Falling("Falling"), Neon("Neon rain"), Video("Your video"),
@@ -176,9 +176,15 @@ enum class VizStyle(val label: String, val maths: Boolean = false, val chip: Boo
     Mirrorball("Mirror ball", true, true, club = true), Dancefloor("Dance floor", true, true, club = true), Crowd("Club crowd", true, true, club = true),
     Spotlights("Light show", true, true, club = true), Vinyl("Spinning record", true, true, club = true), Groove("Seventies groove", true, true, club = true),
     Dna("DNA sequencing", true, false, true), Panda("Panda blades", true, club = true),
-    Paint("Paint pendulum", true, false, true), Well("Curved spacetime", true, false, true), Warp("Warp drive", true, false, true), Greek("Greek letters", true, false, true), Ride("Volcano ride", true, club = true);
+    Paint("Paint pendulum", true, false, true), Well("Curved spacetime", true, false, true), Warp("Warp drive", true, false, true), Greek("Greek letters", true, false, true), Ride("Volcano ride", true, club = true),
+    Nebula("Nebula journey", true, true, kind = Family.Space), Collision("Galaxy collision", true, kind = Family.Space),
+    Ocean("Glowing ocean", true, kind = Family.Nature), Tree("Fractal tree", true, kind = Family.Nature),
+    Raga("Raga mandala", true, kind = Family.Music), Fifths("Circle of fifths", true, kind = Family.Music), Tala("Teentaal wheel", true, kind = Family.Music), Print("Song fingerprint", true, kind = Family.Music),
+    Indraloka("Indraloka", true, kind = Family.Worlds), Rainy("Rainy window", true, true, kind = Family.Worlds), Samurai("Samurai field", true, kind = Family.Worlds),
+    Mobius("Möbius strip", true), Klein("Klein bottle", true), Knots("Knots", true), Plato("Platonic solids", true), Harmonics("Spherical harmonics", true),
+    Rose("Rose curves", true), Spiro("Spirograph", true), Gielis("Superformula", true), Wolfram("Rule 30", true);
 
-    val family get() = if (club) Family.Club else if (physics) Family.Physics else if (maths) Family.Maths else Family.Classic
+    val family get() = kind ?: if (club) Family.Club else if (physics) Family.Physics else if (maths) Family.Maths else Family.Classic
 }
 
 /** False on devices that cannot run the little programs behind some visuals. Those visuals are then left out. */
@@ -242,6 +248,26 @@ val IDEAS = mapOf(
     VizStyle.Warp to "Natário's warp drive: space slides round the ship without being squeezed. Every bright line sets out on a beat.",
     VizStyle.Greek to "Eighteen Greek letters and infinity, each with the idea it stands for in science.",
     VizStyle.Ride to "A mine cart races through lava country. The gold, the fire and every jump arrive on the beat.",
+    VizStyle.Nebula to "Gas and dust where stars are born. The young stars inside light up with the beat.",
+    VizStyle.Collision to "Two galaxies meet. Every star follows the pull of both, and long tails are torn out.",
+    VizStyle.Ocean to "Jellyfish swim with the beat among plankton that glows with the music.",
+    VizStyle.Tree to "Every branch splits into two smaller copies of the whole tree.",
+    VizStyle.Raga to "The petals are the twelve notes. Sa is taken to be the note heard most.",
+    VizStyle.Fifths to "Neighbouring keys share all but one note. The shape joins the notes you hear.",
+    VizStyle.Tala to "Sixteen beats in four parts: Dha Dhin Dhin Dha. It counts the beats it hears, so its first may not be the song's.",
+    VizStyle.Print to "The whole song wound into one disc, low notes inside. No two songs look alike.",
+    VizStyle.Indraloka to "The floating city of Indra, with its towers, falls, dancers and flying chariots.",
+    VizStyle.Rainy to "Drops run down the glass and bend the city behind them. Snares bring lightning.",
+    VizStyle.Samurai to "Wind crosses the grass with the music, and each beat sends a gust.",
+    VizStyle.Mobius to "A strip with a half twist has only one side: follow the light and see.",
+    VizStyle.Klein to "A bottle without an inside. In four dimensions it would not have to pass through itself.",
+    VizStyle.Knots to "Loops that can't be undone without cutting. Each has its own number of crossings.",
+    VizStyle.Plato to "Only five solids have the same face everywhere. There can be no sixth.",
+    VizStyle.Harmonics to "The ways in which a ball can ring, like the notes of a string.",
+    VizStyle.Rose to "The radius swings as the angle turns, and petals appear.",
+    VizStyle.Spiro to "A pen in a small wheel that rolls inside a ring.",
+    VizStyle.Gielis to "One formula with a few numbers makes stars, flowers, shells and squares.",
+    VizStyle.Wolfram to "Each cell looks only at the three above it. From that simple rule comes chaos.",
 )
 
 enum class VizAuto(val label: String) { Off("Never"), Song("Every song"), Half("Every 30 seconds") }

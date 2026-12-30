@@ -49,6 +49,9 @@ class Mood {
     /** Like [kick], for snares and claps, and for hi-hats. */
     var snap = 0f
     var hat = 0f
+    /** How strongly each of the twelve notes sounds, from C, 0 to 1; and the one the music seems to rest on. */
+    var notes = FloatArray(12)
+    var home = 0
     /** Seconds until a beat that has just been noticed ahead of the sound, or below zero when there is none. */
     var soon = -1f
     var bars = FloatArray(28)

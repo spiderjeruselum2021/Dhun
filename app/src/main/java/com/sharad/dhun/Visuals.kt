@@ -117,7 +117,7 @@ private fun mix(p: List<Color>, t: Float): Color = if (p is Rainbow) Color(rainb
 private fun dot(i: Int, j: Int = 0): Float { val x = sin(i * 127.1f + j * 311.7f) * 43758.547f; return x - kotlin.math.floor(x) }
 
 private val SHARP = setOf(VizStyle.Plasma, VizStyle.Pools, VizStyle.Chrome, VizStyle.Fire, VizStyle.Mandelbrot, VizStyle.Turing)
-    .plus(VizStyle.entries.filter { it.chip }).plus(VizStyle.Tesla).plus(VizStyle.Panda).plus(VizStyle.Ride)
+    .plus(VizStyle.entries.filter { it.chip }).plus(VizStyle.Tesla).plus(VizStyle.Panda).plus(VizStyle.Ride).plus(listOf(VizStyle.Ocean, VizStyle.Indraloka, VizStyle.Samurai))
 private val NIGHT = Color(0xFF080A1C)
 
 /** Holds everything that changes from frame to frame. */
@@ -137,6 +137,7 @@ private class Engine {
     private var hat = 0f
     private val ears = Ears()
     private val tuner = Tuner()
+    private val pitch by lazy { Pitch() }
     private val hits = ArrayDeque<Hit>()
     private var told = -1L
     private var spin = 0f
@@ -209,6 +210,7 @@ private class Engine {
             // The measuring stretch reaches a little into the future, or the bars would trail behind the sound by half its length
             ring.read(coming, heard + (0.040f * ring.rate).toLong()); spectrum.bars(coming, ring.rate, 1f, levels.target); tuner.step(levels.target, dt, v.gain, v.life, v.low, v.mid, v.high)
             Live.show(heard, ring.rate, v.delay, levels.target)
+            if (v.style.family == Family.Music) pitch.hear(coming, ring.rate, dt)
         } else {
             mood.soon = -1f; hits.clear()
             for (i in samples.indices) samples[i] *= 0.86f
@@ -232,7 +234,7 @@ private class Engine {
         travel += dt * (0.12f + 1.1f * bass * v.gain)
         if (beat) mood.beats++
         if (v.style.maths) mood.apply {
-            this.dt = dt; time += dt; bars = levels.bar; gain = 1f; kick = this@Engine.kick; snap = this@Engine.snap; hat = this@Engine.hat
+            this.dt = dt; time += dt; bars = levels.bar; gain = 1f; kick = this@Engine.kick; snap = this@Engine.snap; hat = this@Engine.hat; if (v.style.family == Family.Music) { notes = pitch.notes; home = pitch.home; if (!playing) pitch.rest(dt) }
             this.bass = min(1f, bass); mid = level(0.45f); high = level(0.8f); loud = min(1f, levels.loud)
             t += dt * (v.fall / 1.6f).coerceIn(0.4f, 2.2f) * (if (playing) 0.35f + 1.5f * loud else 0.12f)
         }
