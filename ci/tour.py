@@ -6,11 +6,8 @@ b=[n for n in nodes() if n[1]=='Next song']
 a=b[0][2]; sh(f'input tap 300 {(a[1]+a[3])//2}'); time.sleep(3)
 go('--es viz Tree --es colours Cyber'); sh('input tap 925 636'); time.sleep(6)
 mem=lambda n:print('MEM',n,re.findall(r'(TOTAL PSS|Graphics|GL mtrack|Native Heap):\s+(\d+)',sh('dumpsys meminfo com.sharad.dhun')),re.findall(r'MemAvailable:\s+(\d+)',sh('cat /proc/meminfo')),flush=True)
-mem('start'); go('--es screen home',3); print('A'); stress(6); mem('after A')
-for p in 'Panda Tree'.split(): go(f'--es viz {p} --es colours Cyber',6); shot('m_'+p); frames(p)
-go('--es screen home',3); print('B visuals'); stress(6); mem('after B')
-for a,b in (('Hopf','Mandelbrot'),('Fire','Warp')):
-    go(f'--es viz {a} --es colours Neon',5); go(f'--es viz {b} --es colours Neon --es auto Journey',6)
+mem('start'); for a,b in (('Hopf','Mandelbrot'),('Fire','Warp')):
+    go(f'--es viz {a} --es colours Neon',5); sh(f'am start -n com.sharad.dhun/.MainActivity --es viz {b} --es colours Neon --es auto Journey'); shot('melt0_'+b); shot('melt1_'+b); time.sleep(4); print('ALIVE after melt',b,alive(),flush=True)
 go('--es screen home',3); print('C melted'); stress(6); mem('after C')
 go('--es viz Hopf --es colours Neon --es auto Journey',4); time.sleep(100); shot('journey'); mem('journey')
 go('--es screen home',3); print('D journey'); stress(6)
