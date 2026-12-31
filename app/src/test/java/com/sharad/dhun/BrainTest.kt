@@ -289,7 +289,7 @@ class BrainTest {
         val able = VizStyle.entries.filter { it != VizStyle.Video }
         for (c in listOf("Bollywood", "Assamese", "Devotional", "Romantic", "Pop", "Party", "Hip-hop", "Metal", "Movie soundtracks", "Anime", "Focus", "Jazz and blues", "Children", "World", null, "Something else")) for (m in MOODS + listOf(null)) for (b in listOf(0, 70, 128)) { val l = suggestions(Trait(c, m, b), able, 9); assertEquals(9, l.size); assertEquals(9, l.toSet().size) }
         val film = suggestions(Trait("Bollywood", MOODS[3], 128), able, 9); assertTrue("$film", VizStyle.Holi in film && VizStyle.Dancefloor in film)
-        val calm = suggestions(Trait("Calm and instrumental", MOODS[0], 60), able, 9); assertTrue("$calm", VizStyle.Ripples in calm && VizStyle.Lasers !in calm)
+        val calm = suggestions(Trait("Calm and instrumental", MOODS[0], 60), able, 9); assertTrue("$calm", VizStyle.Aurora in calm && VizStyle.Fibonacci in calm && VizStyle.Lasers !in calm)
         assertTrue(calm.toSet() != film.toSet()); assertTrue(calm.take(4).map { vim(it) }.average() < film.take(4).map { vim(it) }.average())
         assertTrue(VizStyle.Holi !in suggestions(Trait("Bollywood", MOODS[3], 128), able, 9, never = setOf(VizStyle.Holi)))
         // No beat, no dance floor

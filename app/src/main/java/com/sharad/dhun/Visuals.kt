@@ -1167,7 +1167,7 @@ private fun Shelf(all: List<VizStyle>, now: VizStyle, hold: ((VizStyle) -> Unit)
         val across = (maxWidth / 116.dp).toInt().coerceIn(3, 8); val wide = (maxWidth - 8.dp * (across - 1)) / across
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             for (row in all.chunked(across)) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                for (s in row) {
+                for (s in row) androidx.compose.runtime.key(s) {
                     val pic by produceState(stills[s], s) { if (value == null) value = withContext(Dispatchers.IO) { runCatching { assets.open("viz/${s.name.lowercase()}.webp").use { android.graphics.BitmapFactory.decodeStream(it) }.asImageBitmap() }.getOrNull()?.also { stills[s] = it } } }
                     val on = s == now
                     Column(Modifier.width(wide).clip(soft(14.dp)).combinedClickable(onClickLabel = "Show ${s.label}", onLongClickLabel = if (hold != null) "Stop suggesting ${s.label}" else null, onLongClick = hold?.let { { it(s) } }) { pick(s) }) {

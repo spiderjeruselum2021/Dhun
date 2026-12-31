@@ -406,7 +406,7 @@ data class Viz(
         fun load(s: String?): Viz = runCatching {
             val p = s!!.split('|')
             Viz(p[0].toBoolean(), (styleNamed(p[1]) ?: VizStyle.Fibonacci.takeIf { p[1].isNotBlank() }!!), VizColours.valueOf(p[2]), p[3].toFloat(), p[4].toFloat(), p[5].toInt().coerceIn(8, 64), p[6].toFloat(), p[7].toFloat(), p[8].toBoolean(), p[9].toFloat(), p.getOrNull(10)?.let { VizAuto.valueOf(it) } ?: VizAuto.Off,
-                p.getOrNull(11)?.toFloat() ?: 1f, p.getOrNull(12)?.toFloat() ?: 1f, p.getOrNull(13)?.toFloat() ?: 0.6f, p.getOrNull(14)?.toFloat() ?: 1f, p.getOrNull(15)?.toFloat() ?: 1f, p.getOrNull(16)?.toFloat() ?: 1f, p.getOrNull(17)?.toBoolean() ?: false, p.getOrNull(18)?.toBoolean() ?: true, Trip.entries.find { it.name == p.getOrNull(19) } ?: Trip.Everywhere, p.getOrNull(20)?.toBoolean() ?: false)
+                p.getOrNull(11)?.toFloat() ?: 1f, p.getOrNull(12)?.toFloat() ?: 1f, p.getOrNull(13)?.toFloat() ?: 0.6f, p.getOrNull(14)?.toFloat() ?: 1f, p.getOrNull(15)?.toFloat() ?: 1f, p.getOrNull(16)?.toFloat() ?: 1f, p.getOrNull(17)?.toBoolean() ?: false, p.getOrNull(18)?.toBoolean() ?: true, Trip.entries.find { it.name == p.getOrNull(19) } ?: Trip.Song, p.getOrNull(20)?.toBoolean() ?: false)
         }.getOrDefault(Viz())
     }
 }
