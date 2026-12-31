@@ -41,8 +41,8 @@ half4 done(float3 c, float2 xy) { c = sound1(c); float n = fract(52.9829189 * fr
 """
 
 internal const val LEVELS = """
-uniform float bars[16];
-float level(float q) { float x = clamp(q, 0.0, 1.0) * 15.0; float s = 0.0; for (int i = 0; i < 16; i++) { s += bars[i] * max(0.0, 1.0 - abs(x - float(i))); } return s; }
+uniform float4 bars[4];
+float level(float q) { float x = clamp(q, 0.0, 1.0) * 15.0; float4 k = float4(0.0, 1.0, 2.0, 3.0); float4 z = float4(0.0); return dot(bars[0], max(z, 1.0 - abs(x - k))) + dot(bars[1], max(z, 1.0 - abs(x - 4.0 - k))) + dot(bars[2], max(z, 1.0 - abs(x - 8.0 - k))) + dot(bars[3], max(z, 1.0 - abs(x - 12.0 - k))); }
 """
 
 internal const val MUSIC = LEVELS + """

@@ -119,7 +119,7 @@ private fun dot(i: Int, j: Int = 0): Float { val x = sin(i * 127.1f + j * 311.7f
 private val SHARP = setOf(VizStyle.Plasma, VizStyle.Pools, VizStyle.Chrome, VizStyle.Fire, VizStyle.Mandelbrot, VizStyle.Turing)
     .plus(VizStyle.entries.filter { it.chip }).plus(VizStyle.Panda).plus(VizStyle.Ride).plus(listOf(VizStyle.Ocean, VizStyle.Indraloka, VizStyle.Samurai))
 /** How sharp a visual is drawn at best. Nothing in a cloud has an edge, so the nebula needs only half, which is four times less work. */
-private fun finest(s: VizStyle) = when (s) { VizStyle.Nebula -> 0.62f; VizStyle.City -> 0.75f; VizStyle.Threads, VizStyle.Street, VizStyle.Web -> 0.62f; VizStyle.Tesla, VizStyle.Mirrorball, VizStyle.Dancefloor, VizStyle.Groove, VizStyle.Symphony, VizStyle.Creation, VizStyle.Squares, VizStyle.Lake, VizStyle.Silk, VizStyle.Plume -> 0.8f; else -> 1f }
+private fun finest(s: VizStyle) = when (s) { VizStyle.Nebula -> 0.62f; VizStyle.City, VizStyle.Dancefloor -> 0.75f; VizStyle.Threads, VizStyle.Street, VizStyle.Web -> 0.62f; VizStyle.Tesla, VizStyle.Mirrorball, VizStyle.Groove, VizStyle.Symphony, VizStyle.Creation, VizStyle.Squares, VizStyle.Lake, VizStyle.Silk, VizStyle.Plume -> 0.8f; else -> 1f }
 private val NIGHT = Color(0xFF080A1C)
 
 /** Holds everything that changes from frame to frame. */
