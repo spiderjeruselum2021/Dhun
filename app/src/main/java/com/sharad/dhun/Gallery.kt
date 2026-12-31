@@ -305,7 +305,7 @@ float3 wall(float u, float v, float hw, float tall, float h, float l, float far,
     return c;
 }
 // How wide and how high the house on this plot is
-float2 block(float2 id) { float h = hash(id + 17.0); float h2 = hash(id + 41.0); return float2(0.40 + 0.05 * h2, (1.15 + 4.1 * h * h + 1.1 * step(abs(id.x), 1.5) * h2) * (0.94 + 0.10 * level(h2))); }
+float2 block(float2 id) { float h = hash(id + 17.0); float h2 = hash(id + 41.0); return float2(0.40 + 0.05 * h2, (1.15 + 4.1 * h * h + 1.1 * step(abs(id.x), 1.5) * h2) * 0.99); }
 half4 main(float2 raw) { float2 xy = (raw - 0.5 * size) * cam.z + 0.5 * size + cam.xy * min(size.x, size.y);
     float s = min(size.x, size.y); float tallS = size.y / s; float2 p = turn((xy - size / 2.0) / s, aim.z); float3 rd = normalize(float3(p.x, -p.y, 0.92)); float cp = cos(aim.y); float sp = sin(aim.y); rd = float3(rd.x, rd.y * cp + rd.z * sp, rd.z * cp - rd.y * sp); float cy = cos(aim.x); float sy = sin(aim.x); rd = float3(rd.x * cy + rd.z * sy, rd.y, rd.z * cy - rd.x * sy); rd += float3(0.00013, 0.00017, 0.0); float3 ro = eyeAt;
     float3 fogC = mix(tone(0.62), tone(0.12), smoothstep(-0.25, 0.75, rd.y + 0.15 * sin(rd.x * 3.0))) * (0.085 + 0.075 * loud + 0.05 * kick);
@@ -314,18 +314,17 @@ half4 main(float2 raw) { float2 xy = (raw - 0.5 * size) * cam.z + 0.5 * size + c
     for (int k = 0; k < 4; k++) { float n = float(k); float d = (a.x - (n - 1.5) * 0.42) * cos(0.3 * sin(t * (0.21 + 0.05 * n) + n * 2.0)) - a.y * sin(0.55 * sin(t * (0.21 + 0.05 * n) + n * 2.0)); sky += mix(float3(1.0), tone(n / 3.0), 0.55) * (exp(-abs(d) * 46.0) * 0.30 + exp(-abs(d) * 9.0) * 0.05) * exp(-a.y * 0.9) * (0.15 + 1.0 * level(n / 3.0)); }
     float hi = 0.44 * tallS; float ty = a.y / hi; float tx = abs(a.x); float body = 0.040 * (1.15 - 0.80 * smoothstep(0.0, 1.15, ty)) + 0.010 * step(ty, 0.52) + 0.008 * step(ty, 0.24); float tower = smoothstep(0.003, -0.003, tx - body) * step(ty, 1.22); float fl = floor(ty * 44.0); float fy = abs(fract(ty * 44.0) - 0.5); float up1 = step(ty, 0.04 + 1.15 * (0.65 * bass + 0.45 * kick)); float3 spire = float3(0.016, 0.016, 0.036) + mix(tone(0.95), tone(0.35), ty) * smoothstep(0.34, 0.26, fy) * (0.10 + 0.75 * up1) * (0.45 + 0.55 * step(0.35, hash(float2(floor(a.x * 160.0), fl)))) + tone(0.9) * exp(-max(0.0, body - tx) * 260.0) * (0.3 + 0.9 * bass); sky = mix(sky, spire, tower * (0.25 + 0.75 * smoothstep(0.0, 0.45, ty)) * (rd.y < 0.0 ? 0.55 : 1.0)); float ringR = 0.12 + 0.045 * kick; float halo = abs(length(float2(a.x, (ty - 1.0) * hi * 2.8)) - ringR); float front = 1.0 - tower * step(1.0, ty); sky += tone(0.92) * (exp(-halo * 110.0) * 1.2 + exp(-halo * 16.0) * 0.20) * (0.35 + 1.1 * kick) * front + tone(0.92) * exp(-length(a - float2(0.0, hi)) * 4.0) * (0.10 + 0.25 * kick);
     // From cell to cell through the streets. Below the road the same city hangs upside down, so one walk finds both the towers and what the wet street shows of them.
-    float2 cell = floor(ro.xz + 0.5); float2 way = sign(rd.xz); float2 inv = 1.0 / max(abs(rd.xz), float2(0.00001)); float2 next = (0.5 + (cell - ro.xz) * way) * inv; float d0 = 0.0; float dist = -1.0; float4 got = float4(0.0); float open1 = 1.0;
-    for (int i = 0; i < 34; i++) { if (open1 > 0.5) {
-        float d1 = min(next.x, next.y);
-        if (abs(cell.x) > 0.5 && mod(cell.y + 400.0, 8.0) > 0.5) {
-            float2 b = block(cell); float2 lo = (cell - ro.xz) * way * inv; float2 n1 = lo - b.x * inv; float2 f1 = lo + b.x * inv; float2 n2 = lo - 0.6 * b.x * inv; float2 f2 = lo + 0.6 * b.x * inv;
-            float2 dn = float2(max(n1.x, n1.y), max(n2.x, n2.y)); float2 df = float2(min(f1.x, f1.y), min(f2.x, f2.y)); float2 up = float2(0.72, 1.12) * b.y; float2 y = ro.y + rd.y * dn; float2 roof = (up - ro.y) / min(rd.y, -0.00001);
-            float2 dd = mix(dn, roof, step(up, y) * step(rd.y, 0.0)); float2 ok = step(0.001, dn) * step(dn, df) * step(dd, df) * step(abs(ro.y + rd.y * dd), up + 0.0002); dd = mix(float2(1000.0), dd, ok); float m = min(dd.x, dd.y);
-            if (m < 999.0) { dist = m; float sec = step(dd.y, dd.x); float2 nn = mix(n1, n2, sec); float2 yy = mix(float2(y.x, up.x), float2(y.y, up.y), sec); got = float4(cell, sec, rd.y < 0.0 && yy.x > yy.y ? 3.0 : (nn.x > nn.y ? 1.0 : 2.0)); open1 = 0.0; }
-        }
-        if (abs(ro.y + rd.y * d1) > 7.4) open1 = 0.0;
-        if (next.x < next.y) { d0 = next.x; next.x += inv.x; cell.x += way.x; } else { d0 = next.y; next.y += inv.y; cell.y += way.y; }
-    } }
+    float2 cell = floor(ro.xz + 0.5); float2 way = sign(rd.xz); float2 inv = 1.0 / max(abs(rd.xz), float2(0.00001)); float2 next = (0.5 + (cell - ro.xz) * way) * inv; float dist = -1.0; float4 got = float4(0.0); float open1 = 1.0; float slope = 1.0 / min(rd.y, -0.00001); float falls = step(rd.y, 0.0);
+    // No branches in here: some graphics drivers mix neighbouring pixels up when these leave a loop by different ways
+    for (int i = 0; i < 34; i++) {
+        float2 b = block(cell); float2 lo = (cell - ro.xz) * way * inv; float2 n1 = lo - b.x * inv; float2 f1 = lo + b.x * inv; float2 n2 = lo - 0.6 * b.x * inv; float2 f2 = lo + 0.6 * b.x * inv;
+        float2 dn = float2(max(n1.x, n1.y), max(n2.x, n2.y)); float2 df = float2(min(f1.x, f1.y), min(f2.x, f2.y)); float2 up = float2(0.72, 1.12) * b.y; float2 y = ro.y + rd.y * dn; float2 over = step(up, y) * falls;
+        float2 dd = mix(dn, (up - ro.y) * slope, over); float2 ok = step(0.001, dn) * step(dn, df) * step(dd, df) * step(abs(ro.y + rd.y * dd), up + 0.0002); dd = mix(float2(1000.0), clamp(dd, 0.0, 1000.0), ok); float m = min(dd.x, dd.y); float sec = step(dd.y, dd.x);
+        float2 nn = mix(n1, n2, sec); float roofed = mix(over.x, over.y, sec); float face = mix(2.0 - step(nn.y, nn.x), 3.0, roofed);
+        float now = open1 * step(0.5, abs(cell.x)) * step(0.5, mod(cell.y + 400.0, 8.0)) * step(m, 999.0);
+        dist = mix(dist, m, now); got = mix(got, float4(cell, sec, face), now); open1 *= (1.0 - now) * step(abs(ro.y + rd.y * min(next.x, next.y)), 7.4);
+        float k = step(next.x, next.y); float2 st = float2(k, 1.0 - k); next += inv * st; cell += way * st;
+    }
     float dg = rd.y < -0.00001 ? -ro.y / rd.y : 1000.0; float mir = dist > 0.0 ? step(dg, dist) : step(rd.y, -0.00001); float2 gd = ro.xz + rd.xz * min(dg, 60.0); float bend = mir * (vn(gd * float2(16.0, 24.0) + float2(0.0, t * 1.6)) - 0.5) * 0.045;
     float3 c = sky;
     if (dist > 0.0) {
