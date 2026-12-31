@@ -188,7 +188,7 @@ class BrainTest {
 
     /** Every pattern draws something at every shape of screen, loud or silent, and never a broken number. */
     @Test fun everyPatternSaysWhatItIs() {
-        VizStyle.entries.forEach { assertEquals(it.name, it.maths, it in IDEAS) }
+        VizStyle.entries.forEach { assertEquals(it.name, it != VizStyle.Video, it in IDEAS) }
         // Settings saved by an earlier version, before the last field was added
         val old = Viz.load("true|Newton|Cyber|200.0|330.0|28|1.0|1.6|true|0.1")
         assertEquals(VizStyle.Newton, old.style); assertEquals(0.1f, old.delay); assertEquals(VizAuto.Off, old.auto)
@@ -205,7 +205,7 @@ class BrainTest {
             override fun mesh(xy: FloatArray, n: Int, colours: IntArray) { ok(xy, n); assertEquals(0, n % 6) }
             override fun picture(px: IntArray, w: Int, h: Int) { drawn++; assertEquals(w * h, px.size) }
         }
-        assertEquals(31, VizStyle.entries.count { it.family == Family.Maths }); assertTrue(Family.entries.all { f -> VizStyle.entries.any { it.family == f } }); assertEquals(14, VizStyle.entries.count { it.physics }); assertEquals(15, VizStyle.entries.count { it.family == Family.Club }); assertEquals(VizStyle.entries.filter { it.maths }.toSet(), IDEAS.keys)
+        assertEquals(VizStyle.entries.toSet() - VizStyle.Video, IDEAS.keys)
         for (s in VizStyle.entries.filter { it.chip }) assertTrue(s.name, s.name.lowercase() in EFFECTS)
         for (s in VizStyle.entries.filter { it.maths && !it.chip }) for ((w, h) in listOf(1080f to 2400f, 2960f to 1848f, 300f to 300f, 640f to 90f, 60f to 400f)) {
             val p = Patterns(kotlin.random.Random(2)); val p2 = Physics(kotlin.random.Random(2)); val p3 = Scenes(kotlin.random.Random(2)); val m = Mood(); val c = Check(w, h, s >= VizStyle.Panda && w > h); m.dt = 0.03f
@@ -277,9 +277,32 @@ class BrainTest {
         assertEquals("$drops", 2, drops.size); assertEquals(10f, drops[0], 0.2f); assertEquals(56f, drops[1], 0.2f); assertTrue("$before", before > 0.4f); assertTrue(end < 0.1f)
     }
 
+    @Test fun everyVisualStandsOnOneShelf() {
+        assertEquals(Family.entries.toSet(), SHELVES.keys); val all = SHELVES.values.flatten()
+        assertEquals(all.groupBy { it }.filter { it.value.size > 1 }.keys, emptySet<VizStyle>()); assertEquals(VizStyle.entries.toSet(), all.toSet()); assertTrue(SHELVES.values.all { it.size >= 4 })
+        // Visuals that were taken out lead to the one that replaced them, and unknown names to none
+        for (n in listOf("Spotlights", "Stars", "Plasma", "Fountain", "Plates")) { assertTrue(n, styleNamed(n) != null); assertTrue(VizStyle.entries.none { it.name == n }) }
+        assertEquals(null, styleNamed("Nothing")); assertEquals(VizStyle.Chladni, Viz.load("true|Plates|Cyber|200.0|330.0|28|1.0|1.6|true|0.1").style)
+    }
+
+    @Test fun suggestionsFitTheSong() {
+        val able = VizStyle.entries.filter { it != VizStyle.Video }
+        for (c in listOf("Bollywood", "Assamese", "Devotional", "Romantic", "Pop", "Party", "Hip-hop", "Metal", "Movie soundtracks", "Anime", "Focus", "Jazz and blues", "Children", "World", null, "Something else")) for (m in MOODS + listOf(null)) for (b in listOf(0, 70, 128)) { val l = suggestions(Trait(c, m, b), able, 9); assertEquals(9, l.size); assertEquals(9, l.toSet().size) }
+        val film = suggestions(Trait("Bollywood", MOODS[3], 128), able, 9); assertTrue("$film", VizStyle.Holi in film && VizStyle.Dancefloor in film)
+        val calm = suggestions(Trait("Calm and instrumental", MOODS[0], 60), able, 9); assertTrue("$calm", VizStyle.Ripples in calm && VizStyle.Lasers !in calm)
+        assertTrue(calm.toSet() != film.toSet()); assertTrue(calm.take(4).map { vim(it) }.average() < film.take(4).map { vim(it) }.average())
+        assertTrue(VizStyle.Holi !in suggestions(Trait("Bollywood", MOODS[3], 128), able, 9, never = setOf(VizStyle.Holi)))
+        // No beat, no dance floor
+        assertTrue(suits(VizStyle.Dancefloor, Trait("Party", MOODS[3], 0), 0.9f) < suits(VizStyle.Dancefloor, Trait("Party", MOODS[3], 126), 0.9f))
+        val r = kotlin.random.Random(3); val past = ArrayList<VizStyle>(); val song = Trait("Bollywood", MOODS[2], 110)
+        repeat(300) { val n = pickFor(song, 0.7f, past, able, emptySet(), setOf(VizStyle.Fire), r); assertTrue(n !in past.takeLast(12)); assertTrue(n != VizStyle.Fire); past += n }
+        assertTrue("${past.toSet().size}", past.toSet().size > 30)
+        assertEquals(VizStyle.Koch, pickFor(song, 0.5f, listOf(VizStyle.Koch), listOf(VizStyle.Koch), emptySet(), setOf(VizStyle.Koch), r))
+    }
+
     @Test fun journeysNeverStandStill() {
         val r = kotlin.random.Random(5)
-        for (t in Trip.entries) { assertTrue(t == Trip.Everywhere || (t.calm + t.wild).distinct().size >= 6); val past = arrayListOf(VizStyle.Bars); repeat(60) { val n = nextStop(t, it % 3 == 0, past, visuals(), r); assertTrue(past.last() != n); if (t != Trip.Everywhere) assertTrue(n in t.calm + t.wild); past += n } }
+        for (t in Trip.entries) { assertTrue(t == Trip.Everywhere || t == Trip.Song || (t.calm + t.wild).distinct().size >= 6); val past = arrayListOf(VizStyle.Bars); repeat(60) { val n = nextStop(t, it % 3 == 0, past, visuals(), r); assertTrue(past.last() != n); if (t != Trip.Everywhere && t != Trip.Song) assertTrue(n in t.calm + t.wild); past += n } }
         assertEquals(VizStyle.Fibonacci, Viz.load(Viz(gentle = true).save().replace("|Bars|", "|Klein|")).style); assertTrue(Viz.load(Viz(gentle = true).save().replace("|Bars|", "|Klein|")).gentle)
         val v = Viz(story = false, trip = Trip.Dream, auto = VizAuto.Journey); assertEquals(v, Viz.load(v.save()))
     }

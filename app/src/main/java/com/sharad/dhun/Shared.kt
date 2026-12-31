@@ -87,7 +87,8 @@ object Shared {
         prefs = ctx.getSharedPreferences("settings", Context.MODE_PRIVATE)
         chipVisuals = android.os.Build.VERSION.SDK_INT >= 33
         viz = Viz.load(prefs.getString("viz", null))
-        vizFavs = prefs.getString("viz_favs", "").orEmpty().split('\n').filter { it.isNotBlank() && VizStyle.entries.any { s -> s.name == it.split('|').getOrNull(1) } }.map { Viz.load(it) }; vizFavsOnly = prefs.getBoolean("viz_favs_only", false)
+        vizNever = prefs.getString("viz_never", "").orEmpty().split('|').mapNotNull { styleNamed(it) }.toSet()
+        vizFavs = prefs.getString("viz_favs", "").orEmpty().split('\n').filter { it.isNotBlank() && styleNamed(it.split('|').getOrNull(1).orEmpty()) != null }.map { Viz.load(it) }; vizFavsOnly = prefs.getBoolean("viz_favs_only", false)
         eq = Eq.load(prefs.getString("eq", null))
         liveEq = eq
         enh = Enh.load(prefs.getString("enhance", null))
@@ -110,6 +111,11 @@ object Shared {
     /** Swiping and Random then stay among the favourites. */
     var vizFavsOnly by mutableStateOf(false); private set
     private fun usable(v: Viz) = if (v.style == VizStyle.Video) clip != null else chipVisuals || !v.style.chip
+    /** Visuals that are not to be suggested, and the last ones shown. */
+    var vizNever by mutableStateOf<Set<VizStyle>>(emptySet()); private set
+    val vizPast = ArrayList<VizStyle>()
+    fun toggleVizNever(s: VizStyle) { vizNever = if (s in vizNever) vizNever - s else vizNever + s; prefs.edit().putString("viz_never", vizNever.joinToString("|") { it.name }).apply() }
+
     /** The favourites to choose from while [vizFavsOnly] is on; empty when it is off. */
     fun favRound(): List<Viz> = if (vizFavsOnly) vizFavs.filter { usable(it) } else emptyList()
     fun toggleVizFav(v: Viz) = keepFavs(if (vizFavs.any { it.sameLook(v) }) vizFavs.filterNot { it.sameLook(v) } else listOf(v) + vizFavs)

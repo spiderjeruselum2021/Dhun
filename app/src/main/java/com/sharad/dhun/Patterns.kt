@@ -36,7 +36,19 @@ interface Easel {
 }
 
 /** What the music is doing right now. */
+/** What stands behind a figure of light: a nebula, plain dark with dust, a studio, lamps out of focus, light on water, or a drawing board. */
+fun behind(s: VizStyle): Float = when (s) {
+    VizStyle.Lorenz, VizStyle.Lissajous, VizStyle.Tesseract, VizStyle.Rose, VizStyle.Gauss, VizStyle.Hopf -> 1f
+    VizStyle.Knots, VizStyle.Plato, VizStyle.Mobius, VizStyle.Pendulum, VizStyle.Huygens -> 2f
+    VizStyle.Fourier, VizStyle.Print, VizStyle.Tables, VizStyle.Sierpinski, VizStyle.Koch -> 3f
+    VizStyle.Euler, VizStyle.Fibonacci, VizStyle.Gielis, VizStyle.Fifths -> 4f
+    VizStyle.Newton, VizStyle.Pythagoras, VizStyle.Cantor, VizStyle.Pascal, VizStyle.Hilbert -> 5f
+    else -> 0f
+}
+
 class Mood {
+    /** The visual that is being drawn. */
+    var style = VizStyle.Bars
     var t = 0f          // a clock that runs faster when the music is louder
     var time = 0f       // a plain clock
     var dt = 0f
@@ -126,7 +138,7 @@ abstract class Strokes {
     private var copy = FloatArray(0)
     private val haze by lazy { Effect("backdrop") }; private var hazeT = 0f
     /** Fog, stars and a shine on the floor, in the colours in use: for figures of light that would otherwise hang in the dark. */
-    protected fun air() { hazeT = (hazeT + m.dt * (0.35f + 1.5f * m.loud)) % 4000f; val x = haze; x.put("cam", 0.02f * sin(hazeT * 0.13f), 0.015f * sin(hazeT * 0.17f), 0.96f - 0.03f * m.build); x.put("t", hazeT); x.put("kick", m.kick); x.put("bass", m.bass); x.put("loud", m.loud); x.put("go", hazeT); x.put("hit", m.kick); x.put("hat", m.hat); x.put("calmness", 1f); give(x) }
+    protected fun air() { hazeT = (hazeT + m.dt * (0.35f + 1.5f * m.loud)) % 4000f; val x = haze; x.put("cam", 0.02f * sin(hazeT * 0.13f), 0.015f * sin(hazeT * 0.17f), 0.96f - 0.03f * m.build); x.put("t", hazeT); x.put("kick", m.kick); x.put("bass", m.bass); x.put("loud", m.loud); x.put("go", hazeT); x.put("hit", m.kick); x.put("hat", m.hat); x.put("calmness", 1f); x.put("kind", behind(m.style)); give(x) }
     /** The whole figure leans in while the music builds, and swells on a drop and a little on every beat. */
     protected fun breathe() = film(0.010f * s * sin(hazeT * 0.21f), 0.008f * s * sin(hazeT * 0.27f), 1f / (1f + 0.035f * m.hop - 0.12f * m.build + 0.20f * m.wow))
 

@@ -161,12 +161,6 @@ half4 main(float2 xy) {
     return done(shine < 0.65 ? mix(float3(0.02, 0.024, 0.059), metal, shine / 0.65) : mix(metal, float3(1.0), (shine - 0.65) / 0.35), xy);
 }
 """,
-    "fire" to BASE + SMOOTH + """
-half4 main(float2 xy) {
-    float t = hills(xy).x; float a = smoothstep(0.02, 0.36, t);
-    return half4(half3(shade(t * 1.06, 1.0 + 0.5 * smoothstep(0.72, 1.0, t)) * a), a);
-}
-""",
     "mandelbrot" to BASE + LEVELS + """
 uniform float2 cam;
 uniform float zoom;

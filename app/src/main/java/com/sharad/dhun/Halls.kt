@@ -91,6 +91,9 @@ abstract class Halls : Shaped() {
     protected fun pick(i: Int, k: Int) = fract(sin(i * 12.9898f + k * 78.233f) * 437.585f)
 }
 
+/** Those that take the slow levels and the drop, and nothing else from this file. */
+private val FRESH = setOf(VizStyle.Fire, VizStyle.Aurora, VizStyle.Tunnel, VizStyle.Kaleido, VizStyle.Ripples, VizStyle.Rain, VizStyle.Rangoli, VizStyle.Holi, VizStyle.Boats, VizStyle.Sitar)
+
 class HallStage(private val rnd: Random) : Halls() {
     private val made = HashMap<VizStyle, Effect>(); private var last: VizStyle? = null
     fun draw(style: VizStyle, easel: Easel, mood: Mood, colours: IntArray) {
@@ -99,21 +102,29 @@ class HallStage(private val rnd: Random) : Halls() {
         val g = when (style) { VizStyle.Reactor -> 0.30f * tall; VizStyle.Palace -> 0.10f * tall; else -> 0.24f * tall }
         if (style == VizStyle.Moons || style == VizStyle.Worldtree || style == VizStyle.Reactor || style == VizStyle.Palace) x.put("ground", g)
         if (style == VizStyle.City) flight(x)
-        if (style == VizStyle.Mirrorball || style == VizStyle.Crowd || style == VizStyle.Lasers || style == VizStyle.Tesla || style == VizStyle.Dancefloor || style == VizStyle.Vinyl || style == VizStyle.Groove) {
+        if (style == VizStyle.Mirrorball || style == VizStyle.Crowd || style == VizStyle.Lasers || style == VizStyle.Tesla || style == VizStyle.Dancefloor || style == VizStyle.Vinyl || style == VizStyle.Groove || style in FRESH) {
             x.put("wow", wow)
             if (style == VizStyle.Mirrorball) { spin = (spin + dt * (0.16f + 0.45f * m.loud + 0.30f * max(0f, hop) + 1.5f * wow)) % (200 * TAU); x.put("spin", spin) }
             if (style == VizStyle.Lasers || style == VizStyle.Crowd || style == VizStyle.Dancefloor) { val k = beat / 16 % 4; fan1 += ((if (k == 1 || k == 3) 1f else 0f) - fan1) * min(1f, dt * 1.6f); fan2 += ((if (k >= 2) 1f else 0f) - fan2) * min(1f, dt * 1.6f); x.put("figure", fan1, fan2) }
-            if (style == VizStyle.Dancefloor || style == VizStyle.Groove) { val v = x.numbers.getOrPut("slow") { FloatArray(16) }; for (i in 0..15) v[i] = calm(i / 15f) }
+            if (style == VizStyle.Dancefloor || style == VizStyle.Groove || style in FRESH) { val v = x.numbers.getOrPut("slow") { FloatArray(16) }; for (i in 0..15) v[i] = calm(i / 15f) }
             if (style == VizStyle.Vinyl) { // A record keeps its speed: the music only nudges it, and the needle wanders inwards
                 spin = (spin + dt * (2.6f + 0.5f * m.loud + 0.35f * hop + 2.0f * wow)) % (200 * TAU); x.put("spin", spin); x.put("arm", 0.93f - 0.44f * fract(clock / 240f) + 0.004f * hop) }
+            if (style == VizStyle.Ripples || style == VizStyle.Holi || style == VizStyle.Rangoli) {
+                // Every beat leaves something behind: a ring on the water, or a handful of powder
+                for (i in 0 until 8) puffs[i * 4 + 2] = min(40f, puffs[i * 4 + 2] + dt)
+                if (beat != puffBeat && (style != VizStyle.Rangoli || beat % 4 == 0 || wow > 0.5f)) { puffBeat = beat; val i = (puffAt++ % 8) * 4; val side = pick(puffAt, 61) * 2 - 1
+                    if (style == VizStyle.Ripples) { puffs[i] = side * 1.25f; puffs[i + 1] = 2.0f + 3.6f * pick(puffAt, 62); puffs[i + 2] = 0f; puffs[i + 3] = 0.45f + 0.65f * m.bass } else { puffs[i] = side * 0.95f; puffs[i + 1] = pick(puffAt, 62) * 2 - 1; puffs[i + 2] = 0f; puffs[i + 3] = if (style == VizStyle.Holi) (puffAt * 5 % 6 + 0.5f) / 6f else pick(puffAt, 63) } }
+                puffs.copyInto(x.numbers.getOrPut(if (style == VizStyle.Ripples) "drops" else "bursts") { FloatArray(32) }) }
+            if (style == VizStyle.Rangoli) { // Another drawing with every part of the song: at a drop, or after a while on a beat
+                poured = min(1.25f, poured + dt * 0.42f); stayed += dt; if (stayed > 9f && (m.drop > 0.9f || beat != patternBeat && beat % 32 == 0)) { stayed = 0f; seed0 = seed1; seed1 = 1f + (seed1 * 7 + 3) % 59; poured = 0f }; patternBeat = beat; x.numbers.getOrPut("part") { FloatArray(4) }.let { it[0] = seed0; it[1] = seed1; it[2] = poured; it[3] = 0f } }
             if (style == VizStyle.Groove) wax(x.numbers.getOrPut("blob") { FloatArray(40) })
             if (style == VizStyle.Tesla) { for (i in 0 until 8) rings[i * 2] = min(30f, rings[i * 2] + dt); if (beat != ringBeat) { ringBeat = beat; rings[beat % 8 * 2] = 0f; rings[beat % 8 * 2 + 1] = 0.45f + 0.75f * m.bass }; rings.copyInto(x.numbers.getOrPut("wave") { FloatArray(16) }) }
         }
         if (!give(x)) q(0f, 0f, w, 0f, w, h, 0f, h, blend(DARK, tone(0.2f), 0.4f), DARK)
-        eye = 6f; midX = cx; midY = cy; if (style == VizStyle.Palace || style == VizStyle.Moons || style == VizStyle.Worldtree || style == VizStyle.Reactor || style == VizStyle.City || style == VizStyle.Crowd) follow()
+        eye = 6f; midX = cx; midY = cy; if (style == VizStyle.Palace || style == VizStyle.Moons || style == VizStyle.Worldtree || style == VizStyle.Reactor || style == VizStyle.City || style == VizStyle.Crowd || style == VizStyle.Holi) follow()
         when (style) {
             VizStyle.Pillars -> pillars(); VizStyle.Hologram -> hologram(); VizStyle.Cathedral -> cathedral(); VizStyle.Drum -> drum(); VizStyle.Reactor -> reactor(cy + g * s); VizStyle.Palace -> fountains(cy + g * s)
-            VizStyle.Moons -> temple(cy + g * s); VizStyle.Worldtree -> worldtree(cy + g * s); VizStyle.Prisms -> prisms(); VizStyle.Strands -> strands(false); VizStyle.Comets -> strands(true); VizStyle.City -> city(); VizStyle.Crowd -> crowd(); else -> {}
+            VizStyle.Moons -> temple(cy + g * s); VizStyle.Worldtree -> worldtree(cy + g * s); VizStyle.Prisms -> prisms(); VizStyle.Strands -> strands(false); VizStyle.Comets -> strands(true); VizStyle.City -> city(); VizStyle.Crowd -> crowd(false); VizStyle.Holi -> crowd(true); else -> {}
         }
         light = false; allLights(); unfilm(); e.add = false
     }
@@ -196,6 +207,7 @@ class HallStage(private val rnd: Random) : Halls() {
 
     // ---- The crowd in front of the stage. The stage is in Gallery.kt.
 
+    private val puffs = FloatArray(32) { if (it % 4 == 2) 30f else 0f }; private var puffAt = 0; private var puffBeat = -1; private var poured = 1.25f; private var stayed = 0f; private var seed0 = 3f; private var seed1 = 8f; private var patternBeat = -1
     private val waxY = FloatArray(10) { 0.30f - 0.07f * it }; private val waxV = FloatArray(10); private val warm = FloatArray(10) { pick(it, 11) }; private val waxR = FloatArray(10) { 0.03f }
     /** Lumps of wax: warm ones rise, cool ones sink, and loud notes make their own lump swell. */
     private fun wax(o: FloatArray) {
@@ -247,26 +259,29 @@ class HallStage(private val rnd: Random) : Halls() {
         }
         rimLight = 0; flat = 0f
     }
-    private fun crowd() {
-        val tall = h / s; val low = cy + (tall * 0.5f - (0.52f + 0.10f * (tall - 1))) * s; val below = h - low; dusk = 0xFF010104.toInt()
+    /** [day] is the festival in the open air, in the evening sun and covered in colour. */
+    private fun powder(k: Int) = when (k) { 0 -> 0xFFFA1A73.toInt(); 1 -> 0xFFFFB80D.toInt(); 2 -> 0xFF1AB852.toInt(); 3 -> 0xFF1A80F2.toInt(); 4 -> 0xFF9433E0.toInt(); else -> 0xFFFF6614.toInt() }
+    private fun crowd(day: Boolean) {
+        val tall = h / s; val low = if (day) cy + (tall * 0.5f - (0.42f + 0.06f * (tall - 1))) * s else cy + (tall * 0.5f - (0.52f + 0.10f * (tall - 1))) * s; val below = h - low; dusk = 0xFF010104.toInt()
         val aim = (0.58f + 0.45f * m.energy + 0.35f * m.loud + 0.35f * m.build + 1.2f * wow).coerceIn(0f, 1f); arms += (aim - arms) * min(1f, dt * 1.8f)
         val sizes = floatArrayOf(0.0150f, 0.0200f, 0.0275f, 0.038f, 0.053f, 0.074f, 0.102f, 0.140f); val at1 = floatArrayOf(0.05f, 0.090f, 0.145f, 0.22f, 0.325f, 0.465f, 0.65f, 0.90f); var id = 0; val half = w / 2 + s * 0.1f
-        for (r in 0 until 8) {
+        for (r in (if (day) 3 else 0) until 8) {
             val z = s * sizes[r]; val gap = z * (if (r < 3) 2.30f else 2.55f); val many = min(26, (half * 2 / gap).toInt() + 1); val y0 = low + below * at1[r]
             for (i in 0 until many) {
                 val k = r * 40 + i; val x = cx + ((i + 0.5f * (r % 2) - (many - 1) / 2f) + 0.42f * (pick(k, 1) - 0.5f)) * gap; val note = min(1f, abs(x - cx) / half); val g = calm(note); val late = 0.5f + 0.5f * sin(k * 2.1f)
                 // Everybody jumps a little differently, and with the note above them
-                val lift = (0.30f * hop * (0.6f + 0.8f * g) + 0.30f * g + 0.9f * wow * abs(sin(clock * 7.4f + late * 0.7f))) * z * (0.7f + 0.6f * pick(k, 2)); val p1 = pick(k, 3); val kind = if (p1 < 0.38f) 0 else if (p1 < 0.62f) 1 else if (p1 < 0.76f && r in 3..5) 2 else if (p1 < 0.88f) 3 else 4
+                val lift = (0.30f * hop * (0.6f + 0.8f * g) + 0.30f * g + 0.9f * wow * abs(sin(clock * 7.4f + late * 0.7f))) * z * (0.7f + 0.6f * pick(k, 2)); val p1 = pick(k, 3); val kind = if (day && p1 in 0.62f..0.76f) 0 else if (p1 < 0.38f) 0 else if (p1 < 0.62f) 1 else if (p1 < 0.76f && r in 3..5) 2 else if (p1 < 0.88f) 3 else 4
                 val want = (arms * 1.35f - 0.35f * pick(k, 4) + 0.35f * g + 0.10f * hop).coerceIn(0f, 1f); pose[k] += (want - pose[k]) * min(1f, dt * 5f)
                 val depth = r / 7f; val body = blend(blend(tone(0.35f), 0xFF05050C.toInt(), 0.80f), 0xFF030307.toInt(), smooth(depth * 1.6f)); val rim = blend(0xFF05050C.toInt(), blend(tone(note), -1, 0.15f), ((0.30f + 0.85f * m.level(note) + 0.25f * hit) * (1 - 0.42f * depth)).coerceIn(0f, 1f))
-                fan(x, y0 - lift + z * 0.5f * (pick(k, 7) - 0.5f), z, k, pose[k], kind, 0.10f * sin(clock * 2.2f + k * 0.9f) + 0.05f * hop, body, rim)
+                val dyed = powder((k * 5) % 6); fan(x, y0 - lift + z * 0.5f * (pick(k, 7) - 0.5f), z, k, pose[k], kind, 0.10f * sin(clock * 2.2f + k * 0.9f) + 0.05f * hop, if (day) blend(blend(0xFF3A2024.toInt(), dyed, 0.34f), 0xFF160C12.toInt(), 0.30f + 0.45f * depth) else body, if (day) blend(dyed, 0xFFFFD9A0.toInt(), 0.55f) else rim)
             }
             allLights()
             // Mist hangs between the rows, so that the far ones fade into the light
-            if (r < 6) { val y1 = y0 + z * 1.0f; val c = fade(blend(tone(0.45f), tone(0.8f), r / 6f), (0.15f - 0.022f * r) * (0.5f + 0.9f * m.loud)); q(0f, y1 - z * 2.2f, w, y1 - z * 2.2f, w, y1 + z * 2.4f, 0f, y1 + z * 2.4f, c and 0xFFFFFF, c) }
+            if (day && r < 7) { val y1 = y0 + z * 1.0f; for (j in 0..5) { val c = powder((j + r) % 6); val x1 = w * (j / 5f) + sin(clock * 0.3f + r * 2 + j) * s * 0.05f; light = false; for (v in 0..2) glow(x1 + (v - 1) * s * 0.10f, y1 + z * 1.2f, s * (0.13f + 0.05f * r), c, 0.10f + 0.16f * calm(j / 5f)) } }
+            if (!day && r < 6) { val y1 = y0 + z * 1.0f; val c = fade(blend(tone(0.45f), tone(0.8f), r / 6f), (0.15f - 0.022f * r) * (0.5f + 0.9f * m.loud)); q(0f, y1 - z * 2.2f, w, y1 - z * 2.2f, w, y1 + z * 2.4f, 0f, y1 + z * 2.4f, c and 0xFFFFFF, c) }
         }
         // Paper snow after a drop
-        if (wow > 0.02f) for (i in 0 until 110) { val fall = fract(pick(i, 1) + clock * (0.16f + 0.10f * pick(i, 2))); val x = pick(i, 3) * w + s * 0.04f * sin(clock * 2 + i); val y = fall * h; val a = clock * (3f + 4 * pick(i, 4)) + i; val r = s * (0.004f + 0.006f * pick(i, 5)); val c1 = cos(a) * r; val s1 = sin(a * 0.7f) * r; q(x - c1, y - s1, x + c1 * 0.4f, y - r, x + c1, y + s1, x - c1 * 0.4f, y + r, fade(blend(tone(pick(i, 6)), -1, 0.35f * abs(cos(a))), min(1f, wow * 1.6f)), fade(tone(pick(i, 6)), min(1f, wow * 1.6f))) }
+        if (!day && wow > 0.02f) for (i in 0 until 110) { val fall = fract(pick(i, 1) + clock * (0.16f + 0.10f * pick(i, 2))); val x = pick(i, 3) * w + s * 0.04f * sin(clock * 2 + i); val y = fall * h; val a = clock * (3f + 4 * pick(i, 4)) + i; val r = s * (0.004f + 0.006f * pick(i, 5)); val c1 = cos(a) * r; val s1 = sin(a * 0.7f) * r; q(x - c1, y - s1, x + c1 * 0.4f, y - r, x + c1, y + s1, x - c1 * 0.4f, y + r, fade(blend(tone(pick(i, 6)), -1, 0.35f * abs(cos(a))), min(1f, wow * 1.6f)), fade(tone(pick(i, 6)), min(1f, wow * 1.6f))) }
     }
 
     // ---- A ring of glowing pillars, red on one side and blue on the other

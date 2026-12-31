@@ -24,15 +24,14 @@ class PaintedStage(private val rnd: Random) : Halls() {
     fun draw(style: VizStyle, easel: Easel, mood: Mood, colours: IntArray) {
         if (!begin(easel, mood, colours)) return
         val x = made.getOrPut(style) { Effect(style.name.lowercase()) }; live(x); drive = (drive + dt * (0.4f + 1.6f * m.loud + 2.5f * wow)) % 4000f
-        if (style == VizStyle.Plates || style == VizStyle.Mirrors) { camX = 0f; camY = 0f; camZ = 1f - 0.012f * max(0f, hop); x.put("cam", camX, camY, camZ) }
+        if (style == VizStyle.Mirrors) { camX = 0f; camY = 0f; camZ = 1f - 0.012f * max(0f, hop); x.put("cam", camX, camY, camZ) }
         when (style) {
             VizStyle.Symphony -> { tell(dt); x.put("part", *part); x.put("grow", grow) }
             VizStyle.Street -> x.put("drive", drive)
-            VizStyle.Plates -> x.put("grid1", if (h > w) 3f else 6f, if (h > w) 6f else 3f)
             else -> {}
         }
         if (!give(x)) q(0f, 0f, w, 0f, w, h, 0f, h, blend(DARK, tone(0.2f), 0.4f), DARK)
-        follow(); when (style) { VizStyle.Symphony -> star(); VizStyle.Golden -> squares(); VizStyle.Bubbles -> beads(); VizStyle.Street -> cars(); VizStyle.Plates -> plates(); VizStyle.Lake -> shooting(dt); else -> {} }
+        follow(); when (style) { VizStyle.Symphony -> star(); VizStyle.Golden -> squares(); VizStyle.Bubbles -> beads(); VizStyle.Street -> cars(); VizStyle.Lake -> shooting(dt); else -> {} }
         light = false; allLights(); unfilm(); e.add = false
     }
 
@@ -122,11 +121,6 @@ class PaintedStage(private val rnd: Random) : Halls() {
             light = false
         }
     }
-
-    // ---- Names of the plates
-
-    private val tones1 = intArrayOf(62, 98, 147, 208, 277, 370, 494, 622, 831, 1097, 1453, 1949, 2355, 3136, 4115, 5167, 6174, 7902)
-    private fun plates() { val a = if (h > w) 3 else 6; val b = if (h > w) 6 else 3; for (i in 0 until 18) { val l = m.level(i / 17f); val x = (i % a + 0.5f) * w / a; val cw = w / a; val ch = h / b; val side = min(cw, ch * 0.90f) * 0.94f; val y = (i / a + 0.5f) * ch - ch * 0.030f + side / 2; words("${tones1[i]} Hz", x, y + side * 0.075f, side * 0.115f * (1 + 0.18f * l), fade(blend(0xFFF0D030.toInt(), -1, 0.35f * l), 0.60f + 0.40f * l)) } }
 
     // ---- Falling stars over the lake, one for a strong snare
 

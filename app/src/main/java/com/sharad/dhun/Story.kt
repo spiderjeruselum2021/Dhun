@@ -120,21 +120,22 @@ class StoryLight(private val rnd: Random = Random.Default) : Space() {
 
 /** What kind of places a journey passes through. Each holds quiet places first, and lively ones after them. */
 enum class Trip(val label: String, val calm: List<VizStyle>, val wild: List<VizStyle>) {
+    Song("Match the song", emptyList(), emptyList()),
     Everywhere("Everywhere", emptyList(), emptyList()),
-    Cosmic("Cosmic", listOf(VizStyle.Nebula, VizStyle.Collision, VizStyle.Einstein, VizStyle.Stars, VizStyle.Well, VizStyle.Symphony, VizStyle.Creation, VizStyle.Web, VizStyle.Golden, VizStyle.Moons, VizStyle.Reactor), listOf(VizStyle.Cathedral, VizStyle.Warp, VizStyle.Einstein, VizStyle.Nebula, VizStyle.Bodies, VizStyle.Tunnel, VizStyle.Horizon, VizStyle.River, VizStyle.Symphony, VizStyle.Golden)),
+    Cosmic("Cosmic", listOf(VizStyle.Nebula, VizStyle.Collision, VizStyle.Einstein, VizStyle.Well, VizStyle.Symphony, VizStyle.Creation, VizStyle.Web, VizStyle.Golden, VizStyle.Moons, VizStyle.Reactor), listOf(VizStyle.Cathedral, VizStyle.Warp, VizStyle.Einstein, VizStyle.Nebula, VizStyle.Bodies, VizStyle.Tunnel, VizStyle.Horizon, VizStyle.River, VizStyle.Symphony, VizStyle.Golden)),
+    Desi("India", listOf(VizStyle.Rangoli, VizStyle.Boats, VizStyle.Sitar, VizStyle.Raga, VizStyle.Palace, VizStyle.Indraloka), listOf(VizStyle.Holi, VizStyle.Apsaras, VizStyle.Tala, VizStyle.Rangoli, VizStyle.Fire, VizStyle.Indraloka, VizStyle.Kaleido)),
     Maths("Mathematical", listOf(VizStyle.Mandelbrot, VizStyle.Hopf, VizStyle.Fibonacci, VizStyle.Rose, VizStyle.Mobius, VizStyle.Lorenz, VizStyle.Golden, VizStyle.Prisms), listOf(VizStyle.Penrose, VizStyle.Fourier, VizStyle.Poincare, VizStyle.Apollonius, VizStyle.Koch, VizStyle.Wolfram, VizStyle.Tesseract, VizStyle.Squares)),
-    Science("Scientific", listOf(VizStyle.Schrodinger, VizStyle.Huygens, VizStyle.Fresnel, VizStyle.Dna, VizStyle.Greek, VizStyle.Web, VizStyle.Reactor), listOf(VizStyle.Chladni, VizStyle.Tesla, VizStyle.Young, VizStyle.Paint, VizStyle.Pendulum, VizStyle.Plates, VizStyle.Horizon, VizStyle.Hologram)),
-    Peaceful("Peaceful", listOf(VizStyle.Ocean, VizStyle.Rainy, VizStyle.Aurora, VizStyle.Raga, VizStyle.Nebula, VizStyle.Lake, VizStyle.Silk, VizStyle.Bubbles, VizStyle.Blossom, VizStyle.Jellyfish, VizStyle.Strands), listOf(VizStyle.Samurai, VizStyle.Fresnel, VizStyle.Tree, VizStyle.Pools, VizStyle.Indraloka, VizStyle.River, VizStyle.Veils, VizStyle.Worldtree, VizStyle.Petals, VizStyle.Palace)),
+    Science("Scientific", listOf(VizStyle.Schrodinger, VizStyle.Huygens, VizStyle.Fresnel, VizStyle.Dna, VizStyle.Greek, VizStyle.Web, VizStyle.Reactor), listOf(VizStyle.Chladni, VizStyle.Tesla, VizStyle.Young, VizStyle.Paint, VizStyle.Pendulum, VizStyle.Horizon, VizStyle.Hologram)),
+    Peaceful("Peaceful", listOf(VizStyle.Ripples, VizStyle.Boats, VizStyle.Ocean, VizStyle.Rainy, VizStyle.Aurora, VizStyle.Raga, VizStyle.Nebula, VizStyle.Lake, VizStyle.Silk, VizStyle.Bubbles, VizStyle.Blossom, VizStyle.Jellyfish, VizStyle.Strands), listOf(VizStyle.Samurai, VizStyle.Fresnel, VizStyle.Tree, VizStyle.Pools, VizStyle.Indraloka, VizStyle.River, VizStyle.Veils, VizStyle.Worldtree, VizStyle.Petals, VizStyle.Palace)),
     Party("Party", listOf(VizStyle.Mirrorball, VizStyle.Vinyl, VizStyle.Groove, VizStyle.Mirrors, VizStyle.Hologram), listOf(VizStyle.Dancefloor, VizStyle.Crowd, VizStyle.Ride, VizStyle.Panda, VizStyle.Lasers, VizStyle.Squares, VizStyle.Lightroom, VizStyle.Ledtunnel, VizStyle.Threads, VizStyle.Pillars, VizStyle.Drum, VizStyle.Comets)),
-    Dream("Dreamlike", listOf(VizStyle.Turing, VizStyle.Julia, VizStyle.Chrome, VizStyle.Raphson, VizStyle.Swirl, VizStyle.Folds, VizStyle.Stardust, VizStyle.Glass, VizStyle.Jellyfish, VizStyle.Prisms, VizStyle.Strands), listOf(VizStyle.Kaleido, VizStyle.Apollonius, VizStyle.Tunnel, VizStyle.Mandelbrot, VizStyle.Plasma, VizStyle.Voronoi, VizStyle.Plume, VizStyle.Veils, VizStyle.Threads, VizStyle.Comets, VizStyle.Petals)),
+    Dream("Dreamlike", listOf(VizStyle.Turing, VizStyle.Julia, VizStyle.Chrome, VizStyle.Raphson, VizStyle.Swirl, VizStyle.Folds, VizStyle.Stardust, VizStyle.Glass, VizStyle.Jellyfish, VizStyle.Prisms, VizStyle.Strands), listOf(VizStyle.Kaleido, VizStyle.Apollonius, VizStyle.Tunnel, VizStyle.Mandelbrot, VizStyle.Voronoi, VizStyle.Plume, VizStyle.Veils, VizStyle.Threads, VizStyle.Comets, VizStyle.Petals)),
     Worlds("Far worlds", listOf(VizStyle.Indraloka, VizStyle.Ocean, VizStyle.Rainy, VizStyle.Nebula, VizStyle.Lake, VizStyle.Creation, VizStyle.Moons, VizStyle.Palace, VizStyle.Blossom, VizStyle.Worldtree, VizStyle.City), listOf(VizStyle.Cathedral, VizStyle.Apsaras, VizStyle.Samurai, VizStyle.Ride, VizStyle.City, VizStyle.Panda, VizStyle.Indraloka, VizStyle.Skyline, VizStyle.Street)),
 }
 
 /** The next stop of a journey: another place than the last few, quiet or lively as the music is. [able] is everything this device can show. */
 fun nextStop(trip: Trip, lively: Boolean, past: List<VizStyle>, able: List<VizStyle>, r: Random): VizStyle {
-    val everyCalm = Trip.entries.flatMap { it.calm }.distinct(); val everyWild = Trip.entries.flatMap { it.wild }.distinct()
-    val mine = (if (trip == Trip.Everywhere) (if (lively) everyWild else everyCalm) else if (lively) trip.wild else trip.calm).filter { it in able }
-    val rest = (if (trip == Trip.Everywhere) everyCalm + everyWild else trip.calm + trip.wild).filter { it in able }
-    val now = past.lastOrNull(); val memory = past.takeLast(if (trip == Trip.Everywhere) 12 else 3)
+    val mine = (if (trip == Trip.Everywhere || trip == Trip.Song) able.filter { if (lively) vim(it) >= 0.45f else vim(it) <= 0.55f } else if (lively) trip.wild else trip.calm).filter { it in able }
+    val rest = (if (trip == Trip.Everywhere || trip == Trip.Song) able else trip.calm + trip.wild).filter { it in able }
+    val now = past.lastOrNull(); val memory = past.takeLast(if (trip == Trip.Everywhere || trip == Trip.Song) 12 else 3)
     return mine.filter { it !in memory }.randomOrNull(r) ?: rest.filter { it !in memory }.randomOrNull(r) ?: rest.filter { it != now }.randomOrNull(r) ?: able.first { it != now }
 }
