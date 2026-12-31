@@ -18,9 +18,9 @@ class SolidStage : Space() {
 
     // ---- A lit surface: a net of [rows] by [cols] points, drawn from far to near
 
-    private val most = 6200
+    private val most = 9800
     private val px = FloatArray(most); private val py = FloatArray(most); private val pz = FloatArray(most); private val fx = FloatArray(most); private val fy = FloatArray(most); private val fz = FloatArray(most)
-    private val sx = FloatArray(most); private val sy = FloatArray(most); private val deep = FloatArray(most); private val tint = IntArray(most); private val order = LongArray(most); private var cells = 0
+    private val sx = FloatArray(most); private val sy = FloatArray(most); private val deep = FloatArray(most); private val tint = IntArray(most); private val face1 = FloatArray(most); private val order = LongArray(most); private var cells = 0
     private val lampX = -0.42f; private val lampY = 0.70f; private val lampZ = 0.58f
 
     /** Turns a point as the view is turned, but leaves it in space. Used for the light. */
@@ -31,7 +31,7 @@ class SolidStage : Space() {
      * Draws the net held in px, py and pz. [wrapR] and [wrapC] join its ends; [flip] says how the last row meets the first: 0 straight on, 1 upside down as after a half twist, 2 mirrored as in Klein's bottle.
      * [dye] gives the colour of a point, and [glass] how much one sees through it.
      */
-    private fun net(rows: Int, cols: Int, wrapR: Boolean, wrapC: Boolean, flip: Int, glass: Float, shine: Float, dye: (Int, Int) -> Int) {
+    private fun net(rows: Int, cols: Int, wrapR: Boolean, wrapC: Boolean, flip: Int, glass: Float, shine: Float, studio: Float = 0f, dye: (Int, Int) -> Int) {
         val lines = if (wrapR) rows else rows - 1; val across = if (wrapC) cols else cols - 1
         fun over(b: Int) = if (flip == 1) cols - 1 - b else if (flip == 2) cols / 2 - b else b
         fun id(r: Int, c: Int): Int { var a = r; var b = c; if (a >= rows) { a -= rows; b = over(b) }; if (a < 0) { a += rows; b = over(b) }; if (wrapC) b = Math.floorMod(b, cols); return a * cols + b.coerceIn(0, cols - 1) }
@@ -43,10 +43,16 @@ class SolidStage : Space() {
             val x1 = x * c1 + z * s1; val z1 = -x * s1 + z * c1; val y1 = y * c2 - z1 * s2; val z2 = y * s2 + z1 * c2; val f = if (z2 < 0) -1 else 1; fx[i] = x1 * f; fy[i] = y1 * f; fz[i] = z2 * f
             space(px[i], py[i], pz[i]); sx[i] = at[0]; sy[i] = at[1]; deep[i] = at[2]
             val day = max(0f, fx[i] * lampX + fy[i] * lampY + fz[i] * lampZ); val hx = lampX; val hy = lampY; val hz = lampZ + 1f; val hl = sqrt(hx * hx + hy * hy + hz * hz); val s = max(0f, (fx[i] * hx + fy[i] * hy + fz[i] * hz) / hl).pow(38f); val rim1 = (1 - fz[i]).pow(2.4f)
-            val base = dye(r, c); var o = blend(DARK, base, 0.24f + 0.86f * day); o = blend(o, blend(base, -1, 0.45f), rim1 * (0.45f + 0.45f * m.kick)); o = blend(o, -1, s * shine); tint[i] = o
+            val base = dye(r, c); var o = blend(DARK, base, 0.24f + 0.86f * day); o = blend(o, blend(base, -1, 0.45f), rim1 * (0.45f + 0.45f * m.kick));  o = blend(o, -1, s * shine)
+            if (studio > 0) {
+                // Polished: it mirrors a long lamp above, a softer one at the side and a dark room, and its colour shifts where it turns away
+                val rx = 2 * fz[i] * fx[i]; val ry = 2 * fz[i] * fy[i]; val sky = smooth((ry - 0.02f) * 1.6f); val bar1 = exp(-((ry - 0.62f) * 5.2f).pow(2)) * smooth((rx + 0.95f) * 2f); val bar2 = exp(-((rx - 0.80f) * 6.5f).pow(2)) * 0.6f; val edge = (1 - fz[i]).pow(3f)
+                val shift = tone(pong(r / rows.toFloat() * 4 + 0.55f * (1 - fz[i]) + 0.15f)); o = blend(blend(DARK, base, 0.10f + 0.34f * day + 0.22f * sky), shift, 0.55f * smooth((1 - fz[i]) * 1.5f)); o = blend(o, blend(shift, -1, 0.65f), (0.85f * edge).coerceIn(0f, 1f)); o = blend(o, -1, (bar1 * 0.80f + bar2 * 0.45f + s * 0.9f).coerceIn(0f, 1f) * studio); val run = dye(r + rows, c); if (run ushr 24 != 0) o = blend(o, run or (0xFF shl 24), (run ushr 24) / 255f)
+            }
+            tint[i] = o; face1[i] = z2
         }
         cells = 0
-        for (r in 0 until lines) for (c in 0 until across) { val a = id(r, c); val b = id(r, c + 1); val d = id(r + 1, c); val e = id(r + 1, c + 1); val z = (deep[a] + deep[b] + deep[d] + deep[e]) / 4; if (cells < most) order[cells++] = ((z * 1_000_000).toLong() shl 20) or (r * cols + c).toLong() }
+        for (r in 0 until lines) for (c in 0 until across) { val a = id(r, c); val b = id(r, c + 1); val d = id(r + 1, c); val e = id(r + 1, c + 1); if (studio > 0 && face1[a] + face1[b] + face1[d] + face1[e] < 0.03f) continue; val z = (deep[a] + deep[b] + deep[d] + deep[e]) / 4; if (cells < most) order[cells++] = ((z * 1_000_000).toLong() shl 20) or (r * cols + c).toLong() }
         order.sort(0, cells); pour(); n = 0
         for (k in 0 until cells) {
             val i = (order[k] and 0xFFFFF).toInt(); val r = i / cols; val c = i % cols; val a = id(r, c); val b = id(r, c + 1); val d = id(r + 1, c + 1); val g = id(r + 1, c)
@@ -63,7 +69,7 @@ class SolidStage : Space() {
         light = true; for (i in 0 until 70) { val x = fract(i * 0.618f + 0.1f) * w; val y = fract(i * 0.377f + 0.3f * i) * h; glow(x, y, s * (0.004f + 0.004f * fract(i * 0.71f)), -1, 0.20f + 0.5f * m.level(fract(i * 0.29f))) }
         glow(midX, midY, unit * 2.3f, c, 0.15f + 0.13f * m.kick)
         // The sound stands round the shape as rays, low notes at the bottom, high ones at the top
-        for (i in 0 until 112) { val a = TAU / 4 + i * TAU / 112; val l = m.level(1 - abs(i / 56f - 1)); val r0 = unit * 1.50f; val r1 = r0 + (hypot(w, h) * 0.49f - r0) * (0.02f + 0.90f * l * l); streak(midX + cos(a) * r1, midY + sin(a) * r1, midX + cos(a) * r0, midY + sin(a) * r0, s * 0.0045f, tone(pong(i / 56f)), 0.10f + 0.50f * l) }
+        for (i in 0 until 112) { val a = TAU / 4 + i * TAU / 112; val l = m.level(1 - abs(i / 56f - 1)); val r0 = unit * 1.50f; val r1 = r0 + (hypot(w, h) * 0.49f - r0) * (0.02f + 0.90f * l * l); streak(midX + cos(a) * r1, midY + sin(a) * r1, midX + cos(a) * r0, midY + sin(a) * r0, s * 0.0021f, tone(pong(i / 56f)), 0.12f + 0.60f * l); glow(midX + cos(a) * r1, midY + sin(a) * r1, s * (0.006f + 0.016f * l), tone(pong(i / 56f)), 0.15f + 0.75f * l) }
         light = false; pour()
         if (hit > 0.02f) { e.add = true; n = 0; for (i in 0..70) { val a = i * TAU / 70; p(midX + cos(a) * unit * (1.2f + 2.4f * (1 - hit)), midY + sin(a) * unit * (1.2f + 2.4f * (1 - hit))) }; line(s * 0.004f, fade(c, 0.4f * hit)); e.add = false }
     }
@@ -104,20 +110,30 @@ class SolidStage : Space() {
     private val names = arrayOf("Trefoil", "Figure eight", "Cinquefoil", "Eight crossings", "Fourteen crossings"); private val ka = FloatArray(3); private val kb = FloatArray(3)
     private fun along(t: Float, from: Int, to: Int, q: Float, o: FloatArray) { knot(from, t, ka); knot(to, t, kb); for (i in 0..2) o[i] = mixed(ka[i], kb[i], q) }
     private val here = FloatArray(3); private val next = FloatArray(3); private val side = FloatArray(3)
+    private val bendA = FloatArray(3); private val bendB = FloatArray(3); private val path1 = FloatArray(721); private val run1 = FloatArray(721)
     private fun knots() {
         look(round * 0.5f, 0.35f + 0.35f * sin(clock * 0.21f)); val now = beat / 16; val from = Math.floorMod(now - 1, names.size); val to = Math.floorMod(now, names.size); val q = if (now == 0) 1f else smooth((beat % 16 + (1 - hit)) / 3.0f)
-        room(tone(0.5f)); val rows = 300; val cols = 14; side[0] = 0f; side[1] = 0f; side[2] = 1f; val thick = 0.155f + 0.03f * m.bass
+        room(tone(0.5f)); val rows = 408; val cols = 24;
+        // Equal steps along the curve, however fast its formula runs: wide bends get as many points as they need
+        val fine = path1.size - 1; run1[0] = 0f; along(0f, from, to, q, here); for (i in 1..fine) { along(i * TAU / fine, from, to, q, next); run1[i] = run1[i - 1] + sqrt((next[0] - here[0]) * (next[0] - here[0]) + (next[1] - here[1]) * (next[1] - here[1]) + (next[2] - here[2]) * (next[2] - here[2])); next.copyInto(here) }
+        var j = 0; for (r in 0..rows) { val want = run1[fine] * r / rows; while (j < fine - 1 && run1[j + 1] < want) j++; path1[min(r, fine)] = (j + (want - run1[j]) / max(1e-6f, run1[j + 1] - run1[j])) * TAU / fine }
+        side[0] = 0f; side[1] = 0f; side[2] = 1f; val thick = 0.118f + 0.020f * m.bass + 0.008f * m.hop
         // The sideways direction comes back turned after one round. The first pass measures by how much, the second spreads that along the whole curve.
         var twist = 0f; val first = FloatArray(3)
         for (pass in 0..1) { side[0] = 0f; side[1] = 0f; side[2] = 1f; for (r in 0..(if (pass == 0) rows else rows - 1)) {
-            val t = r * TAU / rows; along(t, from, to, q, here); along(t + 0.012f, from, to, q, next); var ax = next[0] - here[0]; var ay = next[1] - here[1]; var az = next[2] - here[2]; val l = sqrt(ax * ax + ay * ay + az * az) + 1e-6f; ax /= l; ay /= l; az /= l
+            val t = path1[r]; along(t, from, to, q, here); along(t + 0.012f, from, to, q, next); var ax = next[0] - here[0]; var ay = next[1] - here[1]; var az = next[2] - here[2]; val l = sqrt(ax * ax + ay * ay + az * az) + 1e-6f; ax /= l; ay /= l; az /= l
             // The sideways direction is carried along the curve, so the tube never twists suddenly
             val d = side[0] * ax + side[1] * ay + side[2] * az; var bx = side[0] - d * ax; var by = side[1] - d * ay; var bz = side[2] - d * az; val e = sqrt(bx * bx + by * by + bz * bz) + 1e-6f; bx /= e; by /= e; bz /= e; side[0] = bx; side[1] = by; side[2] = bz; val gx = ay * bz - az * by; val gy = az * bx - ax * bz; val gz = ax * by - ay * bx
-            val fat = thick * (0.80f + 0.75f * m.level(abs(fract(r / rows.toFloat() * 3) * 2 - 1)))
+            along(t - 0.05f, from, to, q, bendA); along(t + 0.05f, from, to, q, bendB)
+            // Never thicker than the bend allows, or the inside of the tube would cut through itself
+            val px1 = bendB[0] - bendA[0]; val py1 = bendB[1] - bendA[1]; val pz1 = bendB[2] - bendA[2]; val step1 = (px1 * px1 + py1 * py1 + pz1 * pz1) / 4; val qx = bendA[0] + bendB[0] - 2 * here[0]; val qy = bendA[1] + bendB[1] - 2 * here[1]; val qz = bendA[2] + bendB[2] - 2 * here[2]; val most1 = 0.80f * step1 / (sqrt(qx * qx + qy * qy + qz * qz) + 1e-6f)
+            val where = 0.5f + 0.5f * cos(r * 3 * TAU / rows); var soft1 = 0f; for (g in -3..3) soft1 += m.calm((where + g * 0.035f).coerceIn(0f, 1f)) / 7; val fat0 = thick * (0.86f + 0.55f * soft1); val fat = fat0 * most1 / (fat0.pow(4) + most1.pow(4)).pow(0.25f)
             if (pass == 0) { if (r == 0) { first[0] = bx; first[1] = by; first[2] = bz } else if (r == rows) twist = kotlin.math.atan2(first[0] * gx + first[1] * gy + first[2] * gz, first[0] * bx + first[1] * by + first[2] * bz); continue }
             for (c in 0 until cols) { val a = c * TAU / cols + twist * r / rows; val u = cos(a) * fat; val v = sin(a) * fat; val i = r * cols + c; px[i] = here[0] + bx * u + gx * v; py[i] = here[1] + by * u + gy * v; pz[i] = here[2] + bz * u + gz * v }
         } }
-        net(rows, cols, true, true, 0, 0f, 0.9f) { r, _ -> val a = r / rows.toFloat(); val wave = exp(-abs(fract(a * 2 - round * 0.35f) - 0.5f) * 12f); blend(tone(pong(a * 4)), -1, 0.55f * wave * (0.4f + 0.6f * m.loud)) }
+        net(rows, cols, true, true, 0, 0f, 0.9f, 1f) { r0, c ->
+            if (r0 < rows) tone(pong(r0 / rows.toFloat() * 4)) else { // Inlaid lights that wind round the tube and light up with their note
+                val r = r0 - rows; val a = r / rows.toFloat(); val l = m.level(abs(fract(a * 3) * 2 - 1)); val on = (if (c % 8 == 0) 1f else 0f) * (0.25f + 0.75f * l); val wave = exp(-abs(fract(a * 2 - round * 0.35f) - 0.5f) * 14f); fade(blend(tone(pong(a * 4 + 0.5f)), -1, 0.35f + 0.5f * wave), (on * (0.55f + 0.45f * wave) + 0.35f * wave * (0.3f + m.loud)).coerceIn(0f, 0.95f)) } }
         val tall = s * 0.036f; words(names[to], cx, min(h - tall * 2, cy + unit * 1.95f), tall, fade(-1, 0.75f * q), true)
     }
 

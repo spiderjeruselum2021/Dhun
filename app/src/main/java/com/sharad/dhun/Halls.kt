@@ -99,11 +99,17 @@ class HallStage(private val rnd: Random) : Halls() {
         val g = when (style) { VizStyle.Reactor -> 0.30f * tall; VizStyle.Palace -> 0.10f * tall; else -> 0.24f * tall }
         if (style == VizStyle.Moons || style == VizStyle.Worldtree || style == VizStyle.Reactor || style == VizStyle.Palace) x.put("ground", g)
         if (style == VizStyle.City) flight(x)
+        if (style == VizStyle.Mirrorball || style == VizStyle.Crowd || style == VizStyle.Lasers || style == VizStyle.Tesla) {
+            x.put("wow", wow)
+            if (style == VizStyle.Mirrorball) { spin = (spin + dt * (0.16f + 0.45f * m.loud + 0.30f * max(0f, hop) + 1.5f * wow)) % (200 * TAU); x.put("spin", spin) }
+            if (style == VizStyle.Lasers || style == VizStyle.Crowd) { val k = beat / 16 % 4; fan1 += ((if (k == 1 || k == 3) 1f else 0f) - fan1) * min(1f, dt * 1.6f); fan2 += ((if (k >= 2) 1f else 0f) - fan2) * min(1f, dt * 1.6f); x.put("figure", fan1, fan2) }
+            if (style == VizStyle.Tesla) { for (i in 0 until 8) rings[i * 2] = min(30f, rings[i * 2] + dt); if (beat != ringBeat) { ringBeat = beat; rings[beat % 8 * 2] = 0f; rings[beat % 8 * 2 + 1] = 0.45f + 0.75f * m.bass }; rings.copyInto(x.numbers.getOrPut("wave") { FloatArray(16) }) }
+        }
         if (!give(x)) q(0f, 0f, w, 0f, w, h, 0f, h, blend(DARK, tone(0.2f), 0.4f), DARK)
-        eye = 6f; midX = cx; midY = cy; if (style == VizStyle.Palace || style == VizStyle.Moons || style == VizStyle.Worldtree || style == VizStyle.Reactor || style == VizStyle.City) follow()
+        eye = 6f; midX = cx; midY = cy; if (style == VizStyle.Palace || style == VizStyle.Moons || style == VizStyle.Worldtree || style == VizStyle.Reactor || style == VizStyle.City || style == VizStyle.Crowd) follow()
         when (style) {
             VizStyle.Pillars -> pillars(); VizStyle.Hologram -> hologram(); VizStyle.Cathedral -> cathedral(); VizStyle.Drum -> drum(); VizStyle.Reactor -> reactor(cy + g * s); VizStyle.Palace -> fountains(cy + g * s)
-            VizStyle.Moons -> temple(cy + g * s); VizStyle.Worldtree -> worldtree(cy + g * s); VizStyle.Prisms -> prisms(); VizStyle.Strands -> strands(false); VizStyle.Comets -> strands(true); VizStyle.City -> city(); else -> {}
+            VizStyle.Moons -> temple(cy + g * s); VizStyle.Worldtree -> worldtree(cy + g * s); VizStyle.Prisms -> prisms(); VizStyle.Strands -> strands(false); VizStyle.Comets -> strands(true); VizStyle.City -> city(); VizStyle.Crowd -> crowd(); else -> {}
         }
         light = false; allLights(); unfilm(); e.add = false
     }
@@ -182,6 +188,69 @@ class HallStage(private val rnd: Random) : Halls() {
         for (z in intArrayOf(-1, 1)) { for (i in 0 until 13) { val v = i / 12f; ray(15, z * 0.10f, z * (0.23f + 0.09f * m.mid + 0.03f * hop - 0.17f * v), 0.05f + 0.19f * v, 0.018f, tone(0.50f + 0.4f * v), 0.36f + 0.64f * m.mid) }; for (i in 0 until 7) { val v = i / 6f; ray(35, z * 0.055f, z * (0.13f - 0.08f * v), 0.05f + 0.11f * v, 0.014f, tone(0.6f + 0.3f * v), 0.18f + 0.55f * m.mid) }; ray(1, z * 0.02f, z * 0.10f, 0.05f, 0.03f, white, 0.7f)
             if (see(koi[15] + side(5, 0) * z * 0.062f, koi[16] + side(5, 1) * z * 0.062f, koi[17] - 0.05f) > 0) glow(at[0], at[1], s * 0.017f, -1, 0.85f) }
         light = false
+    }
+
+    // ---- The crowd in front of the stage. The stage is in Gallery.kt.
+
+    private var spin = 0f; private var fan1 = 0f; private var fan2 = 0f; private val rings = FloatArray(16) { if (it % 2 == 0) 9f else 0f }; private var ringBeat = -1
+    private var arms = 0.5f; private val pose = FloatArray(340)
+
+    /** Somebody seen from behind. [z] is the height of the head, [y] its middle; [k] says who it is, [up] how high the arms are and [kind] what they do. */
+    private fun fan(x: Float, y: Float, z: Float, k: Int, up: Float, kind: Int, lean: Float, skin: Int, glow1: Int) {
+        val far1 = z < s * 0.045f; rimLight = glow1; sunX = ((cx - x) / (s * 0.5f)).coerceIn(-0.7f, 0.7f); sunY = -0.85f; flat = 0.55f; val lx = lean * z
+        val per = if (far1) 3 else 6; val coat = blend(skin, 0xFF000004.toInt(), 0.25f); val nx = x + lx * 0.4f
+        // Arms that hang down or wave stand behind the body, raised ones are drawn after it
+        rimLight = 0; form(floatArrayOf(nx, y + z * 1.45f, z * 0.80f, x, y + z * 2.3f, z * 1.12f, x - lx * 0.3f, y + z * 5.2f, z * 1.10f), per) { coat }; rimLight = glow1
+        form(floatArrayOf(nx - z * 1.34f, y + z * 3.0f, z * 0.20f, nx - z * 1.24f, y + z * 2.05f, z * 0.27f, nx - z * 0.86f, y + z * 1.47f, z * 0.32f, nx - z * 0.34f, y + z * 1.16f, z * 0.30f, nx, y + z * 1.08f, z * 0.30f, nx + z * 0.34f, y + z * 1.16f, z * 0.30f, nx + z * 0.86f, y + z * 1.47f, z * 0.32f, nx + z * 1.24f, y + z * 2.05f, z * 0.27f, nx + z * 1.34f, y + z * 3.0f, z * 0.20f), if (far1) 2 else 4) { coat }
+        form(floatArrayOf(nx, y + z * 0.95f, z * 0.24f, x + lx, y + z * 0.25f, z * 0.21f), per) { skin }
+        val hx = x + lx; val hair = blend(skin, 0xFF000002.toInt(), 0.45f)
+        form(floatArrayOf(hx - lx * 0.1f, y - z * 0.56f, z * 0.05f, hx, y - z * 0.40f, z * 0.29f, hx, y - z * 0.08f, z * 0.40f, hx, y + z * 0.24f, z * 0.33f, hx, y + z * 0.44f, z * 0.17f), per) { hair }
+        val swing = z * 0.22f * sin(clock * 5f + k) * (0.3f + max(0f, hop))
+        when (k % 7) {
+            1, 4 -> form(floatArrayOf(hx, y - z * 0.52f, z * 0.22f, hx, y - z * 0.12f, z * 0.43f, hx - swing * 0.3f, y + z * 0.55f, z * 0.43f, hx - swing, y + z * 1.30f, z * 0.36f, hx - swing * 1.4f, y + z * 1.80f, z * 0.10f), per) { hair }
+            2 -> { form(floatArrayOf(hx, y - z * 0.30f, z * 0.14f, hx - swing * 0.6f, y + z * 0.35f, z * 0.17f, hx - swing * 1.8f, y + z * 1.25f, z * 0.06f), per) { hair } }
+            3 -> oval(hx, y - z * 0.68f, z * 0.20f, z * 0.18f, 0f, hair, blend(hair, glow1, 0.55f))
+            5 -> { form(floatArrayOf(hx - z * 0.44f, y - z * 0.16f, z * 0.05f, hx, y - z * 0.24f, z * 0.10f, hx + z * 0.44f, y - z * 0.16f, z * 0.05f), per) { hair } }
+            6 -> for (i in 0 until (if (far1) 5 else 9)) { val a = i * TAU / (if (far1) 5 else 9); oval(hx + cos(a) * z * 0.36f, y - z * 0.18f + sin(a) * z * 0.34f, z * 0.24f, z * 0.24f, 0f, hair, blend(hair, glow1, if (sin(a) < 0) 0.42f else 0.05f)) }
+        }
+        for (d in intArrayOf(-1, 1)) {
+            val mine = when (kind) { 0 -> up; 1 -> if (d == (if (k % 2 == 0) 1 else -1)) up else 0f; 2 -> if (d == 1) 0.72f else 0f; 3 -> 0f; else -> up }; if (mine < 0.06f) continue
+            // The shoulder turns the arm up, the elbow stays bent a little, and the hand comes last
+            val a0 = mixed(0.9f, -1.22f - 0.12f * pick(k, 5), mine); val sway1 = 0.16f * sin(clock * 2.6f + k * 1.3f) * mine; val sx = nx + d * z * 0.98f; val sy = y + z * 1.55f; val ex = sx + d * cos(a0 + 0.42f) * z * 1.22f; val ey = sy + sin(a0 + 0.42f) * z * 1.22f; val a1 = if (kind == 4) mixed(a0, -2.15f, mine) else a0 - 0.52f - 0.25f * pick(k, 6) + sway1 * d; val wx = ex + d * cos(a1) * z * 1.18f; val wy = ey + sin(a1) * z * 1.18f
+            form(floatArrayOf(sx - d * z * 0.10f, sy + z * 0.10f, z * 0.30f, mixed(sx, ex, 0.5f), mixed(sy, ey, 0.5f) + z * 0.03f, z * 0.235f, ex, ey, z * 0.185f, mixed(ex, wx, 0.4f), mixed(ey, wy, 0.4f), z * 0.185f, wx, wy, z * 0.105f), per) { u -> if (u < 0.36f && k % 3 != 0) coat else skin }
+            val hxx = d * cos(a1); val hyy = sin(a1); val px = wx + hxx * z * 0.20f; val py = wy + hyy * z * 0.20f
+            if (kind == 1 && k % 3 == 0) form(floatArrayOf(wx, wy, z * 0.12f, px, py, z * 0.20f, px + hxx * z * 0.18f, py + hyy * z * 0.18f, z * 0.15f), 3) { skin } else {
+                form(floatArrayOf(wx, wy, z * 0.11f, px, py, z * 0.165f, px + hxx * z * 0.16f, py + hyy * z * 0.16f, z * 0.145f), 3) { skin }
+                if (!far1) { for (f in 0 until 4) { val b = (f - 1.5f) * (if (kind == 2) 0.10f else 0.20f); val c1 = hxx * cos(b) - hyy * sin(b); val c2 = hxx * sin(b) + hyy * cos(b); val r0 = z * 0.24f; val r1 = z * (0.52f + 0.05f * (1.5f - abs(f - 1.5f))); val ox = -hyy * (f - 1.5f) * z * 0.075f; val oy = hxx * (f - 1.5f) * z * 0.075f; form(floatArrayOf(px + c1 * r0 + ox, py + c2 * r0 + oy, z * 0.048f, px + c1 * r1 + ox, py + c2 * r1 + oy, z * 0.034f), 2) { skin } }
+                    val b = -d * 0.95f; val c1 = hxx * cos(b) - hyy * sin(b); val c2 = hxx * sin(b) + hyy * cos(b); form(floatArrayOf(px, py, z * 0.06f, px + c1 * z * 0.34f, py + c2 * z * 0.34f, z * 0.04f), 2) { skin } }
+            }
+            if (kind == 2) { // A phone that films the stage: its picture is a small bright copy of the great screen
+                val u1 = z * 0.30f; val v1 = z * 0.54f; val mx = px + hxx * z * 0.30f; val my = py - z * 0.42f; q(mx - u1, my - v1, mx + u1, my - v1, mx + u1, my + v1, mx - u1, my + v1, 0xFF050508.toInt(), 0xFF050508.toInt()); val g = 0.86f; q(mx - u1 * g, my - v1 * 0.92f, mx + u1 * g, my - v1 * 0.92f, mx + u1 * g, my + v1 * 0.92f, mx - u1 * g, my + v1 * 0.92f, blend(tone(0.2f), DARK, 0.45f), blend(tone(0.7f), DARK, 0.25f))
+                oval(mx, my, u1 * 0.52f, u1 * 0.52f, 0f, blend(tone(0.5f), -1, 0.3f + 0.5f * hit), tone(0.8f)); later(mx, my, z * 1.0f, tone(0.5f), 0.22f)
+            }
+        }
+        rimLight = 0; flat = 0f
+    }
+    private fun crowd() {
+        val tall = h / s; val low = cy + (tall * 0.5f - (0.52f + 0.10f * (tall - 1))) * s; val below = h - low; dusk = 0xFF010104.toInt()
+        val aim = (0.34f + 0.60f * m.energy + 0.35f * m.loud + 0.35f * m.build + 1.2f * wow).coerceIn(0f, 1f); arms += (aim - arms) * min(1f, dt * 1.8f)
+        val sizes = floatArrayOf(0.0150f, 0.0200f, 0.0275f, 0.038f, 0.053f, 0.074f, 0.102f, 0.140f); val at1 = floatArrayOf(0.05f, 0.090f, 0.145f, 0.22f, 0.325f, 0.465f, 0.65f, 0.90f); var id = 0; val half = w / 2 + s * 0.1f
+        for (r in 0 until 8) {
+            val z = s * sizes[r]; val gap = z * (if (r < 3) 2.30f else 2.55f); val many = min(26, (half * 2 / gap).toInt() + 1); val y0 = low + below * at1[r]
+            for (i in 0 until many) {
+                val k = r * 40 + i; val x = cx + ((i + 0.5f * (r % 2) - (many - 1) / 2f) + 0.42f * (pick(k, 1) - 0.5f)) * gap; val note = min(1f, abs(x - cx) / half); val g = calm(note); val late = 0.5f + 0.5f * sin(k * 2.1f)
+                // Everybody jumps a little differently, and with the note above them
+                val lift = (0.30f * hop * (0.6f + 0.8f * g) + 0.30f * g + 0.9f * wow * abs(sin(clock * 7.4f + late * 0.7f))) * z * (0.7f + 0.6f * pick(k, 2)); val p1 = pick(k, 3); val kind = if (p1 < 0.38f) 0 else if (p1 < 0.62f) 1 else if (p1 < 0.76f && r in 3..5) 2 else if (p1 < 0.88f) 3 else 4
+                val want = (arms * 1.35f - 0.35f * pick(k, 4) + 0.35f * g + 0.10f * hop).coerceIn(0f, 1f); pose[k] += (want - pose[k]) * min(1f, dt * 5f)
+                val depth = r / 7f; val body = blend(blend(tone(0.35f), 0xFF05050C.toInt(), 0.80f), 0xFF030307.toInt(), smooth(depth * 1.6f)); val rim = blend(0xFF05050C.toInt(), blend(tone(note), -1, 0.15f), ((0.30f + 0.85f * m.level(note) + 0.25f * hit) * (1 - 0.42f * depth)).coerceIn(0f, 1f))
+                fan(x, y0 - lift + z * 0.5f * (pick(k, 7) - 0.5f), z, k, pose[k], kind, 0.10f * sin(clock * 2.2f + k * 0.9f) + 0.05f * hop, body, rim)
+            }
+            allLights()
+            // Mist hangs between the rows, so that the far ones fade into the light
+            if (r < 6) { val y1 = y0 + z * 1.0f; val c = fade(blend(tone(0.45f), tone(0.8f), r / 6f), (0.15f - 0.022f * r) * (0.5f + 0.9f * m.loud)); q(0f, y1 - z * 2.2f, w, y1 - z * 2.2f, w, y1 + z * 2.4f, 0f, y1 + z * 2.4f, c and 0xFFFFFF, c) }
+        }
+        // Paper snow after a drop
+        if (wow > 0.02f) for (i in 0 until 110) { val fall = fract(pick(i, 1) + clock * (0.16f + 0.10f * pick(i, 2))); val x = pick(i, 3) * w + s * 0.04f * sin(clock * 2 + i); val y = fall * h; val a = clock * (3f + 4 * pick(i, 4)) + i; val r = s * (0.004f + 0.006f * pick(i, 5)); val c1 = cos(a) * r; val s1 = sin(a * 0.7f) * r; q(x - c1, y - s1, x + c1 * 0.4f, y - r, x + c1, y + s1, x - c1 * 0.4f, y + r, fade(blend(tone(pick(i, 6)), -1, 0.35f * abs(cos(a))), min(1f, wow * 1.6f)), fade(tone(pick(i, 6)), min(1f, wow * 1.6f))) }
     }
 
     // ---- A ring of glowing pillars, red on one side and blue on the other

@@ -117,9 +117,9 @@ private fun mix(p: List<Color>, t: Float): Color = if (p is Rainbow) Color(rainb
 private fun dot(i: Int, j: Int = 0): Float { val x = sin(i * 127.1f + j * 311.7f) * 43758.547f; return x - kotlin.math.floor(x) }
 
 private val SHARP = setOf(VizStyle.Plasma, VizStyle.Pools, VizStyle.Chrome, VizStyle.Fire, VizStyle.Mandelbrot, VizStyle.Turing)
-    .plus(VizStyle.entries.filter { it.chip }).plus(VizStyle.Tesla).plus(VizStyle.Panda).plus(VizStyle.Ride).plus(listOf(VizStyle.Ocean, VizStyle.Indraloka, VizStyle.Samurai))
+    .plus(VizStyle.entries.filter { it.chip }).plus(VizStyle.Panda).plus(VizStyle.Ride).plus(listOf(VizStyle.Ocean, VizStyle.Indraloka, VizStyle.Samurai))
 /** How sharp a visual is drawn at best. Nothing in a cloud has an edge, so the nebula needs only half, which is four times less work. */
-private fun finest(s: VizStyle) = when (s) { VizStyle.Nebula -> 0.62f; VizStyle.City -> 0.75f; VizStyle.Threads, VizStyle.Street, VizStyle.Web -> 0.62f; VizStyle.Symphony, VizStyle.Creation, VizStyle.Squares, VizStyle.Lake, VizStyle.Silk, VizStyle.Plume -> 0.8f; else -> 1f }
+private fun finest(s: VizStyle) = when (s) { VizStyle.Nebula -> 0.62f; VizStyle.City -> 0.75f; VizStyle.Threads, VizStyle.Street, VizStyle.Web -> 0.62f; VizStyle.Tesla, VizStyle.Mirrorball, VizStyle.Symphony, VizStyle.Creation, VizStyle.Squares, VizStyle.Lake, VizStyle.Silk, VizStyle.Plume -> 0.8f; else -> 1f }
 private val NIGHT = Color(0xFF080A1C)
 
 /** Holds everything that changes from frame to frame. */
@@ -830,26 +830,6 @@ val at = androidx.compose.ui.unit.IntOffset((i * sw - sw * 0.5f).roundToInt(), (
                     drawImage(veilFoot, dstOffset = at, dstSize = span, alpha = (0.22f + 0.55f * l + 0.35f * kick).coerceIn(0f, 1f), colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(low))
                 }
             }
-            VizStyle.Lasers -> {
-                val far = kotlin.math.hypot(w, h)
-                drawRect(Brush.verticalGradient(listOf(Color.Transparent, mix(colours, 0.3f).copy(alpha = 0.10f + 0.30f * levels.bass)), h * 0.45f, h))
-                val spots = listOf(0.08f, 0.5f, 0.92f)
-                val beams = 9
-                for ((q, sx) in spots.withIndex()) for (b in 0 until beams) {
-                    val l = levels.bar[(b * 3 + q) * (n - 1) / (beams * 3)]
-                    if (l < 0.04f) continue
-                    val open = 0.55f + 0.5f * sin(time * 0.45f * (0.5f + v.fall / 3) + q * 1.7f)
-                    val aim = -PI.toFloat() / 2 + (0.5f - sx) * 0.7f + sin(time * 0.33f + q * 2) * 0.35f + ((b - (beams - 1) / 2f) / beams) * 2.1f * open
-                    val from = Offset(w * sx, h * 1.01f)
-                    val to = from + Offset(cos(aim), sin(aim)) * far
-                    val c = mix(colours, ((b + q * 2) % beams) / (beams - 1f))
-                    val beam = Brush.linearGradient(listOf(c, c.copy(alpha = 0.12f)), from, to)
-                    drawLine(beam, from, to, w * 0.030f * (0.4f + l + 0.9f * kick), StrokeCap.Butt, alpha = 0.12f + 0.18f * l + 0.16f * kick)
-                    drawLine(beam, from, to, w * 0.0065f, StrokeCap.Butt, alpha = (0.2f + 0.9f * l).coerceAtMost(1f))
-                    drawLine(Color.White, from, from + (to - from) * 0.5f, w * 0.0018f, alpha = 0.7f * l)
-                }
-                for (sx in spots) drawCircle(Brush.radialGradient(listOf(Color.White.copy(alpha = 0.35f + 0.6f * levels.bass), Color.Transparent), Offset(w * sx, h), w * (0.05f + 0.10f * levels.bass)), w * (0.05f + 0.10f * levels.bass), Offset(w * sx, h))
-            }
             VizStyle.Blocks -> {
                 val cw = w / n
                 val rows = (h / cw * 1.35f).toInt().coerceIn(8, 48)
@@ -1259,7 +1239,7 @@ fun VisualSheet(vm: Vm, song: Song, cover: Color?, full: () -> Unit, close: () -
                 HueBar("Loud colour", v.hueHigh) { vm.changeViz(vm.viz.copy(hueHigh = it)) }
             }
             if (v.style == VizStyle.Falling) item { Knob("Pixels", v.bars.toFloat(), 8f..64f, "Large, chunky", "Small, fine") { vm.changeViz(vm.viz.copy(bars = it.roundToInt())) } }
-            if (!v.style.maths && v.style !in listOf(VizStyle.Neon, VizStyle.Video, VizStyle.Falling, VizStyle.Wave, VizStyle.Swirl, VizStyle.Stars, VizStyle.Kaleido, VizStyle.Ripples, VizStyle.Plasma, VizStyle.Pools, VizStyle.Chrome, VizStyle.Rain, VizStyle.Aurora, VizStyle.Lasers)) item { Knob("Number of bars", v.bars.toFloat(), 8f..64f, "Few, wide", "Many, thin") { vm.changeViz(vm.viz.copy(bars = it.roundToInt())) } }
+            if (!v.style.maths && v.style !in listOf(VizStyle.Neon, VizStyle.Video, VizStyle.Falling, VizStyle.Wave, VizStyle.Swirl, VizStyle.Stars, VizStyle.Kaleido, VizStyle.Ripples, VizStyle.Plasma, VizStyle.Pools, VizStyle.Chrome, VizStyle.Rain, VizStyle.Aurora)) item { Knob("Number of bars", v.bars.toFloat(), 8f..64f, "Few, wide", "Many, thin") { vm.changeViz(vm.viz.copy(bars = it.roundToInt())) } }
             item { Knob("Strength", v.gain, 0.5f..1.8f, "Gentle", "Strong") { vm.changeViz(vm.viz.copy(gain = it)) } }
             if (v.style != VizStyle.Wave && v.style != VizStyle.Plasma && v.style != VizStyle.Video && v.style != VizStyle.Neon) item { Knob("Speed", v.fall, 0.5f..4f, "Slow, floating", "Quick, snappy") { vm.changeViz(vm.viz.copy(fall = it)) } }
             if (v.style in listOf(VizStyle.Bars, VizStyle.Mirror, VizStyle.Ring, VizStyle.Blocks, VizStyle.Edges)) item {

@@ -24,7 +24,7 @@ class Physics(private val rnd: Random = Random.Default) : Strokes() {
         if (w != oldW || h != oldH) { oldW = w; oldH = h; pathN = 0; trackN = 0 }
         when (style) {
             VizStyle.Tesseract -> tesseract()
-            VizStyle.Pendulum -> pendulum(); VizStyle.Bodies -> bodies(); VizStyle.Tesla -> if (!globe()) tesla()
+            VizStyle.Pendulum -> pendulum(); VizStyle.Bodies -> bodies();
             else -> scene(style)
         }
         unfilm(); e.add = false
@@ -63,12 +63,11 @@ class Physics(private val rnd: Random = Random.Default) : Strokes() {
         return best.toFloat()
     }
 
-    private var slide = 0f
     private fun scene(style: VizStyle) {
         val x = made.getOrPut(style) { Effect(style.name.lowercase()) }; val t = m.t
         x.put("t", t % 7200f); x.put("kick", m.kick); x.put("bass", m.bass); x.put("loud", m.loud)
-        if (style.club) x.put("beats", if (style == VizStyle.Crowd) { slide += (m.beats - slide) * min(1f, m.dt * 1.4f); if (abs(m.beats - slide) > 8) slide = m.beats.toFloat(); slide % 64f } else (m.beats % 64).toFloat())
-        if (style == VizStyle.Crowd || style == VizStyle.Fresnel) { x.put("hop", m.hop); x.put("wow", m.wow) }
+        if (style.club) x.put("beats", (m.beats % 64).toFloat())
+        if (style == VizStyle.Fresnel) { x.put("hop", m.hop); x.put("wow", m.wow) }
         when (style) {
             VizStyle.Poincare, VizStyle.Apollonius -> x.put("drift", 0.46f * sin(t * 0.21f), 0.46f * cos(t * 0.17f))
             VizStyle.Julia -> {
@@ -194,46 +193,5 @@ class Physics(private val rnd: Random = Random.Default) : Strokes() {
             for (j in 0 until trackN - 1 step chunk) { for (k in j..min(trackN - 1, j + chunk)) p(q[k * 2], q[k * 2 + 1]); val on = ((j + chunk) / trackN.toFloat()).coerceAtMost(1f); glowing(s * 0.009f * on, c, on * on) }
             p(at[i * 2], at[i * 2 + 1]); val held = n; flares(held, s * (0.20f + 0.10f * m.kick), fade(c, 0.13f)); flares(held, s * (0.11f + 0.04f * m.kick), fade(c, 0.35f)); spots(held, s * 0.062f, fade(blend(c, -1, 0.4f), 0.9f)); dots(s * 0.034f, -1)
         }
-    }
-
-    // ---- Tesla: a glass globe full of threads of light, with a wave leaving it on every beat
-
-    private val pulses = FloatArray(16) { if (it % 2 == 0) 9f else 0f }; private var nextPulse = 0; private var pulseBeat = -1
-
-    /** False on devices that cannot draw it, which get [tesla] instead. */
-    private fun globe(): Boolean {
-        for (i in 0 until 8) pulses[i * 2] = min(30f, pulses[i * 2] + m.dt)
-        if (m.beats != pulseBeat) { pulseBeat = m.beats; pulses[nextPulse * 2] = 0f; pulses[nextPulse * 2 + 1] = 0.5f + 0.7f * m.bass; nextPulse = (nextPulse + 1) % 8 }
-        val x = made.getOrPut(VizStyle.Tesla) { Effect("tesla") }
-        x.put("t", m.t % 3600f); x.put("kick", m.kick); x.put("bass", m.bass); x.put("loud", m.loud); x.put("orb", 0.31f + 0.008f * m.kick + 0.008f * m.bass)
-        pulses.copyInto(x.numbers.getOrPut("wave") { FloatArray(16) })
-        return give(x)
-    }
-
-    // The simpler coil: sparks that find their way to the edge
-
-    private val arcs = 9; private val steps = 49; private val sparks = Array(arcs) { FloatArray(steps * 2) }; private val aim = FloatArray(arcs) { it * TAU / arcs }; private val strength = FloatArray(arcs); private var sinceSpark = 1f
-
-    private fun tesla() {
-        sinceSpark += m.dt; val fresh = sinceSpark > 0.055f; if (fresh) sinceSpark = 0f; val r0 = s * (0.085f + 0.012f * m.kick)
-        e.add = true
-        for (i in 0 until arcs) {
-            val l = m.level(i / (arcs - 1f)); val q = sparks[i]; strength[i] = max(l, strength[i] - m.dt * 2.2f)
-            if (fresh) {
-                aim[i] += (rnd.nextFloat() - 0.5f) * 0.34f + 0.012f; if (m.kick > 0.93f && rnd.nextFloat() < 0.35f) aim[i] = rnd.nextFloat() * TAU
-                val a = aim[i]; val reach = (far * 1.02f - r0) * min(1f, 0.22f + 1.15f * strength[i]); q[0] = cos(a) * r0; q[1] = sin(a) * r0; val b = a + (rnd.nextFloat() - 0.5f) * 0.5f; q[steps * 2 - 2] = q[0] + cos(b) * reach; q[steps * 2 - 1] = q[1] + sin(b) * reach
-                // Halve each piece again and again, pushing the middle aside a little less each time
-                var gap = steps - 1; var push = reach * 0.17f
-                while (gap > 1) { for (k in 0 until steps - 1 step gap) { val c = k + gap / 2; if (gap % 2 == 0) { val dx = q[(k + gap) * 2] - q[k * 2]; val dy = q[(k + gap) * 2 + 1] - q[k * 2 + 1]; val d = hypot(dx, dy) + 1e-3f; val o = (rnd.nextFloat() - 0.5f) * 2 * push; q[c * 2] = (q[k * 2] + q[(k + gap) * 2]) / 2 - dy / d * o; q[c * 2 + 1] = (q[k * 2 + 1] + q[(k + gap) * 2 + 1]) / 2 + dx / d * o } else for (z in 1 until gap) { val t = z / gap.toFloat(); val o = (rnd.nextFloat() - 0.5f) * push; q[(k + z) * 2] = q[k * 2] + (q[(k + gap) * 2] - q[k * 2]) * t + o; q[(k + z) * 2 + 1] = q[k * 2 + 1] + (q[(k + gap) * 2 + 1] - q[k * 2 + 1]) * t + o } }; if (gap % 2 == 1) break; gap /= 2; push *= 0.56f }
-            }
-            val c = tone(pong(i * 0.26f + m.t * 0.05f)); val on = (0.25f + 0.9f * strength[i]).coerceAtMost(1f)
-            for (k in 0 until steps) p(cx + q[k * 2], cy + q[k * 2 + 1])
-            line(s * (0.020f + 0.045f * strength[i]), fade(c, 0.05f + 0.07f * on), keep = true); glowing(s * (0.002f + 0.0055f * strength[i]), c, on)
-            // Two side branches, copies of the main path bent away
-            for (b in 0..1) { val from = 12 + b * 14 + i % 5; val turn = (if (b == 0) 0.7f else -0.6f); val ct = cos(turn) * 0.62f; val st = sin(turn) * 0.62f; for (k in from until min(steps, from + 16)) { val dx = q[k * 2] - q[from * 2]; val dy = q[k * 2 + 1] - q[from * 2 + 1]; p(cx + q[from * 2] + dx * ct - dy * st, cy + q[from * 2 + 1] + dx * st + dy * ct) }; glowing(s * (0.0014f + 0.0025f * strength[i]), c, on * 0.6f) }
-        }
-        p(cx, cy); val held = n
-        flares(held, r0 * (6.5f + 3.5f * m.kick), fade(tone(0.4f), 0.35f + 0.25f * m.loud))
-        spots(held, r0 * 2, fade(blend(tone(0.5f), DARK, 0.45f), 1f)); spots(held, r0 * 1.5f, fade(tone(0.6f), 0.5f)); dots(r0 * (0.7f + 0.5f * m.kick), fade(-1, 0.9f))
     }
 }

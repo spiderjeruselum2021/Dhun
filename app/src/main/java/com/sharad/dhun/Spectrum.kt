@@ -163,7 +163,7 @@ enum class Family(val label: String) { Classic("Classic"), Club("Club"), Maths("
 /** [maths] is true for everything in Patterns.kt and Physics.kt. Those marked [chip] can only be drawn by the graphics chip, on Android 13 or later. */
 enum class VizStyle(val label: String, val maths: Boolean = false, val chip: Boolean = false, val physics: Boolean = false, val club: Boolean = false, private val kind: Family? = null) { Bars("Bars"), Mirror("Mirror bars"), Wave("Wave"), Ring("Ring"), Swirl("Swirl"), Fire("Fire"),
     Blocks("Blocks"), Ridges("Mountains"), Stars("Stars"), Tunnel("Tunnel"), Fountain("Fountain"), Kaleido("Kaleidoscope"), Ripples("Ripples"), Plasma("Plasma"),
-    Edges("Edge burst"), Pools("Colour pools"), Glitch("Glitch"), Chrome("Liquid chrome"), Rain("Data rain"), Aurora("Aurora"), Lasers("Lasers"),
+    Edges("Edge burst"), Pools("Colour pools"), Glitch("Glitch"), Chrome("Liquid chrome"), Rain("Data rain"), Aurora("Aurora"),
     Falling("Falling"), Neon("Neon rain"), Video("Your video"),
     Pythagoras("Pythagoras squares", true), Fibonacci("Fibonacci seeds", true), Newton("Newton light", true), Euler("Euler spring", true),
     Gauss("Gauss hills", true), Fourier("Fourier wheels", true), Sierpinski("Sierpiński triangles", true), Cantor("Cantor rings", true),
@@ -172,9 +172,9 @@ enum class VizStyle(val label: String, val maths: Boolean = false, val chip: Boo
     Poincare("Poincaré tiles", true, true), Apollonius("Apollonius circles", true, true), Julia("Julia sets", true, true), Raphson("Newton roots", true, true), Hopf("Hopf rings", true),
     Tables("Times tables", true), Tesseract("Four dimensions", true),
     Einstein("Einstein black hole", true, true, true), Young("Young double slit", true, true, true), Schrodinger("Schrödinger atom", true, true, true), Chladni("Chladni sand", true, true, true), Fresnel("Fresnel soap film", true, true, true),
-    Pendulum("Double pendulum", true, false, true), Huygens("Huygens pendulums", true, false, true), Bodies("Three bodies", true, false, true), Tesla("Tesla globe", true, false, true),
-    Mirrorball("Mirror ball", true, true, club = true), Dancefloor("Dance floor", true, true, club = true), Crowd("Club crowd", true, true, club = true),
-    Spotlights("Light show", true, true, club = true), Vinyl("Spinning record", true, true, club = true), Groove("Seventies groove", true, true, club = true),
+    Pendulum("Double pendulum", true, false, true), Huygens("Huygens pendulums", true, false, true), Bodies("Three bodies", true, false, true),
+    Dancefloor("Dance floor", true, true, club = true),
+    Vinyl("Spinning record", true, true, club = true), Groove("Seventies groove", true, true, club = true),
     Dna("DNA sequencing", true, false, true), Panda("Panda blades", true, club = true),
     Paint("Dancing paint", true, false, true), Well("Curved spacetime", true, false, true), Warp("Warp drive", true, false, true), Greek("Greek letters", true, false, true), Ride("Volcano ride", true, club = true),
     Nebula("Nebula journey", true, true, kind = Family.Space), Collision("Galaxy collision", true, kind = Family.Space),
@@ -191,7 +191,7 @@ enum class VizStyle(val label: String, val maths: Boolean = false, val chip: Boo
     Cathedral("Star castle", true, true, kind = Family.Worlds), Moons("Temple of moons", true, true, kind = Family.Worlds), Palace("Palace of fountains", true, true, kind = Family.Worlds), Apsaras("Lotus dancers", true, true, kind = Family.Worlds), Petals("Petal dance", true, true, kind = Family.Worlds),
     Blossom("Blossom bridge", true, true, kind = Family.Nature), Worldtree("World tree", true, true, kind = Family.Nature), Jellyfish("Jellyfish reef", true, true, kind = Family.Nature),
     Prisms("Prism cube", true, true, kind = Family.Flow), Strands("Silk strands", true, true, kind = Family.Flow), Comets("Comet trails", true, true, kind = Family.Flow),
-    City("Neon city", true, true, kind = Family.Worlds);
+    City("Neon city", true, true, kind = Family.Worlds), Mirrorball("Mirror ball", true, true, club = true), Crowd("Club crowd", true, true, club = true), Lasers("Lasers", true, true, club = true), Tesla("Tesla globe", true, true, true);
 
     /** Whether this one is a scene with colours of its own. */
     val painted get() = this in PAINTS
@@ -243,8 +243,8 @@ val IDEAS = mapOf(
     VizStyle.Tesla to "High voltage finds many ways through thin gas to the glass, and lights each one up.",
     VizStyle.Mirrorball to "Hundreds of small mirrors send spots of light wandering round the room.",
     VizStyle.Dancefloor to "The tiles change their pattern with the beat, and the wall shows the music.",
-    VizStyle.Crowd to "Hands in the air in front of the stage.",
-    VizStyle.Spotlights to "Lamps moving through the haze, with a new figure every few beats.",
+    VizStyle.Crowd to "The great screen, the lamps and hundreds of hands, all on the same beat. At a drop, everybody jumps.",
+    VizStyle.Lasers to "Fans of laser light cut through the smoke. Every beam in a fan belongs to one note.",
     VizStyle.Vinyl to "Inner grooves glow with the low notes, outer ones with the high notes.",
     VizStyle.Groove to "Wide ribbons of colour in the taste of the seventies.",
     VizStyle.Dna to "The real human gene for insulin, read one letter at a time. A pairs with T, and C with G.",
@@ -360,7 +360,7 @@ data class Viz(
     companion object {
         fun load(s: String?): Viz = runCatching {
             val p = s!!.split('|')
-            Viz(p[0].toBoolean(), (VizStyle.entries.find { it.name == p[1] } ?: VizStyle.Fibonacci.takeIf { p[1].isNotBlank() }!!), VizColours.valueOf(p[2]), p[3].toFloat(), p[4].toFloat(), p[5].toInt().coerceIn(8, 64), p[6].toFloat(), p[7].toFloat(), p[8].toBoolean(), p[9].toFloat(), p.getOrNull(10)?.let { VizAuto.valueOf(it) } ?: VizAuto.Off,
+            Viz(p[0].toBoolean(), (VizStyle.entries.find { it.name == (if (p[1] == "Spotlights") "Lasers" else p[1]) } ?: VizStyle.Fibonacci.takeIf { p[1].isNotBlank() }!!), VizColours.valueOf(p[2]), p[3].toFloat(), p[4].toFloat(), p[5].toInt().coerceIn(8, 64), p[6].toFloat(), p[7].toFloat(), p[8].toBoolean(), p[9].toFloat(), p.getOrNull(10)?.let { VizAuto.valueOf(it) } ?: VizAuto.Off,
                 p.getOrNull(11)?.toFloat() ?: 1f, p.getOrNull(12)?.toFloat() ?: 1f, p.getOrNull(13)?.toFloat() ?: 0.6f, p.getOrNull(14)?.toFloat() ?: 1f, p.getOrNull(15)?.toFloat() ?: 1f, p.getOrNull(16)?.toFloat() ?: 1f, p.getOrNull(17)?.toBoolean() ?: false, p.getOrNull(18)?.toBoolean() ?: true, Trip.entries.find { it.name == p.getOrNull(19) } ?: Trip.Everywhere, p.getOrNull(20)?.toBoolean() ?: false)
         }.getOrDefault(Viz())
     }
