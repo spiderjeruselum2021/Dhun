@@ -123,7 +123,8 @@ private fun mix(p: List<Color>, t: Float): Color = if (p is Rainbow) Color(rainb
 private fun dot(i: Int, j: Int = 0): Float { val x = sin(i * 127.1f + j * 311.7f) * 43758.547f; return x - kotlin.math.floor(x) }
 
 private val SHARP = setOf(VizStyle.Pools, VizStyle.Chrome, VizStyle.Mandelbrot, VizStyle.Turing)
-    .plus(VizStyle.entries.filter { it.chip }).plus(VizStyle.Panda).plus(VizStyle.Ride).plus(listOf(VizStyle.Ocean, VizStyle.Indraloka, VizStyle.Samurai))
+    .plus(VizStyle.entries.filter { it.chip }).plus(VizStyle.Panda).plus(VizStyle.Ride).plus(listOf(VizStyle.Ocean, VizStyle.Indraloka, VizStyle.Samurai)).plus(METERS)
+    .plus(VizStyle.entries.filter { it.maths })
 /** How sharp a visual is drawn at best. Nothing in a cloud has an edge, so the nebula needs only half, which is four times less work. */
 private fun finest(s: VizStyle) = when (s) { VizStyle.Nebula -> 0.62f; VizStyle.City, VizStyle.Dancefloor -> 0.75f; VizStyle.Threads, VizStyle.Street, VizStyle.Web -> 0.62f; VizStyle.Tesla, VizStyle.Mirrorball, VizStyle.Groove, VizStyle.Symphony, VizStyle.Creation, VizStyle.Squares, VizStyle.Lake, VizStyle.Silk, VizStyle.Plume -> 0.8f; else -> 1f }
 private val NIGHT = Color(0xFF080A1C)
