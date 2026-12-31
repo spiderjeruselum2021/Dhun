@@ -198,7 +198,7 @@ class BrainTest {
 
     @Test fun patternsStaySound() {
         class Check(override val w: Float, override val h: Float, val chip: Boolean = false) : Easel {
-            override fun effect(x: Effect): Boolean { for (v in x.numbers.values) for (f in v) assertTrue(x.name, f.isFinite()); return chip }
+            override fun effect(x: Effect): Boolean { for (v in x.numbers.values) for (f in v) assertTrue(x.name, f.isFinite()); assertTrue(x.name, x.name in EFFECTS); if (chip) drawn++; return chip }
             override var add = false; var drawn = 0
             private fun ok(xy: FloatArray, n: Int) { drawn++; assertTrue(n in 2..xy.size); for (i in 0 until n) assertTrue("${w}x$h at $i of $n: ${xy[i]}", xy[i].isFinite() && kotlin.math.abs(xy[i]) < 40_000) }
             override fun dots(xy: FloatArray, n: Int, wide: Float, colour: Int) = ok(xy, n)
@@ -207,9 +207,9 @@ class BrainTest {
         }
         assertEquals(VizStyle.entries.toSet() - VizStyle.Video, IDEAS.keys)
         for (s in VizStyle.entries.filter { it.chip }) assertTrue(s.name, s.name.lowercase() in EFFECTS)
-        for (s in VizStyle.entries.filter { it.maths && !it.chip }) for ((w, h) in listOf(1080f to 2400f, 2960f to 1848f, 300f to 300f, 640f to 90f, 60f to 400f)) {
-            val p = Patterns(kotlin.random.Random(2)); val p2 = Physics(kotlin.random.Random(2)); val p3 = Scenes(kotlin.random.Random(2)); val m = Mood(); val c = Check(w, h, s >= VizStyle.Panda && w > h); m.dt = 0.03f
-            for (i in 0 until 60) { val l = if (i % 3 == 0) 0f else 1f; m.bars.fill(l); m.loud = l; m.bass = l; m.kick = l; m.beats = i / 2; m.soon = if (i % 9 == 4) 0.25f else -1f; m.snap = l; m.hat = l; m.home = i / 7 % 12; for (k in 0 until 12) m.notes[k] = if ((i + k) % 3 == 0) l else 0f; m.t += if (i % 20 == 0) 60f else 0.05f; val was = c.drawn; val inks = if (i % 2 == 0) intArrayOf(-1, -256, -65536) else intArrayOf(-1, -256, -65536, (i / 60f).toRawBits()); if (s.ordinal < VizStyle.Poincare.ordinal) p.draw(s, c, m, inks) else if (s >= VizStyle.Dna) p3.draw(s, c, m, inks) else p2.draw(s, c, m, inks); assertTrue("$s $w x $h", c.drawn > was) }
+        for (s in VizStyle.entries.filter { it.maths && !it.chip || it in METERS }) for ((w, h) in listOf(1080f to 2400f, 2960f to 1848f, 300f to 300f, 640f to 90f, 60f to 400f)) {
+            val p = Patterns(kotlin.random.Random(2)); val p2 = Physics(kotlin.random.Random(2)); val p3 = Scenes(kotlin.random.Random(2)); val p4 = ClassicStage(); val m = Mood(); val c = Check(w, h, s >= VizStyle.Panda && w > h); m.dt = 0.03f
+            for (i in 0 until 60) { val l = if (i % 3 == 0) 0f else 1f; m.bars.fill(l); m.loud = l; m.bass = l; m.kick = l; m.beats = i / 2; m.soon = if (i % 9 == 4) 0.25f else -1f; m.snap = l; m.hat = l; m.home = i / 7 % 12; for (k in 0 until 12) m.notes[k] = if ((i + k) % 3 == 0) l else 0f; m.t += if (i % 20 == 0) 60f else 0.05f; val was = c.drawn; val inks = if (i % 2 == 0) intArrayOf(-1, -256, -65536) else intArrayOf(-1, -256, -65536, (i / 60f).toRawBits()); if (s in METERS) { if (i == 9) m.bars = FloatArray(64) { it / 64f }; if (i == 20) m.bars = FloatArray(8); m.tops = if (i % 4 == 0) null else FloatArray(m.bars.size) { 0.5f }; for (k in 0..128) m.wave[k] = l * kotlin.math.sin(k * 0.3f); p4.draw(s, c, m, inks) } else if (s.ordinal < VizStyle.Poincare.ordinal) p.draw(s, c, m, inks) else if (s >= VizStyle.Dna) p3.draw(s, c, m, inks) else p2.draw(s, c, m, inks); assertTrue("$s $w x $h", c.drawn > was) }
         }
     }
 

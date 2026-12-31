@@ -35,7 +35,7 @@ class ClassicStage : Halls() {
     // ---- The sound as a sheet of silk: the newest wave in front, the older ones running away behind it
 
     private fun silk() {
-        val k = rows.size; val p1 = 97; since += dt; if (since > 1 / 26f) { since = 0f; val old = rows[first]; first = (first + k - 1) % k; old.copyInto(rows[first]) }; val step1 = since * 26f; val now = rows[first]
+        val k = rows.size; val p1 = 97; since += dt; if (since > 1 / 26f) { since = 0f; val old = rows[first]; first = (first + k - 1) % k; val new = rows[first]; for (i in 0 until p1) new[i] = 0.5f * old[i] + 0.25f * old[max(0, i - 1)] + 0.25f * old[min(p1 - 1, i + 1)]; for (r in 1 until 12) { val a = rows[(first + r) % k]; var was = a[0]; for (i in 1 until p1 - 1) { val v = a[i]; a[i] = 0.84f * v + 0.08f * was + 0.08f * a[i + 1]; was = v } } }; val step1 = since * 26f; val now = rows[first]
         for (i in 0 until p1) { val u = i / (p1 - 1f); val x = u * 128; var sum = 0f; var w1 = 0f; for (j in -3..3) { val at1 = (x + j).coerceIn(0f, 128f); val a = min(127, at1.toInt()); val g = 4f - abs(j); sum += mixed(m.wave[a], m.wave[a + 1], at1 - a) * g; w1 += g }; now[i] += (sum / w1 - now[i]) * min(1f, dt * 16f) }
         val up = h > w; val front = h * (if (up) 0.66f else 0.72f); val back = h * (if (up) 0.24f else 0.22f); val turn1 = 0.10f * sin(clock * 0.17f)
         val gx = FloatArray(p1); val gy = FloatArray(p1); val gc = IntArray(p1); val ox = FloatArray(p1); val oy = FloatArray(p1); val oc = IntArray(p1); val amp = h * (if (up) 0.20f else 0.30f) * (1 + 0.25f * wow)
