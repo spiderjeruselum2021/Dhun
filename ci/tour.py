@@ -1,3 +1,4 @@
+import os
 exec(open('ci/tools.py').read())
 start()
 go('--es viz Bars --es colours Neon',8); tap('Got it',wait=6)
