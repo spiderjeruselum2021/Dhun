@@ -124,6 +124,7 @@ private val NIGHT = Color(0xFF080A1C)
 
 /** Holds everything that changes from frame to frame. */
 private class Engine {
+    private var warming = false
     private val spectrum = Spectrum()
     private val scout by lazy { Spectrum() }
     private val head = PlayHead()
@@ -196,8 +197,10 @@ private class Engine {
         val colours = inks(v, given)
         time += dt
         // Smooth movement matters more than sharpness, so a device that cannot do both works out fewer points
-        if (v.style != paced) { paced = v.style; pace = 0.02f; slowFor = 0f; stuck = 0; since = 0f; smooth = 0f; tries = 0; easel.share = finest(v.style) }
+        if (v.style != paced) { paced = v.style; pace = 0.02f; slowFor = 0f; stuck = 0; since = 0f; smooth = 0f; tries = 0; warming = v.style in SHARP && !Shared.alwaysSharp; easel.share = if (warming) min(finest(v.style), 0.3f) else finest(v.style) }
         since += dt
+        // The very first pictures are small, while the graphics chip still learns how to draw them. The change from the visual before hides that. Then it goes sharp, or half way there where even the small ones were slow.
+        if (warming && since > 0.30f) { warming = false; easel.share = finest(v.style) * (if (dt < 0.10f) 1f else 0.5f) }
         // The first moments don't count: the little program is still being prepared then. Nor does a pause, when fewer pictures are drawn anyway.
         if (playing && since > 0.7f && easel.sharp && !Shared.alwaysSharp && v.style in SHARP) {
             pace += (dt - pace) * 0.1f; slowFor = if (pace > 0.030f) slowFor + dt else 0f
