@@ -173,8 +173,8 @@ enum class VizStyle(val label: String, val maths: Boolean = false, val chip: Boo
     Tables("Times tables", true), Tesseract("Four dimensions", true),
     Einstein("Einstein black hole", true, true, true), Young("Young double slit", true, true, true), Schrodinger("Schrödinger atom", true, true, true), Chladni("Chladni sand", true, true, true), Fresnel("Fresnel soap film", true, true, true),
     Pendulum("Double pendulum", true, false, true), Huygens("Huygens pendulums", true, false, true), Bodies("Three bodies", true, false, true),
-    Dancefloor("Dance floor", true, true, club = true),
-    Vinyl("Spinning record", true, true, club = true), Groove("Seventies groove", true, true, club = true),
+
+    
     Dna("DNA sequencing", true, false, true), Panda("Panda blades", true, club = true),
     Paint("Dancing paint", true, false, true), Well("Curved spacetime", true, false, true), Warp("Warp drive", true, false, true), Greek("Greek letters", true, false, true), Ride("Volcano ride", true, club = true),
     Nebula("Nebula journey", true, true, kind = Family.Space), Collision("Galaxy collision", true, kind = Family.Space),
@@ -191,7 +191,8 @@ enum class VizStyle(val label: String, val maths: Boolean = false, val chip: Boo
     Cathedral("Star castle", true, true, kind = Family.Worlds), Moons("Temple of moons", true, true, kind = Family.Worlds), Palace("Palace of fountains", true, true, kind = Family.Worlds), Apsaras("Lotus dancers", true, true, kind = Family.Worlds), Petals("Petal dance", true, true, kind = Family.Worlds),
     Blossom("Blossom bridge", true, true, kind = Family.Nature), Worldtree("World tree", true, true, kind = Family.Nature), Jellyfish("Jellyfish reef", true, true, kind = Family.Nature),
     Prisms("Prism cube", true, true, kind = Family.Flow), Strands("Silk strands", true, true, kind = Family.Flow), Comets("Comet trails", true, true, kind = Family.Flow),
-    City("Neon city", true, true, kind = Family.Worlds), Mirrorball("Mirror ball", true, true, club = true), Crowd("Club crowd", true, true, club = true), Lasers("Lasers", true, true, club = true), Tesla("Tesla globe", true, true, true);
+    City("Neon city", true, true, kind = Family.Worlds), Mirrorball("Mirror ball", true, true, club = true), Crowd("Club crowd", true, true, club = true), Lasers("Lasers", true, true, club = true), Tesla("Tesla globe", true, true, true),
+    Dancefloor("Dance floor", true, true, club = true), Vinyl("Spinning record", true, true, club = true), Groove("Seventies groove", true, true, club = true);
 
     /** Whether this one is a scene with colours of its own. */
     val painted get() = this in PAINTS
@@ -242,11 +243,11 @@ val IDEAS = mapOf(
     VizStyle.Bodies to "Three stars can share one figure-of-eight orbit, bending space as they go.",
     VizStyle.Tesla to "High voltage finds many ways through thin gas to the glass, and lights each one up.",
     VizStyle.Mirrorball to "Hundreds of small mirrors send spots of light wandering round the room.",
-    VizStyle.Dancefloor to "The tiles change their pattern with the beat, and the wall shows the music.",
+    VizStyle.Dancefloor to "A round floor of glass blocks. Each one belongs to a note and rises as high as that note is loud; every drop sends a wave through them.",
     VizStyle.Crowd to "The great screen, the lamps and hundreds of hands, all on the same beat. At a drop, everybody jumps.",
     VizStyle.Lasers to "Fans of laser light cut through the smoke. Every beam in a fan belongs to one note.",
-    VizStyle.Vinyl to "Inner grooves glow with the low notes, outer ones with the high notes.",
-    VizStyle.Groove to "Wide ribbons of colour in the taste of the seventies.",
+    VizStyle.Vinyl to "A record on a real deck. The light gathers in its fine grooves, the music glows in them, and the mixer shows every note.",
+    VizStyle.Groove to "A lava lamp in a room from the seventies. Loud notes swell the wax, and the stripes on the wall grow with the sound.",
     VizStyle.Dna to "The real human gene for insulin, read one letter at a time. A pairs with T, and C with G.",
     VizStyle.Panda to "Ripe peaches and green ones. It hears each beat a moment before you do, so every cut lands on it.",
     VizStyle.Paint to "Jets of paint dance as if on a loudspeaker, low notes in front. The loops are poured by the music too: each colour is one band.",

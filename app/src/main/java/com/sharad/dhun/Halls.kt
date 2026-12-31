@@ -99,10 +99,14 @@ class HallStage(private val rnd: Random) : Halls() {
         val g = when (style) { VizStyle.Reactor -> 0.30f * tall; VizStyle.Palace -> 0.10f * tall; else -> 0.24f * tall }
         if (style == VizStyle.Moons || style == VizStyle.Worldtree || style == VizStyle.Reactor || style == VizStyle.Palace) x.put("ground", g)
         if (style == VizStyle.City) flight(x)
-        if (style == VizStyle.Mirrorball || style == VizStyle.Crowd || style == VizStyle.Lasers || style == VizStyle.Tesla) {
+        if (style == VizStyle.Mirrorball || style == VizStyle.Crowd || style == VizStyle.Lasers || style == VizStyle.Tesla || style == VizStyle.Dancefloor || style == VizStyle.Vinyl || style == VizStyle.Groove) {
             x.put("wow", wow)
             if (style == VizStyle.Mirrorball) { spin = (spin + dt * (0.16f + 0.45f * m.loud + 0.30f * max(0f, hop) + 1.5f * wow)) % (200 * TAU); x.put("spin", spin) }
-            if (style == VizStyle.Lasers || style == VizStyle.Crowd) { val k = beat / 16 % 4; fan1 += ((if (k == 1 || k == 3) 1f else 0f) - fan1) * min(1f, dt * 1.6f); fan2 += ((if (k >= 2) 1f else 0f) - fan2) * min(1f, dt * 1.6f); x.put("figure", fan1, fan2) }
+            if (style == VizStyle.Lasers || style == VizStyle.Crowd || style == VizStyle.Dancefloor) { val k = beat / 16 % 4; fan1 += ((if (k == 1 || k == 3) 1f else 0f) - fan1) * min(1f, dt * 1.6f); fan2 += ((if (k >= 2) 1f else 0f) - fan2) * min(1f, dt * 1.6f); x.put("figure", fan1, fan2) }
+            if (style == VizStyle.Dancefloor || style == VizStyle.Groove) { val v = x.numbers.getOrPut("slow") { FloatArray(16) }; for (i in 0..15) v[i] = calm(i / 15f) }
+            if (style == VizStyle.Vinyl) { // A record keeps its speed: the music only nudges it, and the needle wanders inwards
+                spin = (spin + dt * (2.6f + 0.5f * m.loud + 0.35f * hop + 2.0f * wow)) % (200 * TAU); x.put("spin", spin); x.put("arm", 0.93f - 0.44f * fract(clock / 240f) + 0.004f * hop) }
+            if (style == VizStyle.Groove) wax(x.numbers.getOrPut("blob") { FloatArray(40) })
             if (style == VizStyle.Tesla) { for (i in 0 until 8) rings[i * 2] = min(30f, rings[i * 2] + dt); if (beat != ringBeat) { ringBeat = beat; rings[beat % 8 * 2] = 0f; rings[beat % 8 * 2 + 1] = 0.45f + 0.75f * m.bass }; rings.copyInto(x.numbers.getOrPut("wave") { FloatArray(16) }) }
         }
         if (!give(x)) q(0f, 0f, w, 0f, w, h, 0f, h, blend(DARK, tone(0.2f), 0.4f), DARK)
@@ -192,6 +196,18 @@ class HallStage(private val rnd: Random) : Halls() {
 
     // ---- The crowd in front of the stage. The stage is in Gallery.kt.
 
+    private val waxY = FloatArray(10) { 0.30f - 0.07f * it }; private val waxV = FloatArray(10); private val warm = FloatArray(10) { pick(it, 11) }; private val waxR = FloatArray(10) { 0.03f }
+    /** Lumps of wax: warm ones rise, cool ones sink, and loud notes make their own lump swell. */
+    private fun wax(o: FloatArray) {
+        for (i in 0 until 10) {
+            val q0 = i / 9f; val size = 0.030f + 0.026f * pick(i, 12); val l = calm(q0)
+            warm[i] = (warm[i] + dt * (if (waxY[i] > 0.22f) 0.20f + 0.75f * l + 0.5f * m.bass else if (waxY[i] < -0.24f) -0.42f else -0.055f + 0.10f * l)).coerceIn(-0.2f, 1.2f)
+            val push = (0.5f - warm[i]) * 0.34f * (0.7f + 0.9f * m.loud) - 0.55f * wow; waxV[i] += (push - waxV[i]) * min(1f, dt * 1.6f); waxY[i] += waxV[i] * dt
+            if (waxY[i] > 0.32f) { waxY[i] = 0.32f; waxV[i] = min(0f, waxV[i]) }; if (waxY[i] < -0.35f) { waxY[i] = -0.35f; waxV[i] = max(0f, waxV[i]) }
+            val r = size * (0.62f + 0.75f * l + 0.10f * hop) * (0.75f + 0.45f * smooth((waxY[i] + 0.35f) / 0.5f)); waxR[i] += (r - waxR[i]) * min(1f, dt * 5f)
+            val u = ((0.40f - waxY[i]) / 0.82f).coerceIn(0f, 1f); val room = max(0f, 0.155f + 0.040f * sin(u * 2.6f + 0.35f) - 0.110f * u * u - waxR[i] * 1.15f); o[i * 4] = room * sin(i * 2.4f + clock * (0.10f + 0.05f * pick(i, 13))) * 0.92f; o[i * 4 + 1] = waxY[i]; o[i * 4 + 2] = waxR[i]; o[i * 4 + 3] = q0
+        }
+    }
     private var spin = 0f; private var fan1 = 0f; private var fan2 = 0f; private val rings = FloatArray(16) { if (it % 2 == 0) 9f else 0f }; private var ringBeat = -1
     private var arms = 0.5f; private val pose = FloatArray(340)
 

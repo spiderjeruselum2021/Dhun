@@ -94,7 +94,7 @@ class Scenes(private val rnd: Random = Random.Default) : Figures() {
             VizStyle.Raga, VizStyle.Fifths, VizStyle.Tala, VizStyle.Print -> return music.draw(style, easel, mood, colours)
             VizStyle.Nebula, VizStyle.Collision, VizStyle.Ocean, VizStyle.Indraloka, VizStyle.Rainy, VizStyle.Samurai -> return worlds.draw(style, easel, mood, colours)
             VizStyle.Apsaras, VizStyle.Petals, VizStyle.Blossom, VizStyle.Jellyfish -> return dancers.draw(style, easel, mood, colours)
-            VizStyle.Pillars, VizStyle.Hologram, VizStyle.Cathedral, VizStyle.Drum, VizStyle.Reactor, VizStyle.Palace, VizStyle.Moons, VizStyle.Worldtree, VizStyle.Prisms, VizStyle.Strands, VizStyle.Comets, VizStyle.City, VizStyle.Mirrorball, VizStyle.Crowd, VizStyle.Lasers, VizStyle.Tesla -> return halls.draw(style, easel, mood, colours)
+            VizStyle.Pillars, VizStyle.Hologram, VizStyle.Cathedral, VizStyle.Drum, VizStyle.Reactor, VizStyle.Palace, VizStyle.Moons, VizStyle.Worldtree, VizStyle.Prisms, VizStyle.Strands, VizStyle.Comets, VizStyle.City, VizStyle.Mirrorball, VizStyle.Crowd, VizStyle.Lasers, VizStyle.Tesla, VizStyle.Dancefloor, VizStyle.Vinyl, VizStyle.Groove -> return halls.draw(style, easel, mood, colours)
             else -> if (style.painted) return painted.draw(style, easel, mood, colours)
         }
         if (!begin(easel, mood, colours)) return

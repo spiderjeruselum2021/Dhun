@@ -407,60 +407,7 @@ half4 main(float2 xy) {
 """,    
     // ---- The club
     
-    "dancefloor" to BASE + CLUB + """
-half4 main(float2 xy) {
-    float s = min(size.x, size.y); float2 p = (xy - size / 2.0 + 0.013) / s; float tall = size.y / s; float wide = size.x / s; float sky = -0.13 * tall; float y = p.y - sky; float3 c = float3(0.0); float px = 1.0 / s;
-    // The wall behind: a screen of light that shows the music, and its mirror image in the floor
-    float up = abs(y); float shown = y < 0.0 ? 1.0 : 0.38; float w = (p.x / wide + 0.5) * 24.0; float col = floor(w); float l = level(abs(col - 11.5) / 11.5 * 0.95); float roof = 0.37 * tall; float cells = 20.0; float h = up / roof * cells; float seg = floor(h); float lit = step(seg + 0.5, l * cells * 0.92 + 1.0); float2 f = abs(float2(fract(w), fract(h)) - 0.5);
-    float led = smoothstep(0.44, 0.36, f.x) * smoothstep(0.40, 0.30, f.y); float3 ink = lamp(seg / cells * 0.8 + beats * 0.125 + abs(col - 11.5) * 0.012); c += ink * led * (0.05 + lit * (0.42 + 0.65 * l)) * step(up, roof) * shown;
-    if (y > 0.0) {
-        // The floor: squares of light running away from us
-        float z = 0.30 / (y + 0.012); float2 g = float2(p.x * z * 4.4 + 0.5, z * 4.6 + 0.5); float2 id = floor(g); float2 e = abs(fract(g) - 0.5); float blur = clamp(z * z * px * 14.0, 0.015, 0.5); float ring = length(id - float2(0.0, 3.0)); float turn = mod(beats, 32.0); float two = floor(beats / 2.0);
-        float check = mod(id.x + id.y + two, 2.0); float wave = 0.5 + 0.5 * sin(ring * 1.35 - t * 4.2); float line1 = 0.5 + 0.5 * sin((id.x + id.y) * 1.1 + t * 3.0); float show = turn < 8.0 ? check : (turn < 16.0 ? wave : (turn < 24.0 ? line1 : (hash(id + two * 3.1) > 0.45 ? 1.0 : 0.0)));
-        float mine = level(hash(id * 1.3 + 2.0)); float on = show * (0.30 + 0.85 * mine) + 0.30 * kick * show; float tile = smoothstep(0.47, 0.47 - blur, max(e.x, e.y)); float soft1 = 1.0 - 0.55 * dot(e, e) * 4.0; float far = exp(-z * 0.13);
-        float3 q = lamp(hash(id + 0.5 * two) * 0.65 + ring * 0.05 + beats * 0.0625); c = c * 0.55 + (q * on * soft1 * tile * 1.15 + q * 0.035 * tile + q * on * 0.10) * far; c += float3(1.0) * pow(on * tile * soft1, 3.0) * 0.16 * far;
-    }
-    // Lamps under the roof, sweeping through the haze
-    for (int k = 0; k < 6; k++) {
-        float n = float(k); float2 o = float2((n - 2.5) / 5.4 * wide * 0.95, -0.52 * tall); float aim = 0.62 * sin(t * (0.62 + 0.07 * n) + n * 2.1) + (2.5 - n) * 0.07; float2 v = rot(p - o, aim); float len = max(v.y, 0.0); float side = abs(v.x) / (0.012 + len * 0.085); float on = 0.10 + 0.80 * level(n / 5.0); float3 q = lamp(n / 6.0 + beats * 0.125);
-        c += q * on * exp(-side * side * 1.6) * exp(-len * 0.95) * 0.42 * step(0.0, v.y); c += q * on * exp(-dot(p - o, p - o) * 260.0) * 1.3;
-    }
-    c += lamp(t * 0.02) * exp(-abs(y) * 13.0) * (0.10 + 0.25 * loud); return done(1.0 - exp(-c * 1.5), xy);
-}
-""",
     
-    "groove" to BASE + CLUB + """
-half4 main(float2 xy) {
-    float s = min(size.x, size.y); float2 p = (xy - size / 2.0 + 0.013) / s; if (size.x > size.y) p = float2(p.y, -p.x); float tall = max(size.x, size.y) / s; float3 c = float3(0.0);
-    // Broad ribbons in the taste of the seventies, bending round two slowly moving centres
-    float2 a = float2(-0.42 + 0.10 * sin(t * 0.21), -0.24 * tall + 0.06 * sin(t * 0.17)); float2 b = float2(0.44 + 0.10 * cos(t * 0.19), 0.24 * tall + 0.06 * cos(t * 0.23)); float ra = length(p - a); float rb = length(p - b); float k = smoothstep(-0.32, 0.32, ra - rb + 0.10 * sin(p.x * 3.0 + t * 0.4)); float bump = 0.016 * kick;
-    float f = mix(ra, 1.04 + 0.12 * sin(t * 0.13) - rb, k) + 0.035 * sin(p.x * 4.0 + p.y * 2.0 + t * 0.9) * (0.4 + loud) + bump; float wide = 0.086; float u = f / wide - t * 0.42; float i = floor(u); float g = u - i; float id = i - 7.0 * floor(i / 7.0); float l = level(id / 6.0); float px = 1.6 / s / wide;
-    float fat = 0.40 + 0.085 * l + 0.02 * kick; float d = abs(g - 0.5); float on = smoothstep(fat + px, fat - px, d); float round1 = 1.0 - pow(d / fat, 2.0) * 0.55; float3 ink = lamp(id / 7.0 * 0.62 + 0.02 + 0.0025 * beats);
-    c = mix(tone(0.2) * 0.07 + NIGHT * 0.5, ink * (0.42 + 0.62 * l + 0.14 * kick) * (0.55 + 0.45 * round1), on); c += on * float3(1.0) * pow(max(0.0, 1.0 - abs(g - 0.5 + 0.20) * 7.0), 2.0) * (0.10 + 0.22 * l);
-    return done(c, xy);
-}
-""",
-    "vinyl" to BASE + CLUB + """
-half4 main(float2 xy) {
-    float s = min(size.x, size.y); float fit = mix(1.0, 1.24, smoothstep(1.5, 1.9, size.y / size.x)); float2 p = (xy - size / 2.0 + 0.013) / s * fit; float r = length(p) + 1e-5; float a = atan(p.y, p.x); float px = 1.0 / s; float R = 0.455; float spin = t * 1.15; float far = length(size) / s * 0.5; float3 c = NIGHT * (1.1 - 0.5 * r);
-    // Around the record: rings of light that leave it on the beat, and the notes standing in a circle
-    float q = clamp((r - R) / max(0.05, far - R), 0.0, 1.0); float ring = 0.5 + 0.5 * cos(r * 34.0 - t * 5.0); c += lamp(r * 0.7 - t * 0.05) * pow(ring, 7.0) * (0.04 + 0.42 * level(q)) * (1.0 - 0.5 * q) * step(R, r); float w = a / 6.2831853 * 72.0; float l0 = level(abs(fract(a / 6.2831853 + 0.25) * 2.0 - 1.0)); float top = R + 0.022 + 0.20 * l0; c += lamp(a / 6.2831853 + t * 0.03) * smoothstep(0.38, 0.28, abs(fract(w) - 0.5)) * smoothstep(top + px, top - px, r) * smoothstep(R + 0.012, R + 0.016, r) * (0.55 + 0.6 * l0);
-    float in1 = smoothstep(R + px, R - px, r);
-    if (r < R + 0.01) {
-        // The record: fine grooves, louder ones brighter, and the two bright fans that light makes on them
-        float g = clamp((r - 0.165) / (R - 0.185), 0.0, 1.0); float l = level(g * 0.95); float fine = 0.5 + 0.5 * sin(r * 1500.0 * min(1.0, s / 900.0)); float song = smoothstep(0.012, 0.0, abs(fract(g * 5.0 + 0.02) - 0.02) * 0.2); float wob = 0.5 + 0.5 * sin(r * 210.0 + sin((a - spin) * 3.0) * 1.2);
-        float3 d = float3(0.018, 0.020, 0.030) * (0.7 + 0.5 * fine) * (1.0 - 0.6 * song); float fan = pow(abs(cos(a + 0.75 + 0.05 * sin(r * 40.0))), 26.0); float fan2 = pow(abs(cos(a - 0.62)), 60.0); d += (mix(float3(0.8, 0.86, 1.0), lamp(0.55 + g * 0.3), 0.45) * fan * 0.34 + lamp(0.1 + g * 0.4) * fan2 * 0.42) * (0.55 + 0.45 * fine) * (0.55 + 0.45 * wob) * (1.0 - 0.7 * song);
-        d += lamp(g * 0.8 + beats * 0.0625) * l * l * (0.16 + 0.24 * wob) * smoothstep(0.0, 0.03, g) * smoothstep(1.0, 0.97, g); d += lamp(g * 0.8 + 0.4) * 0.45 * kick * exp(-abs(g - (1.0 - kick)) * 26.0);
-        float rim = smoothstep(0.006, 0.0, abs(r - R + 0.007)); d += float3(0.5, 0.55, 0.7) * rim * (0.20 + 0.6 * fan);
-        // The label turns, so you can see the record is moving
-        float2 v = rot(p, -spin); float b = atan(v.y, v.x); float lab = smoothstep(0.150 + px, 0.150 - px, r); float ray = b / 6.2831853 * 16.0; float e = abs(fract(ray) - 0.5) * 6.2831853 / 16.0 * r; float cut = smoothstep(0.25 * 6.2831853 / 16.0 * r - px, 0.25 * 6.2831853 / 16.0 * r + px, e); float3 face = mix(tone(0.12), tone(0.85), cut) * (0.62 + 0.25 * loud + 0.15 * kick); face = mix(face, tone(0.5) * 0.9, smoothstep(0.086 + px, 0.086 - px, r)); face = mix(face, float3(0.97), smoothstep(0.005, 0.005 - px * 1.5, abs(r - 0.092))); face = mix(face, float3(0.97), smoothstep(0.004, 0.004 - px * 1.5, abs(r - 0.141)));
-        // Dhun's own mark on the label: five notes of different height
-        float2 k = v / 0.052; float bar = floor(k.x * 2.5 + 2.5); float inside = step(abs(k.x), 1.0); float tall = 0.30 + 0.60 * level(bar / 4.0); float bx = abs(fract(k.x * 2.5 + 2.5) - 0.5); face = mix(face, float3(0.06, 0.07, 0.14), inside * smoothstep(0.34, 0.26, bx) * smoothstep(tall + 0.04, tall - 0.04, abs(k.y))); face *= 1.0 + 0.35 * fan;
-        d = mix(d, face, lab); float pin = smoothstep(0.0095 + px, 0.0095 - px, r); d = mix(d, float3(0.75, 0.78, 0.86) * (0.6 + 0.4 * smoothstep(0.01, -0.01, p.x + p.y)), pin); c = mix(c, d, in1);
-    }
-    return done(c, xy);
-}
-""",
     // The panda, modelled in three dimensions and lit by its own two blades. Everything round it is drawn by PandaStage.
     "panda" to BASE + MUSIC + """
 uniform float4 view;
