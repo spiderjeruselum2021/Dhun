@@ -15,19 +15,19 @@ data class Trait(val category: String?, val mood: String?, val bpm: Int) {
 /** Visuals for one kind of music: for its quiet passages, and for its loud ones. */
 private class Suit(val calm: List<VizStyle>, val wild: List<VizStyle>)
 
-private val filmy = Suit(listOf(VizStyle.Rangoli, VizStyle.Palace, VizStyle.Apsaras, VizStyle.Boats, VizStyle.Silk, VizStyle.Blossom), listOf(VizStyle.Holi, VizStyle.Mirrorball, VizStyle.Crowd, VizStyle.Dancefloor, VizStyle.Indraloka, VizStyle.Kaleido, VizStyle.Rangoli))
-private val rooted = Suit(listOf(VizStyle.Boats, VizStyle.Sitar, VizStyle.Lake, VizStyle.Worldtree, VizStyle.Aurora, VizStyle.Raga), listOf(VizStyle.Fire, VizStyle.Holi, VizStyle.Tala, VizStyle.Apsaras, VizStyle.Rangoli, VizStyle.Comets))
-private val sacred = Suit(listOf(VizStyle.Rangoli, VizStyle.Raga, VizStyle.Sitar, VizStyle.Lake, VizStyle.Palace, VizStyle.Boats, VizStyle.Fibonacci), listOf(VizStyle.Indraloka, VizStyle.Tala, VizStyle.Apsaras, VizStyle.Golden, VizStyle.Fire))
+private val filmy = Suit(listOf(VizStyle.Harbour, VizStyle.Rangoli, VizStyle.Palace, VizStyle.Apsaras, VizStyle.Boats, VizStyle.Silk, VizStyle.Blossom), listOf(VizStyle.Holi, VizStyle.Mirrorball, VizStyle.Crowd, VizStyle.Dancefloor, VizStyle.Indraloka, VizStyle.Kaleido, VizStyle.Rangoli))
+private val rooted = Suit(listOf(VizStyle.Harbour, VizStyle.Boats, VizStyle.Sitar, VizStyle.Lake, VizStyle.Worldtree, VizStyle.Aurora, VizStyle.Raga), listOf(VizStyle.Fire, VizStyle.Holi, VizStyle.Tala, VizStyle.Apsaras, VizStyle.Rangoli, VizStyle.Comets))
+private val sacred = Suit(listOf(VizStyle.Summit, VizStyle.Harbour, VizStyle.Rangoli, VizStyle.Raga, VizStyle.Sitar, VizStyle.Lake, VizStyle.Palace, VizStyle.Boats, VizStyle.Fibonacci), listOf(VizStyle.Indraloka, VizStyle.Tala, VizStyle.Apsaras, VizStyle.Golden, VizStyle.Fire))
 private val tender = Suit(listOf(VizStyle.Ripples, VizStyle.Rainy, VizStyle.Boats, VizStyle.Blossom, VizStyle.Lake, VizStyle.Strands, VizStyle.Aurora), listOf(VizStyle.Petals, VizStyle.Street, VizStyle.Veils, VizStyle.Jellyfish, VizStyle.Fire))
-private val pop = Suit(listOf(VizStyle.Vinyl, VizStyle.Glass, VizStyle.Chrome, VizStyle.Threads, VizStyle.Groove), listOf(VizStyle.Crowd, VizStyle.City, VizStyle.Lightroom, VizStyle.Panda, VizStyle.Kaleido, VizStyle.Gielis, VizStyle.Dancefloor))
+private val pop = Suit(listOf(VizStyle.Vinyl, VizStyle.Glass, VizStyle.Chrome, VizStyle.Threads, VizStyle.Groove), listOf(VizStyle.Crowd, VizStyle.City, VizStyle.Lightroom, VizStyle.Blades, VizStyle.Kaleido, VizStyle.Gielis, VizStyle.Dancefloor))
 private val dance = Suit(listOf(VizStyle.Ledtunnel, VizStyle.Reactor, VizStyle.Hologram, VizStyle.Mirrors, VizStyle.Tunnel), listOf(VizStyle.Lasers, VizStyle.Crowd, VizStyle.Dancefloor, VizStyle.Squares, VizStyle.Tesla, VizStyle.Lightroom, VizStyle.Rain))
 private val street = Suit(listOf(VizStyle.Vinyl, VizStyle.Street, VizStyle.Groove, VizStyle.Rainy), listOf(VizStyle.City, VizStyle.Skyline, VizStyle.Pillars, VizStyle.Rain, VizStyle.Blocks))
-private val rock = Suit(listOf(VizStyle.Ridges, VizStyle.Web, VizStyle.Euler, VizStyle.Tunnel), listOf(VizStyle.Fire, VizStyle.Tesla, VizStyle.Lasers, VizStyle.Ride, VizStyle.Crowd, VizStyle.Warp))
-private val screen = Suit(listOf(VizStyle.Creation, VizStyle.Nebula, VizStyle.Moons, VizStyle.Symphony, VizStyle.Lake, VizStyle.Aurora), listOf(VizStyle.Cathedral, VizStyle.Horizon, VizStyle.Collision, VizStyle.Einstein, VizStyle.Tunnel, VizStyle.Fire))
-private val games = Suit(listOf(VizStyle.Falling, VizStyle.Blossom, VizStyle.Moons, VizStyle.Conway, VizStyle.Rain), listOf(VizStyle.Samurai, VizStyle.Ride, VizStyle.Panda, VizStyle.Cathedral, VizStyle.Warp, VizStyle.City, VizStyle.Neon))
+private val rock = Suit(listOf(VizStyle.Ridges, VizStyle.Web, VizStyle.Euler, VizStyle.Tunnel), listOf(VizStyle.Fire, VizStyle.Tesla, VizStyle.Lasers, VizStyle.Stairs, VizStyle.Crowd, VizStyle.Warp))
+private val screen = Suit(listOf(VizStyle.Summit, VizStyle.Creation, VizStyle.Nebula, VizStyle.Moons, VizStyle.Symphony, VizStyle.Lake, VizStyle.Aurora), listOf(VizStyle.Cathedral, VizStyle.Horizon, VizStyle.Collision, VizStyle.Einstein, VizStyle.Tunnel, VizStyle.Fire))
+private val games = Suit(listOf(VizStyle.Falling, VizStyle.Blossom, VizStyle.Moons, VizStyle.Conway, VizStyle.Rain), listOf(VizStyle.Samurai, VizStyle.Stairs, VizStyle.Blades, VizStyle.Cathedral, VizStyle.Warp, VizStyle.City, VizStyle.Neon))
 private val still = Suit(listOf(VizStyle.Ripples, VizStyle.Lissajous, VizStyle.Lorenz, VizStyle.Fibonacci, VizStyle.Silk, VizStyle.Ocean, VizStyle.Mandelbrot, VizStyle.Aurora), listOf(VizStyle.Penrose, VizStyle.Chladni, VizStyle.Poincare, VizStyle.River, VizStyle.Turing))
 private val jazz = Suit(listOf(VizStyle.Vinyl, VizStyle.Rainy, VizStyle.Skyline, VizStyle.Ripples), listOf(VizStyle.Groove, VizStyle.Fifths, VizStyle.Mirrorball, VizStyle.Street))
-private val small = Suit(listOf(VizStyle.Falling, VizStyle.Jellyfish, VizStyle.Fibonacci, VizStyle.Blossom), listOf(VizStyle.Panda, VizStyle.Ride, VizStyle.Paint, VizStyle.Kaleido, VizStyle.Holi))
+private val small = Suit(listOf(VizStyle.Falling, VizStyle.Jellyfish, VizStyle.Fibonacci, VizStyle.Blossom), listOf(VizStyle.Blades, VizStyle.Stairs, VizStyle.Paint, VizStyle.Kaleido, VizStyle.Holi))
 private val open = Suit(listOf(VizStyle.Boats, VizStyle.Worldtree, VizStyle.Lake, VizStyle.Fire, VizStyle.Tree), listOf(VizStyle.Fire, VizStyle.Samurai, VizStyle.Kaleido, VizStyle.Comets, VizStyle.Paint))
 
 private fun suitOf(category: String?): Suit? = when (category) {
@@ -58,7 +58,7 @@ private val VIM: Map<VizStyle, Float> by lazy {
 fun vim(s: VizStyle) = VIM.getValue(s)
 
 /** These need a steady beat to make sense. */
-private val STEADY = setOf(VizStyle.Tala, VizStyle.Dancefloor, VizStyle.Panda, VizStyle.Vinyl)
+private val STEADY = setOf(VizStyle.Tala, VizStyle.Dancefloor, VizStyle.Blades, VizStyle.Vinyl)
 
 /** From 0 to about 1: how well a visual suits a song at a moment that is [lively]. */
 fun suits(s: VizStyle, song: Trait, lively: Float, liked: Set<VizStyle> = emptySet()): Float {

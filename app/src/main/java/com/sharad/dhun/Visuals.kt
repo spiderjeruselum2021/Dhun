@@ -123,10 +123,10 @@ private fun mix(p: List<Color>, t: Float): Color = if (p is Rainbow) Color(rainb
 private fun dot(i: Int, j: Int = 0): Float { val x = sin(i * 127.1f + j * 311.7f) * 43758.547f; return x - kotlin.math.floor(x) }
 
 private val SHARP = setOf(VizStyle.Pools, VizStyle.Chrome, VizStyle.Mandelbrot, VizStyle.Turing)
-    .plus(VizStyle.entries.filter { it.chip }).plus(VizStyle.Panda).plus(VizStyle.Ride).plus(listOf(VizStyle.Ocean, VizStyle.Indraloka, VizStyle.Samurai)).plus(METERS)
+    .plus(VizStyle.entries.filter { it.chip }).plus(listOf(VizStyle.Ocean, VizStyle.Indraloka, VizStyle.Samurai)).plus(METERS)
     .plus(VizStyle.entries.filter { it.maths })
 /** How sharp a visual is drawn at best. Nothing in a cloud has an edge, so the nebula needs only half, which is four times less work. */
-private fun finest(s: VizStyle) = when (s) { VizStyle.Nebula -> 0.62f; VizStyle.City, VizStyle.Dancefloor -> 0.75f; VizStyle.Threads, VizStyle.Street, VizStyle.Web -> 0.62f; VizStyle.Tesla, VizStyle.Mirrorball, VizStyle.Groove, VizStyle.Symphony, VizStyle.Creation, VizStyle.Squares, VizStyle.Lake, VizStyle.Silk, VizStyle.Plume -> 0.8f; else -> 1f }
+private fun finest(s: VizStyle) = when (s) { VizStyle.Nebula -> 0.62f; VizStyle.City, VizStyle.Dancefloor, VizStyle.Blades, VizStyle.Harbour, VizStyle.Summit -> 0.75f; VizStyle.Threads, VizStyle.Street, VizStyle.Web, VizStyle.Stairs -> 0.62f; VizStyle.Tesla, VizStyle.Mirrorball, VizStyle.Groove, VizStyle.Symphony, VizStyle.Creation, VizStyle.Squares, VizStyle.Lake, VizStyle.Silk, VizStyle.Plume -> 0.8f; else -> 1f }
 private val NIGHT = Color(0xFF080A1C)
 
 /** Holds everything that changes from frame to frame. */
@@ -197,6 +197,7 @@ private class Engine {
 
     private var heardAt = 0L
     private var arch = Rainbow(0f)
+    val dance = Dance()
     private val paints = HashMap<VizStyle, List<Color>>()
     /** The rainbow moves; all other colours stay as they are given. */
     private fun inks(v: Viz, given: List<Color>) = if (v.style.painted && !v.dye) paints.getOrPut(v.style) { PAINTS.getValue(v.style).map { Color(it) } } else if (v.colours == VizColours.Rainbow) arch else given
@@ -268,6 +269,7 @@ private class Engine {
             beatIn()
             t += dt * (v.fall / 1.6f).coerceIn(0.4f, 2.2f) * (if (playing) (0.35f + 1.5f * loud) * telling.pace else 0.12f)
         }
+        if (v.style == VizStyle.Neon) { for (i in 0..2) dance.ink[i] = colours[i].toArgb(); dance.step(dt, playing, mood.soon, beat && !v.gentle, kick, min(1f, bass), story.drop) }
         when (v.style) {
             VizStyle.Ridges -> {
                 sinceRow += dt
@@ -760,7 +762,7 @@ fun Visual(song: Song?, cover: Color?, viz: Viz, isPlaying: Boolean, modifier: M
         }
     }
     Box(modifier.clipToBounds().background(Color(0xFF080A1C)).semantics { contentDescription = "${viz.style.label} moving with the music" }, contentAlignment = Alignment.Center) {
-        if (viz.style == VizStyle.Neon) NeonView(isPlaying) { if (frame >= 0) engine.kick else 0f }
+        if (viz.style == VizStyle.Neon) NeonView(isPlaying, engine.dance) { if (frame >= 0) engine.kick else 0f }
         if (viz.style == VizStyle.Video) Shared.clip?.let { ClipView(it, isPlaying, Shared.clipWhole) { if (frame >= 0 && Shared.clipRain) engine.kick else 0f } }
         if (viz.style == VizStyle.Glitch) BoxWithConstraints(Modifier.fillMaxSize().clipToBounds().drawWithContent { if (frame >= 0) with(engine) { tear { this@drawWithContent.drawContent() } } }, contentAlignment = Alignment.Center) { Cover(song, Modifier.requiredSize(maxOf(maxWidth, maxHeight)), 0.dp) }
         Canvas(Modifier.fillMaxSize()) {
@@ -788,8 +790,11 @@ fun nextStyle(v: Viz, by: Int): Viz {
 fun randomViz(v: Viz): Viz = Shared.favRound().let { if (it.isNotEmpty()) rollFavourite(v, it, Random) else rollViz(v, Random) }
 
 /** Draws rain and soft light on an Android canvas. */
-private class CanvasPen : Pen {
+internal class CanvasPen : Pen {
     lateinit var on: android.graphics.Canvas
+    /** Whether everything is added to what is underneath, as light is. */
+    var add = false
+        set(v) { field = v; paint.blendMode = if (v) android.graphics.BlendMode.PLUS else android.graphics.BlendMode.SRC_OVER }
     private val path = android.graphics.Path()
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply { strokeCap = Paint.Cap.ROUND; strokeJoin = Paint.Join.ROUND }
     private val spot = android.graphics.RectF()

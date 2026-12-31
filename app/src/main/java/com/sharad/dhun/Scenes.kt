@@ -67,12 +67,13 @@ abstract class Figures : Strokes() {
 }
 
 class Scenes(private val rnd: Random = Random.Default) : Figures() {
-    private val dojo by lazy { PandaStage(rnd) }
+    private val blades by lazy { BladeStage(rnd) }
     private val paint by lazy { PaintStage(rnd) }
     private val well by lazy { WellStage(rnd) }
     private val warp by lazy { WarpStage() }
     private val greek by lazy { GreekStage() }
-    private val ride by lazy { RideStage(rnd) }
+    private val shrines by lazy { ShrineStage(rnd) }
+    private val stairs by lazy { StairStage(rnd) }
     private val solids by lazy { SolidStage() }
     private val curves by lazy { CurveStage(rnd) }
     private val music by lazy { MusicStage() }
@@ -83,12 +84,13 @@ class Scenes(private val rnd: Random = Random.Default) : Figures() {
 
     fun draw(style: VizStyle, easel: Easel, mood: Mood, colours: IntArray) {
         when (style) {
-            VizStyle.Panda -> return dojo.draw(easel, mood, colours)
+            VizStyle.Blades -> return blades.draw(easel, mood, colours)
             VizStyle.Paint -> return paint.draw(easel, mood, colours)
             VizStyle.Well -> return well.draw(easel, mood, colours)
             VizStyle.Warp -> return warp.draw(easel, mood, colours)
             VizStyle.Greek -> return greek.draw(easel, mood, colours)
-            VizStyle.Ride -> return ride.draw(easel, mood, colours)
+            VizStyle.Stairs -> return stairs.draw(easel, mood, colours)
+            VizStyle.Harbour, VizStyle.Summit -> return shrines.draw(style, easel, mood, colours)
             VizStyle.Mobius, VizStyle.Knots, VizStyle.Plato -> return solids.draw(style, easel, mood, colours)
             VizStyle.Rose, VizStyle.Gielis, VizStyle.Wolfram, VizStyle.Tree -> return curves.draw(style, easel, mood, colours)
             VizStyle.Raga, VizStyle.Fifths, VizStyle.Tala, VizStyle.Print -> return music.draw(style, easel, mood, colours)

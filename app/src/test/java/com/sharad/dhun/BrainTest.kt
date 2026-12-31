@@ -200,7 +200,7 @@ class BrainTest {
         class Check(override val w: Float, override val h: Float, val chip: Boolean = false) : Easel {
             override fun effect(x: Effect): Boolean { for (v in x.numbers.values) for (f in v) assertTrue(x.name, f.isFinite()); assertTrue(x.name, x.name in EFFECTS); if (chip) drawn++; return chip }
             override var add = false; var drawn = 0
-            private fun ok(xy: FloatArray, n: Int) { drawn++; assertTrue(n in 2..xy.size); for (i in 0 until n) assertTrue("${w}x$h at $i of $n: ${xy[i]}", xy[i].isFinite() && kotlin.math.abs(xy[i]) < 40_000) }
+            private fun ok(xy: FloatArray, n: Int) { drawn++; assertTrue(n in 2..xy.size); for (i in 0 until n) if (!(xy[i].isFinite() && kotlin.math.abs(xy[i]) < 40_000)) throw AssertionError("${w}x$h at $i of $n: ${xy[i]}") }
             override fun dots(xy: FloatArray, n: Int, wide: Float, colour: Int) = ok(xy, n)
             override fun mesh(xy: FloatArray, n: Int, colours: IntArray) { ok(xy, n); assertEquals(0, n % 6) }
             override fun picture(px: IntArray, w: Int, h: Int) { drawn++; assertEquals(w * h, px.size) }
@@ -208,7 +208,7 @@ class BrainTest {
         assertEquals(VizStyle.entries.toSet() - VizStyle.Video, IDEAS.keys)
         for (s in VizStyle.entries.filter { it.chip }) assertTrue(s.name, s.name.lowercase() in EFFECTS)
         for (s in VizStyle.entries.filter { it.maths && !it.chip || it in METERS }) for ((w, h) in listOf(1080f to 2400f, 2960f to 1848f, 300f to 300f, 640f to 90f, 60f to 400f)) {
-            val p = Patterns(kotlin.random.Random(2)); val p2 = Physics(kotlin.random.Random(2)); val p3 = Scenes(kotlin.random.Random(2)); val p4 = ClassicStage(); val m = Mood(); val c = Check(w, h, s >= VizStyle.Panda && w > h); m.dt = 0.03f
+            val p = Patterns(kotlin.random.Random(2)); val p2 = Physics(kotlin.random.Random(2)); val p3 = Scenes(kotlin.random.Random(2)); val p4 = ClassicStage(); val m = Mood(); val c = Check(w, h, s >= VizStyle.Dna && w > h); m.dt = 0.03f
             for (i in 0 until 60) { val l = if (i % 3 == 0) 0f else 1f; m.bars.fill(l); m.loud = l; m.bass = l; m.kick = l; m.beats = i / 2; m.soon = if (i % 9 == 4) 0.25f else -1f; m.snap = l; m.hat = l; m.home = i / 7 % 12; for (k in 0 until 12) m.notes[k] = if ((i + k) % 3 == 0) l else 0f; m.t += if (i % 20 == 0) 60f else 0.05f; val was = c.drawn; val inks = if (i % 2 == 0) intArrayOf(-1, -256, -65536) else intArrayOf(-1, -256, -65536, (i / 60f).toRawBits()); if (s in METERS) { if (i == 9) m.bars = FloatArray(64) { it / 64f }; if (i == 20) m.bars = FloatArray(8); m.tops = if (i % 4 == 0) null else FloatArray(m.bars.size) { 0.5f }; for (k in 0..128) m.wave[k] = l * kotlin.math.sin(k * 0.3f); p4.draw(s, c, m, inks) } else if (s.ordinal < VizStyle.Poincare.ordinal) p.draw(s, c, m, inks) else if (s >= VizStyle.Dna) p3.draw(s, c, m, inks) else p2.draw(s, c, m, inks); assertTrue("$s $w x $h", c.drawn > was) }
         }
     }
@@ -281,7 +281,7 @@ class BrainTest {
         assertEquals(Family.entries.toSet(), SHELVES.keys); val all = SHELVES.values.flatten()
         assertEquals(all.groupBy { it }.filter { it.value.size > 1 }.keys, emptySet<VizStyle>()); assertEquals(VizStyle.entries.toSet(), all.toSet()); assertTrue(SHELVES.values.all { it.size >= 4 })
         // Visuals that were taken out lead to the one that replaced them, and unknown names to none
-        for (n in listOf("Spotlights", "Stars", "Plasma", "Fountain", "Plates")) { assertTrue(n, styleNamed(n) != null); assertTrue(VizStyle.entries.none { it.name == n }) }
+        for (n in listOf("Spotlights", "Stars", "Plasma", "Fountain", "Plates", "Panda", "Ride")) { assertTrue(n, styleNamed(n) != null); assertTrue(VizStyle.entries.none { it.name == n }) }
         assertEquals(null, styleNamed("Nothing")); assertEquals(VizStyle.Chladni, Viz.load("true|Plates|Cyber|200.0|330.0|28|1.0|1.6|true|0.1").style)
     }
 
@@ -300,6 +300,12 @@ class BrainTest {
         assertEquals(VizStyle.Koch, pickFor(song, 0.5f, listOf(VizStyle.Koch), listOf(VizStyle.Koch), emptySet(), setOf(VizStyle.Koch), r))
     }
 
+    @Test fun theStairsAlwaysJoin() {
+        // Two landings side by side never differ by more than one flight, and every landing has ways up or down and on the level
+        for (i in -9..9) for (k in -9..9) { val round = listOf(1 to 0, -1 to 0, 0 to 1, 0 to -1).map { landing(i + it.first, k + it.second) - landing(i, k) }; assertTrue(round.all { it in -1..1 }); assertTrue(round.any { it != 0 }); assertTrue(round.any { it == 0 }) }
+        assertEquals(landing(3, 5), landing(3 - 64, 5 + 64))
+    }
+
     @Test fun journeysNeverStandStill() {
         val r = kotlin.random.Random(5)
         for (t in Trip.entries) { assertTrue(t == Trip.Everywhere || t == Trip.Song || (t.calm + t.wild).distinct().size >= 6); val past = arrayListOf(VizStyle.Bars); repeat(60) { val n = nextStop(t, it % 3 == 0, past, visuals(), r); assertTrue(past.last() != n); if (t != Trip.Everywhere && t != Trip.Song) assertTrue(n in t.calm + t.wild); past += n } }
@@ -315,7 +321,7 @@ class BrainTest {
     }
 
     @Test fun olderSettingsStillLoad() {
-        val old = Viz.load("true|Ride|Cyber|200.0|330.0|28|1.2|1.6|true|0.2|Song"); assertEquals(VizStyle.Ride, old.style); assertEquals(0.2f, old.delay, 0f); assertEquals(Viz().life, old.life, 0f)
+        val old = Viz.load("true|Ride|Cyber|200.0|330.0|28|1.2|1.6|true|0.2|Song"); assertEquals(VizStyle.Stairs, old.style); assertEquals(0.2f, old.delay, 0f); assertEquals(Viz().life, old.life, 0f)
         val new = Viz(colours = VizColours.Rainbow, low = 1.5f, sense = 0.7f, gentle = true, delay = -0.05f); assertEquals(new, Viz.load(new.save()))
         // Red, green and violet, all clear colours
         assertTrue((rainbow(0f, 0f) shr 16 and 255) > 240); assertTrue((rainbow(0.4f, 0f) shr 8 and 255) > 240); assertEquals(rainbow(0f, 0f), rainbow(0f, 1f))
@@ -591,5 +597,42 @@ class BrainTest {
         val prints = songs.associate { it.path to IntArray(460) { r.nextInt(1 shl 24) } }
         val t = System.nanoTime(); findDuplicates(songs, emptyList(), prints = prints); val ms = (System.nanoTime() - t) / 1_000_000
         println("4000 songs in $ms ms"); assertTrue("$ms", ms < 15_000)
+    }
+
+    /** Plays a made-up song to the dancer and gives how far, in thousandths of a second, her movements were from each beat after the first seconds. */
+    private fun danceTo(bpm: Float, wobble: Float = 0f, then: Float = bpm): List<Float> {
+        val d = Dance(); val r = kotlin.random.Random(3); val late = ArrayList<Float>(); var at = 0.13f; var t = 0f; var told = false; var next = 0.4f; var last = 0f; var sent = 1f; var changes = 0; val dt = 1 / 60f
+        while (t < 60f) {
+            var soon = -1f; if (!told && next - t < 0.25f) { told = true; soon = next - t + wobble * (r.nextFloat() - 0.5f) }
+            d.shown = (at % 20f * 1e6f).toLong(); d.place(at % 20f); d.step(dt, true, maxOf(-1f, soon), false, 0f, 0f, 0f)
+            assertTrue("${d.rate}", d.rate in 0.6f..1.7f); if (d.rate != sent) { changes++; assertTrue("${d.rate} after $sent", kotlin.math.abs(d.rate - sent) < 0.62f); sent = d.rate }
+            if (next < t + dt) { val b = (at + (next - t) * d.rate) / DANCE_BEAT; if (t > 10f && (t < 30f || t > 40f)) late += (b - kotlin.math.round(b)) * DANCE_BEAT / d.rate * 1000; next += 60f / (if (t < 30f) bpm else then); told = false }
+            at += d.rate * dt; assertTrue(at > last); last = at; t += dt
+        }
+        assertTrue("$changes", changes <= 180); return late
+    }
+
+    @Test fun theDancerKeepsTime() {
+        for (bpm in listOf(63f, 75f, 90f, 105f, 120f, 128f, 140f, 160f, 174f)) for (w in listOf(0f, 0.03f)) {
+            val l = danceTo(bpm, w).map { kotlin.math.abs(it) }.sorted(); println("dancer at $bpm, wobble $w: mean ${l.average().toInt()} ms, 95 of 100 within ${l[l.size * 95 / 100].toInt()} ms, worst ${l.last().toInt()} ms")
+            assertTrue("$bpm $w ${l.last()}", l[l.size * 95 / 100] < 45f)
+        }
+        val l = danceTo(90f, 0f, 140f).map { kotlin.math.abs(it) }; assertTrue("${l.max()}", l.max() < 45f)
+        // No music, no change of pace; and without a beat she keeps moving calmly
+        val d = Dance(); repeat(300) { d.step(1 / 60f, false, -1f, false, 0f, 0f, 0f) }; assertEquals(1f, d.rate); repeat(600) { d.step(1 / 60f, true, -1f, false, 0f, 0f, 0f) }; assertEquals(0.9f, d.rate, 0.02f)
+    }
+
+    @Test fun theBatIsFound() {
+        val b = java.nio.ByteBuffer.allocate(8 + 4 * 12); b.putInt(4); b.putInt(400_000)
+        for (i in 0..3) { b.putInt(i * 100_000); for (v in listOf(600 + i * 20, 100, 600, 220)) b.putShort((v * 8).toShort()) }
+        val t = BatTrack(b.array()); assertEquals(0.4f, t.length); assertEquals(listOf(0, 0, 1, 3, 3), listOf(0L, 99_999L, 100_000L, 300_000L, 9_000_000L).map { t.picture(it) }); assertEquals(640f, t.at(2, 0))
+        // The light stays with the bat and is brighter on the beat
+        val d = Dance(); d.track = t; d.shown = 200_000L
+        fun light(): Pair<Float, Float> { var sum = 0f; var x = 0f; batLight(object : Pen {
+            override fun line(p: FloatArray, n: Int, width: Float, argb: Int) {}
+            override fun glow(x0: Float, y: Float, rx: Float, ry: Float, argb: Int) { if (y < 640) { val a = (argb ushr 24).toFloat(); sum += a; x += a * x0 } }
+        }, 2f, d); return sum to x / maxOf(1f, sum) }
+        d.step(1 / 60f, true, -1f, true, 0f, 0.3f, 0f); val calm = light().first; d.step(1 / 60f, true, -1f, true, 1f, 0.3f, 0f); val hit = light()
+        assertTrue("$calm ${hit.first}", hit.first > calm * 5); assertEquals(1255f, hit.second, 40f); assertTrue(d.sparks.any { it[4] < it[5] })
     }
 }

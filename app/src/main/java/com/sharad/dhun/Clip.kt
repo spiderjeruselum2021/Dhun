@@ -5,6 +5,7 @@ import android.net.Uri
 import android.view.TextureView
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
@@ -14,6 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -25,20 +27,22 @@ import androidx.media3.common.Player
 import androidx.media3.common.VideoSize
 import androidx.media3.exoplayer.ExoPlayer
 
-/** The dancer in the rain comes with Dhun. She dances forwards and then back, so the loop has no visible join. */
+/** The dancer in the rain comes with Dhun. Her clip always runs forwards and its end leads into its start. [dance] sets its pace, so that she moves with the music. */
 @Composable
-fun NeonView(playing: Boolean, beat: () -> Float) = Box(Modifier.fillMaxSize()) {
+fun NeonView(playing: Boolean, dance: Dance, beat: () -> Float) = Box(Modifier.fillMaxSize()) {
+    val ctx = LocalContext.current
+    remember(dance) { BatTrack(ctx.resources.openRawResource(R.raw.neon_bat).use { it.readBytes() }).also { dance.track = it } }
     // Her first pose stands behind the video, so she is there at once, and also when nothing is playing
     androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(R.drawable.neon_rain_still), null, Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
-    ClipView("android.resource://${LocalContext.current.packageName}/${R.raw.neon_rain}", playing, false, beat)
+    ClipView("android.resource://${ctx.packageName}/${R.raw.neon_rain}", playing, false, dance, beat)
 }
 
 /** The videos on screen, newest last. Phones have few video decoders, so only the newest one plays, such as the full screen over the player. */
 private val onScreen = mutableStateListOf<Any>()
 
-/** Plays a video round and round, silently, at its own quality. [whole] shows all of it, otherwise it fills the space. [beat] is how strongly the music is hitting, from 0 to 1. */
+/** Plays a video round and round, silently, at its own quality. [whole] shows all of it, otherwise it fills the space. [dance] keeps the clip in time with the music and lights the dancer's bat. [beat] is how strongly the music is hitting, from 0 to 1. */
 @Composable
-fun ClipView(uri: String, playing: Boolean, whole: Boolean, beat: () -> Float) {
+fun ClipView(uri: String, playing: Boolean, whole: Boolean, dance: Dance? = null, beat: () -> Float) {
     val ctx = LocalContext.current
     var shape by remember(uri) { mutableFloatStateOf(0f) }
     var broken by remember(uri) { mutableStateOf(false) }
@@ -58,6 +62,8 @@ fun ClipView(uri: String, playing: Boolean, whole: Boolean, beat: () -> Float) {
                 }
                 override fun onRenderedFirstFrame() { android.util.Log.i("dhun", "clip: first picture"); again = 0 }
             })
+            // The bat's light has to know exactly which picture is on screen
+            if (dance != null) setVideoFrameMetadataListener { us, _, _, _ -> dance.shown = us }
             setMediaItem(MediaItem.fromUri(Uri.parse(uri)))
         }
     }
@@ -73,6 +79,13 @@ fun ClipView(uri: String, playing: Boolean, whole: Boolean, beat: () -> Float) {
         if (mine) player.prepare() else player.stop()
     }
     LaunchedEffect(player, playing, mine) { player.playWhenReady = playing && mine }
+    if (dance != null) LaunchedEffect(player, playing, mine) {
+        var sent = 0f
+        while (playing && mine) withFrameNanos {
+            dance.place(player.currentPosition / 1000f)
+            if (dance.rate != sent) { sent = dance.rate; player.setPlaybackSpeed(sent) }
+        }
+    }
     // While the music rests, the first picture is asked for again once the view has its final size
     LaunchedEffect(player, shape) { if (shape > 0f && !player.playWhenReady) { kotlinx.coroutines.delay(200); if (!player.playWhenReady) player.seekTo(player.currentPosition) } }
     if (broken) return Note("Dhun can't open this video. It may have been moved or deleted. Choose another one in Visuals.")
@@ -86,6 +99,13 @@ fun ClipView(uri: String, playing: Boolean, whole: Boolean, beat: () -> Float) {
             val s = 1f + 0.025f * beat()
             scaleX = s; scaleY = s; alpha = if (shape <= 0f) 0.01f else 1f
         }) }
+        if (dance != null) {
+            val pen = remember { CanvasPen().apply { add = true } }
+            // As large as the video and grown with it, so the light stays on the bat however the picture is cropped
+            Canvas(Modifier.requiredSize(wide, if (shape <= 0f) wide * 9 / 16 else high).graphicsLayer { val s = 1f + 0.025f * beat(); scaleX = s; scaleY = s }) {
+                if (shape > 0f && beat() >= 0f) { pen.on = drawContext.canvas.nativeCanvas; batLight(pen, size.width / 1280f, dance) }
+            }
+        }
     }
 }
 

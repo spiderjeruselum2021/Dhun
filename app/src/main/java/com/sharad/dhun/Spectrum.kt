@@ -173,8 +173,8 @@ enum class VizStyle(val label: String, val maths: Boolean = false, val chip: Boo
     Tables("Times tables", true), Tesseract("Four dimensions", true),
     Einstein("Einstein black hole", true, true, true), Young("Young double slit", true, true, true), Schrodinger("Schrödinger atom", true, true, true), Chladni("Chladni sand", true, true, true), Fresnel("Fresnel soap film", true, true, true),
     Pendulum("Double pendulum", true, false, true), Huygens("Huygens pendulums", true, false, true), Bodies("Three bodies", true, false, true),
-    Dna("DNA sequencing", true, false, true), Panda("Panda blades", true, club = true),
-    Paint("Dancing paint", true, false, true), Well("Curved spacetime", true, false, true), Warp("Warp drive", true, false, true), Greek("Greek letters", true, false, true), Ride("Volcano ride", true, club = true),
+    Dna("DNA sequencing", true, false, true),
+    Paint("Dancing paint", true, false, true), Well("Curved spacetime", true, false, true), Warp("Warp drive", true, false, true), Greek("Greek letters", true, false, true),
     Nebula("Nebula journey", true, true), Collision("Galaxy collision", true),
     Ocean("Glowing ocean", true), Tree("Fractal tree", true),
     Raga("Raga mandala", true), Fifths("Circle of fifths", true), Tala("Teentaal wheel", true), Print("Song fingerprint", true),
@@ -192,7 +192,8 @@ enum class VizStyle(val label: String, val maths: Boolean = false, val chip: Boo
     City("Neon city", true, true), Mirrorball("Mirror ball", true, true, club = true), Crowd("Club crowd", true, true, club = true), Lasers("Lasers", true, true, club = true), Tesla("Tesla globe", true, true, true),
     Dancefloor("Dance floor", true, true, club = true), Vinyl("Spinning record", true, true, club = true), Groove("Seventies groove", true, true, club = true),
     Fire("Fire", true, true), Aurora("Northern lights", true, true), Tunnel("Wormhole", true, true), Kaleido("Kaleidoscope", true, true), Ripples("Moonlit water", true, true), Rain("Data rain", true, true),
-    Rangoli("Rangoli and lamps", true, true), Holi("Holi", true, true), Boats("River at dusk", true, true), Sitar("Sitar strings", true, true);
+    Rangoli("Rangoli and lamps", true, true), Holi("Holi", true, true), Boats("River at dusk", true, true), Sitar("Sitar strings", true, true), Stairs("Endless stairs", true, true), Blades("Light blades", true, true, club = true),
+    Harbour("Temple harbour", true, true), Summit("Golden peak", true, true);
 
     /** Whether this one is a scene with colours of its own. */
     val painted get() = this in PAINTS
@@ -206,9 +207,9 @@ var chipVisuals = true
 /** What stands on which shelf, in the order in which it is shown there. Every visual has exactly one place. */
 val SHELVES: Map<Family, List<VizStyle>> by lazy {
     mapOf(
-        Family.Stage to listOf(VizStyle.Crowd, VizStyle.Lasers, VizStyle.Mirrorball, VizStyle.Dancefloor, VizStyle.Vinyl, VizStyle.Groove, VizStyle.Lightroom, VizStyle.Ledtunnel, VizStyle.Squares, VizStyle.Mirrors, VizStyle.Pillars, VizStyle.Hologram, VizStyle.Drum, VizStyle.Reactor),
-        Family.India to listOf(VizStyle.Rangoli, VizStyle.Boats, VizStyle.Holi, VizStyle.Sitar, VizStyle.Apsaras, VizStyle.Palace, VizStyle.Indraloka, VizStyle.Raga, VizStyle.Tala),
-        Family.Worlds to listOf(VizStyle.City, VizStyle.Cathedral, VizStyle.Skyline, VizStyle.Street, VizStyle.Moons, VizStyle.Samurai, VizStyle.Ride, VizStyle.Panda, VizStyle.Rainy, VizStyle.Petals, VizStyle.Falling, VizStyle.Neon),
+        Family.Stage to listOf(VizStyle.Blades, VizStyle.Crowd, VizStyle.Lasers, VizStyle.Mirrorball, VizStyle.Dancefloor, VizStyle.Vinyl, VizStyle.Groove, VizStyle.Lightroom, VizStyle.Ledtunnel, VizStyle.Squares, VizStyle.Mirrors, VizStyle.Pillars, VizStyle.Hologram, VizStyle.Drum, VizStyle.Reactor),
+        Family.India to listOf(VizStyle.Rangoli, VizStyle.Harbour, VizStyle.Summit, VizStyle.Boats, VizStyle.Holi, VizStyle.Sitar, VizStyle.Apsaras, VizStyle.Palace, VizStyle.Indraloka, VizStyle.Raga, VizStyle.Tala),
+        Family.Worlds to listOf(VizStyle.City, VizStyle.Cathedral, VizStyle.Skyline, VizStyle.Street, VizStyle.Moons, VizStyle.Stairs, VizStyle.Samurai, VizStyle.Rainy, VizStyle.Petals, VizStyle.Falling, VizStyle.Neon),
         Family.Nature to listOf(VizStyle.Fire, VizStyle.Aurora, VizStyle.Jellyfish, VizStyle.Lake, VizStyle.Blossom, VizStyle.Worldtree, VizStyle.Ripples, VizStyle.Ocean, VizStyle.Tree),
         Family.Space to listOf(VizStyle.Creation, VizStyle.Horizon, VizStyle.Golden, VizStyle.Einstein, VizStyle.Tunnel, VizStyle.River, VizStyle.Web, VizStyle.Collision, VizStyle.Symphony, VizStyle.Bubbles, VizStyle.Nebula, VizStyle.Well, VizStyle.Warp, VizStyle.Bodies),
         Family.Flow to listOf(VizStyle.Silk, VizStyle.Veils, VizStyle.Strands, VizStyle.Comets, VizStyle.Glass, VizStyle.Chrome, VizStyle.Threads, VizStyle.Stardust, VizStyle.Plume, VizStyle.Folds, VizStyle.Pools, VizStyle.Fresnel, VizStyle.Prisms, VizStyle.Swirl),
@@ -221,7 +222,7 @@ val SHELVES: Map<Family, List<VizStyle>> by lazy {
 private val STANDS: Map<VizStyle, Family> by lazy { SHELVES.flatMap { (f, l) -> l.map { it to f } }.toMap() }
 
 /** Visuals that have gone, and the one that took their place. Saved settings and favourites follow. */
-private val GONE = mapOf("Spotlights" to "Lasers", "Stars" to "River", "Plasma" to "Folds", "Fountain" to "Palace", "Plates" to "Chladni")
+private val GONE = mapOf("Spotlights" to "Lasers", "Stars" to "River", "Plasma" to "Folds", "Fountain" to "Palace", "Plates" to "Chladni", "Panda" to "Blades", "Ride" to "Stairs")
 fun styleNamed(name: String): VizStyle? = (GONE[name] ?: name).let { n -> VizStyle.entries.find { it.name == n } }
 
 /** Every visual this device can show. "Your video" is separate, because it needs a video first. */
@@ -294,12 +295,14 @@ val IDEAS = mapOf(
     VizStyle.Vinyl to "A record on a real deck. The light gathers in its fine grooves, the music glows in them, and the mixer shows every note.",
     VizStyle.Groove to "A lava lamp in a room from the seventies. Loud notes swell the wax, and the stripes on the wall grow with the sound.",
     VizStyle.Dna to "The real human gene for insulin, read one letter at a time. A pairs with T, and C with G.",
-    VizStyle.Panda to "Ripe peaches and green ones. It hears each beat a moment before you do, so every cut lands on it.",
+    VizStyle.Harbour to "An old city of temples at sunset. The oars dip and the lamps go out on the beat.",
+    VizStyle.Summit to "A temple under a holy mountain. The ring of light round the sun is made of the music.",
+    VizStyle.Blades to "Two blades of light in your own hands. It hears each beat a moment before you do, so every cube falls apart on it.",
     VizStyle.Paint to "Jets of paint dance as if on a loudspeaker, low notes in front. The loops are poured by the music too: each colour is one band.",
     VizStyle.Well to "Three clocks circle a black hole. The closer one is to it, the slower its time runs.",
     VizStyle.Warp to "Natário's warp drive: space slides round the ship without being squeezed. Every bright line sets out on a beat.",
     VizStyle.Greek to "Eighteen Greek letters and infinity in glass, with what each stands for moving behind it.",
-    VizStyle.Ride to "A mine cart races through lava country. The gold, the fire and every jump arrive on the beat.",
+    VizStyle.Stairs to "You walk through a house of stairs that never ends: up, along and down. At a drop it turns upside down.",
     VizStyle.Nebula to "Gas and dust where stars are born. At a drop the light of the young stars runs out through it.",
     VizStyle.Collision to "Two galaxies meet. Every star follows the pull of both, and long tails are torn out.",
     VizStyle.Ocean to "Jellyfish swim with the beat among plankton that glows with the music.",
