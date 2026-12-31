@@ -148,14 +148,14 @@ class Physics(private val rnd: Random = Random.Default) : Strokes() {
             pull(v, k1); for (i in 0..3) tmp[i] = v[i] + dt / 2 * k1[i]; pull(tmp, k2); for (i in 0..3) tmp[i] = v[i] + dt / 2 * k2[i]; pull(tmp, k3); for (i in 0..3) tmp[i] = v[i] + dt * k3[i]; pull(tmp, k4)
             for (i in 0..3) v[i] += dt / 6 * (k1[i] + 2 * k2[i] + 2 * k3[i] + k4[i])
         }
-        val arm = min(min(w, h) * 0.235f, max(w, h) * 0.2f); val oy = cy - (if (h > w) h * 0.04f else 0f); sincePath += m.dt; val add = sincePath > 1 / 50f; if (add) { sincePath = 0f; if (pathN == 190) for (q in path) System.arraycopy(q, 2, q, 0, 378) else pathN++ }
+        val arm = min(min(w, h) * 0.235f, max(w, h) * 0.2f); val oy = cy - (if (h > w) h * 0.04f else 0f); sincePath += m.dt; val add = sincePath > 1 / 50f; if (add) { sincePath = 0f; if (pathN == 84) for (q in path) System.arraycopy(q, 2, q, 0, 166) else pathN++ }
         e.add = true
         for (i in 0 until swings) {
             val v = swing[i]; val x1 = cx + sin(v[0]).toFloat() * arm; val y1 = oy + cos(v[0]).toFloat() * arm; val x2 = x1 + sin(v[1]).toFloat() * arm; val y2 = y1 + cos(v[1]).toFloat() * arm; val q = path[i]; val c = tone(i / (swings - 1f)); val l = m.level(i / (swings - 1f) * 0.9f)
             if (pathN > 0) { q[pathN * 2 - 2] = x2; q[pathN * 2 - 1] = y2 }
-            val chunk = 19
+            val chunk = 7
             for (j in 0 until pathN - 1 step chunk) { for (k in j..min(pathN - 1, j + chunk)) p(q[k * 2], q[k * 2 + 1]); val on = ((j + chunk) / pathN.toFloat()).coerceAtMost(1f) * seen; if (on > 0.55f) glowing(s * (0.0018f + 0.004f * l * on + 0.0045f * m.kick * on), c, on * on * (0.40f + 0.4f * l + 0.45f * m.kick)) else line(s * 0.0032f, fade(c, on * on * 0.9f)) }
-            p(cx, oy); p(x1, y1); p(x2, y2); line(s * 0.005f, fade(blend(c, -1, 0.3f), 0.55f * seen))
+            p(cx, oy); p(x1, y1); p(x2, y2); line(s * 0.012f, fade(blend(c, DARK, 0.35f), 0.70f * seen)); p(cx, oy); p(x1, y1); p(x2, y2); line(s * 0.0045f, fade(blend(c, -1, 0.65f), 0.95f * seen))
             p(x1, y1); p(x2, y2); val held = n; flares(held, s * (0.050f + 0.10f * m.kick), fade(c, (0.22f + 0.30f * m.kick) * seen)); dots(s * (0.022f + 0.012f * m.kick), fade(blend(c, -1, 0.5f), seen))
         }
         p(cx, oy); dots(s * 0.018f, -1)

@@ -32,7 +32,7 @@ class GreekStage : Space() {
         Card("τ", "tau", "Time constant", "V = V₀(1 − e^(−t/τ))"), Card("Φ", "phi", "Magnetic flux", "Φ = BA cos φ"), Card("χ", "chi", "Susceptibility", "M = χH"), Card("ψ", "psi", "Wavefunction", "iħ ∂ψ/∂t = Hψ"),
         Card("ω", "omega", "Angular velocity", "v = ωr"), Card("ν", "nu", "Frequency", "ν = 1 / T"), Card("∞", "infinity", "Unbounded growth", "Σ 1/n → ∞"), Card("♪", "music", "What you are hearing", "the song itself"))
     private val tempo = Tempo(0.6f); private var clock = 0f; private var flare = 0f; private var beat = 0; private var move = 0f
-    private var from = -1; private var to = -1; private var way = 1f; private var stay = 0f; private var seen = 0
+    private var from = -1; private var to = -1; private var way = 1f; private var stay = 0f
     private val zeta by lazy { FloatArray(260) { zetaOnLine(it * 45.0 / 259).toFloat() } }
     private val wave = FloatArray(160); private var waveAt = 0
     private val bell = FloatArray(17); private var falls = 0
@@ -56,36 +56,34 @@ class GreekStage : Space() {
         if (!begin(easel, mood, colours)) return
         light = false; val dt = min(0.05f, m.dt); clock += dt; flare = max(0f, flare - dt * 2.4f); stay += dt; tempo.step(dt, m.soon) { beat++; flare = 1f }
         val live = dt * (0.55f + 0.7f * m.loud); for (i in 0 until 20) phase[i] += live + dt * 1.1f * m.level(i / 19f)
-        // The whole wall for a while, then a visit to one card after another. It moves on with a beat.
-        way = min(1f, way + dt / 1.5f); if (way >= 1f && stay > (if (to < 0) 5f else 8f) && (flare > 0.95f || stay > 12f)) { from = to; to = if (to < 0) seen % 20 else if (seen % 3 == 0) -1 else seen % 20; if (to >= 0) seen++; way = 0f; stay = 0f }
+        // One symbol at a time. It gives way to the next one at a drop, or on a beat once it has been seen for a while.
+        way = min(1f, way + dt / 0.9f); if (from < 0 && to < 0) { to = 0; way = 0.4f; stay = 0f }; if (m.drop > 0.9f) { if (!struck && stay > 3f) next = true; struck = true } else struck = false
+        if (way >= 1f && (next || stay > 15f && (flare > 0.95f || stay > 19f))) { next = false; from = to; to = (to + 7) % 20; way = 0f; stay = 0f }
         waveAt = (waveAt + 1) % wave.size; wave[waveAt] = m.loud
-        q(0f, 0f, w, 0f, w, h, 0f, h, blend(DARK, tone(0.2f), 0.05f), blend(DARK, tone(0.8f), 0.05f)); pour()
+        air()
         light = true; for (i in 0 until 3) glow(w * (0.2f + 0.3f * i + 0.1f * sin(clock * 0.13f + i)), h * (0.25f + 0.25f * i + 0.08f * cos(clock * 0.11f + i * 2)), s * 0.9f, tone(i / 2f), 0.05f + 0.07f * m.level(i / 2f)); light = false
 
-        val cols = if (h > w * 1.25f) 4 else 5; val rows = 20 / cols; val cw = w / cols; val ch = h / rows
-        fun view(i: Int, o: FloatArray) { if (i < 0) { o[0] = cx; o[1] = cy; o[2] = 1f } else { o[0] = (i % cols + 0.5f) * cw; o[1] = (i / cols + 0.5f) * ch; o[2] = min(w / cw * 0.94f, h / ch * 0.90f) } }
-        val a = FloatArray(3); val b = FloatArray(3); view(from, a); view(to, b); val e1 = smooth(way); val dive = 1 - 0.35f * sin(PI.toFloat() * e1) * (if (from >= 0 && to >= 0) 1f else 0f); val zoom = exp(mixed(ln(a[2]), ln(b[2]), e1)) * dive; val t = if (abs(a[2] - b[2]) < 0.01f) e1 else ((1 / zoom - 1 / a[2]) / (1 / b[2] - 1 / a[2])).coerceIn(0f, 1f); val lx = mixed(a[0], b[0], t); val ly = mixed(a[1], b[1], t)
-        for (i in 0 until 20) {
-            val x = cx + ((i % cols + 0.5f) * cw - lx) * zoom; val y = cy + ((i / cols + 0.5f) * ch - ly) * zoom; val hw = cw * zoom * 0.47f; val hh = ch * zoom * 0.47f; if (x + hw < 0 || x - hw > w || y + hh < 0 || y - hh > h) continue
-            card(i, x, y, hw, hh, if (i == to || i == from) 1f else 1f)
-        }
+        if (way < 1f && from >= 0) piece(from, 1 - smooth(way * 1.7f), -1f); piece(to, smooth(way * 1.7f - 0.7f), 1f)
         light = false; pour()
     }
 
-    private fun card(i: Int, x: Float, y: Float, hw: Float, hh: Float, strength: Float) {
-        val c = cards[i]; on = strength; l = m.level(i / 19f); tint = tone(i / 19f); ink2 = tone(fract(i / 19f + 0.45f)); ink3 = blend(tint, -1, 0.6f); val r = min(hw, hh) * 0.13f
-        // A pane of dark glass whose edge glows with its own band
-        light = false; pour(); n = 0; val top = blend(DARK, tint, 0.13f + 0.14f * l); val low = blend(DARK, tint, 0.05f)
-        fun corner(k: Int, d: Float): Pair<Float, Float> { val q0 = k / 9; val a = PI.toFloat() / 2 * (q0 + (k % 9) / 8f); val mx = if (q0 == 0 || q0 == 3) x + hw - r else x - hw + r; val my = if (q0 < 2) y + hh - r else y - hh + r; return Pair(mx + cos(a) * (r + d), my + sin(a) * (r + d)) }
-        for (k in 0 until 36) { val p0 = corner(k, 0f); val p1 = corner((k + 1) % 36, 0f); val c0 = blend(low, top, ((y + hh - p0.second) / (2 * hh)).coerceIn(0f, 1f)); val c1 = blend(low, top, ((y + hh - p1.second) / (2 * hh)).coerceIn(0f, 1f)); tri(x, y, p0.first, p0.second, p1.first, p1.second, blend(low, top, 0.5f), c0, c1) }; paint()
-        light = true; n = 0; for (k in 0 until 36) { val p0 = corner(k, 0f); p(p0.first, p0.second) }; glowing(max(1f, r * 0.09f), tint, 0.28f + 0.72f * l, true)
-        // Heading: the letter, large, with its name and idea
-        val tall = min(hh * 0.36f, hw * 0.50f); val head = y - hh + tall * 0.62f; light = false; val lit = blend(tint, -1, 0.35f + 0.5f * l); words(c.sign, x - hw + tall * 0.62f, head, tall * (1f + 0.10f * l), lit, true)
-        val small = min(tall * 0.27f, hw * 0.135f); words(c.name, x + hw * 0.24f, head - small * 0.62f, small * 1.05f, fade(-1, 0.62f), true); words(c.idea, x + hw * 0.24f, head + small * 0.72f, min(small, hw * 1.28f / c.idea.length * 2f), fade(-1, 0.92f)); words(c.rule, x, y + hh - small * 1.0f, small * 1.10f, blend(tint, -1, 0.55f), true)
-        // The model gets what is left in the middle
-        val y0 = head + tall * 0.52f; val y1 = y + hh - small * 1.9f; z = min(hw * 1.02f, (y1 - y0) / 1.28f); ox = x; oy = (y0 + y1) / 2; light = true
+    private var next = false; private var struck = false
+    /** A symbol engraved in glass. What it stands for moves behind it, large and dimmer. */
+    private fun piece(i: Int, strength: Float, side: Float) {
+        if (strength < 0.01f) return
+        val c = cards[i]; l = m.level(i / 19f); tint = tone(i / 19f); ink2 = tone(fract(i / 19f + 0.45f)); ink3 = blend(tint, -1, 0.6f); val up = h > w; val away = (1 - strength) * side; val slip = away * s * 0.22f
+        // The demonstration
+        on = strength * 0.85f; z = (if (up) s * 0.56f else min(h * 0.66f, w * 0.34f)) * (1 + 0.03f * m.hop - 0.07f * m.build + 0.10f * m.wow); ox = cx + slip * 0.5f; oy = cy - h * 0.02f; light = true; model(i); light = true; pour()
+        // The glass: a shadow, two edges that catch the light, a clear body, and a gleam that travels over it
+        light = false; pour(); val tall = (if (up) s else h * 0.92f) * (if (c.sign in "βδζλΦψ") 0.84f else 1.06f) * (0.94f + 0.06f * strength) * (1 + 0.02f * m.hop); val x = cx - slip; val y = cy - h * 0.02f; val d = tall * 0.011f; val lean = 0.5f * sin(clock * 0.4f)
+        for (k in 3 downTo 1) words(c.sign, x + d * (1.2f + k), y + d * (1.6f + k), tall, fade(0xFF000000.toInt(), 0.16f * strength), true)
+        for (k in 5 downTo 0) words(c.sign, x + d * 0.36f * (k - 2.5f + lean), y + d * 0.42f * (k - 2.5f), tall, fade(if (k > 3) blend(tint, 0xFF000000.toInt(), 0.45f) else if (k < 2) blend(tint, -1, 0.75f) else tint, strength * (if (k == 0) 0.40f else if (k == 5) 0.30f else 0.05f)), true)
+        words(c.sign, x, y, tall, fade(blend(DARK, tint, 0.45f + 0.35f * l), strength * 0.46f), true); words(c.sign, x - d * 0.25f, y - d * 0.30f, tall, fade(blend(tint, -1, 0.55f), strength * (0.05f + 0.22f * l + 0.14f * m.kick)), true)
+        // Its name and rule stay for a few seconds, large enough to read
+        val told = strength * smooth(5.5f - stay) * (if (side > 0) 1f else 0f); if (told > 0.02f) { val small = s * 0.050f; val ty = if (up) cy + s * 0.70f else h - small * 2.6f; words("${c.name}: ${c.idea.lowercase()}", cx, ty, min(small, w * 0.9f / (c.name.length + c.idea.length + 2) * 2.05f), fade(-1, 0.88f * told)); words(c.rule, cx, ty + small * 1.5f, small * 1.05f, fade(blend(tint, -1, 0.5f), told), true) }
+    }
+    private fun model(i: Int) {
         when (i) { 0 -> alpha(); 1 -> beta(); 2 -> gamma(); 3 -> delta(); 4 -> epsilon(); 5 -> zetaCard(); 6 -> eta(); 7 -> lambda(); 8 -> mu(); 9 -> pi(); 10 -> rho(); 11 -> sigma(); 12 -> tau(); 13 -> phi(); 14 -> chi(); 15 -> psi(); 16 -> omega(); 17 -> nu(); 18 -> endless(); else -> song() }
-        light = true; pour()
     }
 
     // ---- The models. Each fits a square from -1 to 1 across and about -0.6 to 0.6 up.

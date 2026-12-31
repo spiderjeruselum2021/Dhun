@@ -52,7 +52,7 @@ class SolidStage : Space() {
             tint[i] = o; face1[i] = z2
         }
         cells = 0
-        for (r in 0 until lines) for (c in 0 until across) { val a = id(r, c); val b = id(r, c + 1); val d = id(r + 1, c); val e = id(r + 1, c + 1); if (studio > 0 && face1[a] + face1[b] + face1[d] + face1[e] < 0.03f) continue; val z = (deep[a] + deep[b] + deep[d] + deep[e]) / 4; if (cells < most) order[cells++] = ((z * 1_000_000).toLong() shl 20) or (r * cols + c).toLong() }
+        for (r in 0 until lines) for (c in 0 until across) { val a = id(r, c); val b = id(r, c + 1); val d = id(r + 1, c); val e = id(r + 1, c + 1); if (studio > 0 && flip == 0 && face1[a] + face1[b] + face1[d] + face1[e] < 0.03f) continue; val z = (deep[a] + deep[b] + deep[d] + deep[e]) / 4; if (cells < most) order[cells++] = ((z * 1_000_000).toLong() shl 20) or (r * cols + c).toLong() }
         order.sort(0, cells); pour(); n = 0
         for (k in 0 until cells) {
             val i = (order[k] and 0xFFFFF).toInt(); val r = i / cols; val c = i % cols; val a = id(r, c); val b = id(r, c + 1); val d = id(r + 1, c + 1); val g = id(r + 1, c)
@@ -68,8 +68,6 @@ class SolidStage : Space() {
     private fun room(c: Int) {
         light = true; for (i in 0 until 70) { val x = fract(i * 0.618f + 0.1f) * w; val y = fract(i * 0.377f + 0.3f * i) * h; glow(x, y, s * (0.004f + 0.004f * fract(i * 0.71f)), -1, 0.20f + 0.5f * m.level(fract(i * 0.29f))) }
         glow(midX, midY, unit * 2.3f, c, 0.15f + 0.13f * m.kick)
-        // The sound stands round the shape as rays, low notes at the bottom, high ones at the top
-        for (i in 0 until 112) { val a = TAU / 4 + i * TAU / 112; val l = m.level(1 - abs(i / 56f - 1)); val r0 = unit * 1.50f; val r1 = r0 + (hypot(w, h) * 0.49f - r0) * (0.02f + 0.90f * l * l); streak(midX + cos(a) * r1, midY + sin(a) * r1, midX + cos(a) * r0, midY + sin(a) * r0, s * 0.0021f, tone(pong(i / 56f)), 0.12f + 0.60f * l); glow(midX + cos(a) * r1, midY + sin(a) * r1, s * (0.006f + 0.016f * l), tone(pong(i / 56f)), 0.15f + 0.75f * l) }
         light = false; pour()
         if (hit > 0.02f) { e.add = true; n = 0; for (i in 0..70) { val a = i * TAU / 70; p(midX + cos(a) * unit * (1.2f + 2.4f * (1 - hit)), midY + sin(a) * unit * (1.2f + 2.4f * (1 - hit))) }; line(s * 0.004f, fade(c, 0.4f * hit)); e.add = false }
     }
@@ -77,6 +75,7 @@ class SolidStage : Space() {
     fun draw(style: VizStyle, easel: Easel, mood: Mood, colours: IntArray) {
         if (!begin(easel, mood, colours)) return
         light = false; val dt = min(0.05f, m.dt); clock += dt; round += dt * (0.22f + 0.55f * m.loud + 0.5f * m.kick); hit = max(0f, hit - dt * 1.7f); tempo.step(dt, m.soon) { hit = 1f; beat++ }
+        if (style == VizStyle.Plato && crystal(dt)) return
         air(); breathe(); midX = cx; midY = cy; eye = 7f; unit = s * 0.30f * (1 + 0.035f * m.kick)
         when (style) { VizStyle.Mobius -> mobius(); VizStyle.Knots -> knots(); else -> plato(dt) }
         light = false; unfilm(); e.add = false
@@ -88,8 +87,8 @@ class SolidStage : Space() {
     private val spot = FloatArray(3)
     private fun mobius() {
         look(round * 0.5f, 0.75f + 0.25f * sin(clock * 0.23f)); room(tone(0.5f)); val rows = 150; val cols = 13; val run = fract(round * 0.055f) * 2 // two turns to come back
-        for (r in 0 until rows) for (c in 0 until cols) { val a = r * TAU / rows; val l = m.level(abs(fract(r / 75f) * 2 - 1)); val v = (c / (cols - 1f) * 2 - 1) * (0.34f + 0.16f * m.calm(abs(fract(r / 75f) * 2 - 1)) + 0.03f * m.hop); strip(a, v, spot); val i = r * cols + c; px[i] = spot[0]; py[i] = spot[1]; pz[i] = spot[2] }
-        net(rows, cols, true, false, 1, 0f, 0.75f) { r, c -> val a = r / rows.toFloat(); val side = c / (cols - 1f); val stripe = smooth((abs(fract(side * 3f) - 0.5f) - 0.32f) * 9f); val l = m.level(abs(fract(a * 2) * 2 - 1)); blend(blend(tone(pong(a * 2 + side * 0.25f)), DARK, 0.55f - 0.55f * l + 0.35f * stripe), -1, 0.40f * l * l) }
+        for (r in 0 until rows) for (c in 0 until cols) { val a = r * TAU / rows; val l = m.level(abs(fract(r / 75f) * 2 - 1)); val v = (c / (cols - 1f) * 2 - 1) * (0.40f + 0.04f * m.calm(0.15f) + 0.02f * m.hop); strip(a, v, spot); val i = r * cols + c; px[i] = spot[0]; py[i] = spot[1]; pz[i] = spot[2] }
+        net(rows, cols, true, false, 1, 0f, 0.7f, 0.62f) { r0, c -> if (r0 >= rows) return@net if (c == 0 || c == cols - 1) fade(-1, 0.55f) else 0; val r = r0; val a = r / rows.toFloat(); val side = c / (cols - 1f); val stripe = (if (c % 4 == 0) 1f else 0f); val l = m.level(abs(fract(a * 2) * 2 - 1)); blend(blend(tone(pong(a * 2 + side * 0.25f)), DARK, 0.55f - 0.55f * l + 0.35f * stripe), -1, 0.40f * l * l) }
         // A light that walks along the middle passes every place twice, on both faces, before it is home
         light = true; for (i in 0 until 46) { val q = run - i * 0.010f; val a = q * TAU; val up = 0.07f * (if (Math.floorMod(kotlin.math.floor(q).toInt(), 2) == 0) 1 else -1); strip(a, 0f, spot); val b = a / 2; space(spot[0] - sin(b) * cos(a) * up, spot[1] + cos(b) * up, spot[2] - sin(b) * sin(a) * up); val on = (1 - i / 46f); glow(at[0], at[1], unit * at[2] * (0.05f + 0.12f * on * (1 + 0.6f * m.kick)), if (i < 3) -1 else tone(1f), on * on * 0.75f) }
         light = false
@@ -126,7 +125,7 @@ class SolidStage : Space() {
             val d = side[0] * ax + side[1] * ay + side[2] * az; var bx = side[0] - d * ax; var by = side[1] - d * ay; var bz = side[2] - d * az; val e = sqrt(bx * bx + by * by + bz * bz) + 1e-6f; bx /= e; by /= e; bz /= e; side[0] = bx; side[1] = by; side[2] = bz; val gx = ay * bz - az * by; val gy = az * bx - ax * bz; val gz = ax * by - ay * bx
             along(t - 0.05f, from, to, q, bendA); along(t + 0.05f, from, to, q, bendB)
             // Never thicker than the bend allows, or the inside of the tube would cut through itself
-            val px1 = bendB[0] - bendA[0]; val py1 = bendB[1] - bendA[1]; val pz1 = bendB[2] - bendA[2]; val step1 = (px1 * px1 + py1 * py1 + pz1 * pz1) / 4; val qx = bendA[0] + bendB[0] - 2 * here[0]; val qy = bendA[1] + bendB[1] - 2 * here[1]; val qz = bendA[2] + bendB[2] - 2 * here[2]; val most1 = 0.80f * step1 / (sqrt(qx * qx + qy * qy + qz * qz) + 1e-6f)
+            val px1 = bendB[0] - bendA[0]; val py1 = bendB[1] - bendA[1]; val pz1 = bendB[2] - bendA[2]; val step1 = (px1 * px1 + py1 * py1 + pz1 * pz1) / 4; val qx = bendA[0] + bendB[0] - 2 * here[0]; val qy = bendA[1] + bendB[1] - 2 * here[1]; val qz = bendA[2] + bendB[2] - 2 * here[2]; val most1 = 0.60f * step1 / (sqrt(qx * qx + qy * qy + qz * qz) + 1e-6f)
             val where = 0.5f + 0.5f * cos(r * 3 * TAU / rows); var soft1 = 0f; for (g in -3..3) soft1 += m.calm((where + g * 0.035f).coerceIn(0f, 1f)) / 7; val fat0 = thick * (0.86f + 0.55f * soft1); val fat = fat0 * most1 / (fat0.pow(4) + most1.pow(4)).pow(0.25f)
             if (pass == 0) { if (r == 0) { first[0] = bx; first[1] = by; first[2] = bz } else if (r == rows) twist = kotlin.math.atan2(first[0] * gx + first[1] * gy + first[2] * gz, first[0] * bx + first[1] * by + first[2] * bz); continue }
             for (c in 0 until cols) { val a = c * TAU / cols + twist * r / rows; val u = cos(a) * fat; val v = sin(a) * fat; val i = r * cols + c; px[i] = here[0] + bx * u + gx * v; py[i] = here[1] + by * u + gy * v; pz[i] = here[2] + bz * u + gz * v }
@@ -134,7 +133,7 @@ class SolidStage : Space() {
         net(rows, cols, true, true, 0, 0f, 0.9f, 1f) { r0, c ->
             if (r0 < rows) tone(pong(r0 / rows.toFloat() * 4)) else { // Inlaid lights that wind round the tube and light up with their note
                 val r = r0 - rows; val a = r / rows.toFloat(); val l = m.level(abs(fract(a * 3) * 2 - 1)); val on = (if (c % 8 == 0) 1f else 0f) * (0.25f + 0.75f * l); val wave = exp(-abs(fract(a * 2 - round * 0.35f) - 0.5f) * 14f); fade(blend(tone(pong(a * 4 + 0.5f)), -1, 0.35f + 0.5f * wave), (on * (0.55f + 0.45f * wave) + 0.35f * wave * (0.3f + m.loud)).coerceIn(0f, 0.95f)) } }
-        val tall = s * 0.036f; words(names[to], cx, min(h - tall * 2, cy + unit * 1.95f), tall, fade(-1, 0.75f * q), true)
+        val tall = s * 0.036f; val told = beat % 16 * tempo.gap; words(names[to], cx, min(h - tall * 2, cy + unit * 1.95f), tall, fade(-1, 0.75f * q * smooth(4.2f - told)), true)
     }
 
     // ---- The five regular solids
@@ -178,6 +177,16 @@ class SolidStage : Space() {
             for (j in f.indices) { val i = (j + 1) % f.size; tri(mx, my, ex[j], ey[j], ex[i], ey[i], fade(blend(ink1, -1, 0.12f + 0.25f * m.kick), (if (front) 0.62f else 0.45f) * on), fade(ink1, (if (front) 0.88f else 0.60f) * on), fade(blend(ink1, DARK, 0.18f), (if (front) 0.88f else 0.60f) * on)) }
             paint(); for (j in f.indices) p(ex[j], ey[j]); line(max(1.2f, unit * size * 0.018f), fade(rimInk, (if (front) 0.95f else 0.40f) * on), true)
         }
+    }
+    private val glassy = Effect("plato"); private val sides = FloatArray(80); private var grown = 0f; private var which = 0; private var wave = 0f
+    /** One solid at a time, in clear glass, worked out for every pixel. It shrinks to nothing and the next one grows. False where the device cannot. */
+    private fun crystal(dt: Float): Boolean {
+        wave += dt * (0.35f + 1.5f * m.loud); val aim = Math.floorMod(beat / 16, 5); if (aim != which) { grown -= dt * 3.2f; if (grown <= 0f) { grown = 0f; which = aim } } else grown = min(1f, grown + dt * 1.5f)
+        val b = solids[which]; val size = 1.02f * smooth(grown) * (1 + 0.035f * m.hop - 0.08f * m.build + 0.12f * m.wow) + 0.001f; val a1 = cos(round * 0.8f); val b1 = sin(round * 0.8f); val tip = 0.42f + 0.30f * sin(clock * 0.23f) + round * 0.31f; val a2 = cos(tip); val b2 = sin(tip)
+        for (i in 0 until 20) { if (i >= b.f.size) { sides[i * 4] = 0f; sides[i * 4 + 1] = 0f; sides[i * 4 + 2] = -1f; sides[i * 4 + 3] = 500f; continue }
+            var x = 0f; var y = 0f; var z = 0f; for (k in b.f[i]) { x += b.v[k][0]; y += b.v[k][1]; z += b.v[k][2] }; val l = sqrt(x * x + y * y + z * z); val far1 = l / b.f[i].size; x /= l; y /= l; z /= l; val u = x * a1 + z * b1; val v = -x * b1 + z * a1; sides[i * 4] = u; sides[i * 4 + 1] = y * a2 - v * b2; sides[i * 4 + 2] = y * b2 + v * a2; sides[i * 4 + 3] = far1 * size * (if (b.f.size == 4) 1.25f else 1f) }
+        val x = glassy; sides.copyInto(x.numbers.getOrPut("face") { FloatArray(80) }); x.put("cam", 0.02f * sin(clock * 0.21f), 0.015f * sin(clock * 0.27f), 0.98f - 0.03f * m.build); x.put("t", clock % 7200f); x.put("kick", m.kick); x.put("bass", m.bass); x.put("loud", m.loud); x.put("go", wave % 4000f); x.put("hit", hit); x.put("hat", m.hat); x.put("wow", m.wow); x.put("edge", which / 4f); if (!give(x)) return false
+        val told = (beat % 16) * tempo.gap; val tall = s * 0.036f; words(b.name, cx, cy + s * (if (h > w) 0.66f else 0.45f), tall, fade(-1, 0.8f * smooth(grown) * smooth(4.2f - told)), true); return true
     }
     private fun plato(dt: Float) {
         look(0f, 0.20f + 0.08f * sin(clock * 0.3f)); room(tone(0.5f)); val aim = (beat / 8).toFloat(); turned += (aim - turned) * min(1f, dt * 4f); shown = Math.floorMod(beat / 8, 5); val q = turned - kotlin.math.floor(turned + 0.5f)

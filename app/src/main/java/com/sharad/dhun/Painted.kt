@@ -28,6 +28,7 @@ class PaintedStage(private val rnd: Random) : Halls() {
         when (style) {
             VizStyle.Symphony -> { tell(dt); x.put("part", *part); x.put("grow", grow) }
             VizStyle.Street -> x.put("drive", drive)
+            VizStyle.Mirrors, VizStyle.Golden, VizStyle.Horizon, VizStyle.Creation -> x.put("wow", wow)
             else -> {}
         }
         if (!give(x)) q(0f, 0f, w, 0f, w, h, 0f, h, blend(DARK, tone(0.2f), 0.4f), DARK)
@@ -60,15 +61,16 @@ class PaintedStage(private val rnd: Random) : Halls() {
     // ---- The golden rectangle, drawn over the galaxy as on an old chart
 
     private fun squares() {
+        val show = smooth(1 - wow * 1.6f); if (show < 0.01f) return
         val phi = 1.6180340f; val up = h > w; val ink = blend(0xFFFFE2B0.toInt(), -1, 0.3f); e.add = false
         // The spiral's middle lies where the diagonals cross, and that point sits on the galaxy's heart
         var x = 0f; var y = 0f; var a = 1f; val long = if (up) min(h * 0.40f * phi, w * 0.655f * phi) else min(w * 0.40f / 1.17f * phi, h * 0.655f * phi); val z = long / phi; val fx = 1.1708204f; val fy = 0.7236068f; var way = 0; var px = 0f; var py = 0f; var ww = phi; var hh = 1f
         fun sx(u: Float, v: Float) = if (up) cx - (v - fy) * z else cx + (u - fx) * z
         fun sy(u: Float, v: Float) = if (up) cy + (u - fx) * z else cy + (v - fy) * z
-        n = 0; for ((u, v) in listOf(0f to 0f, phi to 0f, phi to 1f, 0f to 1f)) p(sx(u, v), sy(u, v)); line(s * 0.0026f, fade(ink, 0.70f), true)
+        n = 0; for ((u, v) in listOf(0f to 0f, phi to 0f, phi to 1f, 0f to 1f)) p(sx(u, v), sy(u, v)); line(s * 0.0026f, fade(ink, 0.70f * show), true)
         var fib = 233
         for (k in 0 until 10) {
-            a = min(ww, hh); val l = m.level(1 - k / 9f); val on = 0.45f + 0.55f * l
+            a = min(ww, hh); val l = m.level(1 - k / 9f); val on = (0.45f + 0.55f * l) * show
             // Cut a square from the left, the top, the right and the bottom in turn
             when (way) { 0 -> { x = px; y = py; px += a; ww -= a }; 1 -> { x = px; y = py; py += a; hh -= a }; 2 -> { x = px + ww - a; y = py; ww -= a }; else -> { x = px; y = py + hh - a; hh -= a } }
             n = 0; p(sx(x, y), sy(x, y)); p(sx(x + a, y), sy(x + a, y)); p(sx(x + a, y + a), sy(x + a, y + a)); p(sx(x, y + a), sy(x, y + a)); line(s * 0.0018f, fade(ink, on * 0.80f), true)

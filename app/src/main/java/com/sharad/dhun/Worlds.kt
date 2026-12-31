@@ -28,7 +28,7 @@ class WorldStage(private val rnd: Random) : Shaped() {
         if (!begin(easel, mood, colours)) return
         light = false; val dt = min(0.05f, m.dt); clock += dt; hit = max(0f, hit - dt * 2.0f); fresh = false; tempo.step(dt, m.soon) { hit = 1f; beat++; fresh = true }
         when (style) {
-            VizStyle.Nebula -> { gone += dt * (0.22f + 0.75f * m.loud + 0.55f * hit * hit); sky(style) { it.put("go", gone % 4000f); it.put("flare", hit) } }
+            VizStyle.Nebula -> { gone += dt * (0.22f + 0.75f * m.loud + 0.55f * hit * hit); sky(style) { it.put("go", gone % 4000f); it.put("flare", hit); it.put("hit", hit); it.put("hat", m.hat); it.put("cam", 0f, 0f, 1f); it.put("wow", m.wow) } }
             VizStyle.Rainy -> { bolt = if (m.snap > 0.85f && bolt < 0.1f && beat % 4 == 0) 1f else max(0f, bolt - dt * 3.5f); val f = bolt * (0.65f + 0.35f * sin(clock * 70f)); sky(style) { it.put("beats", (beat % 64).toFloat()); it.put("bolt", f) } }
             VizStyle.Ocean -> ocean(dt); VizStyle.Samurai -> field(dt); VizStyle.Indraloka -> city(dt); else -> galaxies(dt)
         }

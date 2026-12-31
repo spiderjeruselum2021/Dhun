@@ -15,6 +15,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
@@ -25,6 +26,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -171,6 +173,7 @@ private class Engine {
     private val patterns by lazy { Patterns() }
     private val physics by lazy { Physics() }
     private val scenes by lazy { Scenes() }
+    private val meters by lazy { ClassicStage() }
     private val coming = FloatArray(4096)
     private val easel by lazy { CanvasEasel() }
     private val mood = Mood()
@@ -259,7 +262,9 @@ private class Engine {
         mood.apply {
             style = v.style; this.dt = dt; time += dt; bars = levels.bar; gain = 1f; kick = this@Engine.kick; snap = this@Engine.snap; hat = this@Engine.hat; energy = story.energy; build = story.build; drop = story.drop; opening = story.opening; closing = story.closing; if ((v.style == VizStyle.Raga || v.style == VizStyle.Fifths || v.style == VizStyle.Tala || v.style == VizStyle.Print || v.style == VizStyle.Sitar)) { notes = pitch.notes; home = pitch.home; if (!playing) pitch.rest(dt) }
             this.bass = min(1f, bass); mid = level(0.45f); high = level(0.8f); loud = min(1f, levels.loud)
-            length = this@Engine.length; beatIn()
+            length = this@Engine.length; tops = if (v.caps) levels.cap else null
+            if (v.style == VizStyle.Wave) { val from = waveStart(samples, 1500); for (i in 0..128) { var sum = 0f; for (j in 0..3) sum += samples[from + i * 16 + j * 4]; wave[i] = (sum / 4 * 1.5f * v.gain).coerceIn(-1.1f, 1.1f) } }
+            beatIn()
             t += dt * (v.fall / 1.6f).coerceIn(0.4f, 2.2f) * (if (playing) (0.35f + 1.5f * loud) * telling.pace else 0.12f)
         }
         when (v.style) {
@@ -614,7 +619,7 @@ private class Engine {
         if (shown != v.style) {
             forget()
             // Over a video there is nothing to melt into, and a video itself is not in the recording
-            val film = setOf(VizStyle.Video, VizStyle.Neon)
+            val film = setOf(VizStyle.Video, VizStyle.Neon, VizStyle.Glitch)
             if (!Shared.noMelt && shown != null && shown !in film && rec1.hasDisplayList() && rec1.width == size.width.toInt() && rec1.height == size.height.toInt()) {
                 still = runCatching { Bitmap.createBitmap(Still(rec1, min(1f, 1600f / max(rec1.width, rec1.height)))) }.onFailure { android.util.Log.w("dhun", "melt: ${it.message}") }.getOrNull()
                 ghostFor = if (v.auto == VizAuto.Journey) 2.2f else 0.7f; meltAt = time
@@ -632,16 +637,31 @@ private class Engine {
         } else { ghostPaint.alpha = ((1 - q) * 255).toInt().coerceIn(0, 255); out.drawBitmap(old, null, whole, ghostPaint) }
     }
 
+    /** Tears a picture into slices and pulls its red, green and blue apart. Every slice trembles with its own part of the music. */
+    fun DrawScope.tear(picture: () -> Unit) {
+        val w = size.width; val h = size.height; val canvas = drawContext.canvas; val slices = 22; val split = w * (0.0025f + 0.030f * kick * kick + 0.012f * snap); val all = androidx.compose.ui.geometry.Rect(0f, 0f, w, h)
+        drawRect(Color.Black)
+        for (c in 0..2) {
+            canvas.saveLayer(all, androidx.compose.ui.graphics.Paint().apply { blendMode = androidx.compose.ui.graphics.BlendMode.Plus; colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(if (c == 0) Color.Red else if (c == 1) Color.Green else Color.Blue, androidx.compose.ui.graphics.BlendMode.Modulate) })
+            for (i in 0 until slices) {
+                val l = levels.bar[(i * (levels.size - 1) / (slices - 1)).coerceIn(0, levels.size - 1)]; val y0 = h * i / slices; val y1 = h * (i + 1) / slices + 0.5f
+                val shove = w * (0.75f * shifts[i * shifts.size / slices] + 0.030f * l * l * sin(time * 9f + i * 2.1f)) + (c - 1) * split * (0.6f + 1.4f * dot(i, 5))
+                canvas.save(); canvas.clipRect(0f, y0, w, y1); canvas.translate(shove, 0f); picture(); if (shove > 0) { canvas.translate(-w, 0f); picture() } else if (shove < 0) { canvas.translate(w, 0f); picture() }; canvas.restore()
+            }
+            canvas.restore()
+        }
+    }
+
     fun DrawScope.paintOn(v: Viz, given: List<Color>) {
         val colours = inks(v, given)
         val w = size.width
         val h = size.height
         val n = levels.size
-        if (v.style.maths) {
+        if (v.style.maths || v.style in METERS) {
             val tint = if (colours is Rainbow) tint4.also { it[3] = colours.phase.toRawBits() } else tint
             for (i in 0..2) tint[i] = colours[i].toArgb()
             easel.on = drawContext.canvas.nativeCanvas; easel.w = w; easel.h = h
-            if (v.style.ordinal >= VizStyle.Dna.ordinal) scenes.draw(v.style, easel, mood, tint) else if (v.style.ordinal >= VizStyle.Poincare.ordinal) physics.draw(v.style, easel, mood, tint) else patterns.draw(v.style, easel, mood, tint)
+            if (v.style in METERS) meters.draw(v.style, easel, mood, tint) else if (v.style.ordinal >= VizStyle.Dna.ordinal) scenes.draw(v.style, easel, mood, tint) else if (v.style.ordinal >= VizStyle.Poincare.ordinal) physics.draw(v.style, easel, mood, tint) else patterns.draw(v.style, easel, mood, tint)
         } else when (v.style) {
             VizStyle.Bars -> {
                 // Bars of coloured glass that stand on a dark, polished floor
@@ -658,49 +678,6 @@ private class Engine {
                 }
                 drawRect(Color.White.copy(alpha = 0.16f + 0.25f * kick), Offset(0f, floor), Size(w, max(1f, h * 0.0016f)))
             }
-            VizStyle.Mirror -> {
-                val gap = w * 0.3f / n
-                val bw = (w - gap * (n + 1)) / n
-                for (i in 0 until n) {
-                    // Low notes in the middle, high notes towards both edges.
-                    val k = (kotlin.math.abs(i - (n - 1) / 2f) * 2).toInt().coerceIn(0, n - 1)
-                    val bh = max(bw, levels.bar[k] * h * 0.86f)
-                    val x = gap + i * (bw + gap)
-val c1 = mix(colours, levels.bar[k]); val yTop = (h - bh) / 2; drawRoundRect(c1.copy(alpha = 0.16f + 0.10f * kick), Offset(x - gap * 0.45f, yTop - gap * 0.6f), Size(bw + gap * 0.9f, bh + gap * 1.2f), CornerRadius(bw)); drawRoundRect(Brush.verticalGradient(0f to mix(colours, 1f), 0.5f to lerp(c1, Color.White, 0.18f + 0.35f * levels.bar[k]), 1f to mix(colours, 1f), startY = yTop, endY = yTop + bh), Offset(x, yTop), Size(bw, bh), CornerRadius(bw / 2)); drawRoundRect(Color.White.copy(alpha = 0.30f), Offset(x + bw * 0.18f, yTop + bw * 0.45f), Size(bw * 0.17f, max(0f, bh - bw * 0.9f)), CornerRadius(bw * 0.1f))
-                    if (v.caps) {
-                        val c = max(bh, levels.cap[k] * h * 0.86f) / 2 + bw * 0.8f
-                        drawCircle(colours[2], bw * 0.28f, Offset(x + bw / 2, h / 2 - c))
-                        drawCircle(colours[2], bw * 0.28f, Offset(x + bw / 2, h / 2 + c))
-                    }
-                }
-            }
-            VizStyle.Wave -> {
-                val start = waveStart(samples, 1500)
-                val pts = 256
-                val brush = Brush.horizontalGradient(if (colours is Rainbow) List(9) { mix(colours, it / 8f) } else colours)
-                val path = Path()
-                for (i in 0 until pts) {
-                    val t = i / (pts - 1f)
-                    val y = h / 2 - samples[start + i * 8] * h * 0.62f * v.gain
-                    if (i == 0) path.moveTo(0f, y) else path.lineTo(t * w, y.coerceIn(h * 0.03f, h * 0.97f))
-                }
-                drawPath(path, brush, 0.25f, Stroke(w * 0.035f, cap = StrokeCap.Round, join = StrokeJoin.Round))
-                drawPath(path, brush, 1f, Stroke(w * 0.010f, cap = StrokeCap.Round, join = StrokeJoin.Round))
-            }
-            VizStyle.Ring -> {
-                val c = Offset(w / 2, h / 2)
-                val r = min(w, h) * 0.27f
-                val room = min(w, h) * 0.2f
-                val total = n * 2
-                for (i in 0 until total) {
-                    val k = if (i < n) i else total - 1 - i
-                    val a = (PI / 2 + 2 * PI * (i + 0.5) / total).toFloat()
-                    val d = Offset(cos(a), sin(a))
-                    val len = room * levels.bar[k] + r * 0.03f
-                    drawLine(mix(colours, levels.bar[k]), c + d * (r * 1.06f), c + d * (r * 1.06f + len), (2 * PI * r / total * 0.62).toFloat(), StrokeCap.Round)
-                    if (v.caps) drawCircle(colours[2], r * 0.014f, c + d * (r * 1.12f + max(len, room * levels.cap[k])))
-                }
-            }
             VizStyle.Swirl -> {
                 easel.on = drawContext.canvas.nativeCanvas; easel.w = w; easel.h = h; trail.draw(easel)
                 patterns.crown(trail, easel, min(w, h) * (0.004f + 0.006f * levels.bass), mix(colours, 0.5f + 0.5f * sin(time * 0.7f)).toArgb())
@@ -709,79 +686,20 @@ val c1 = mix(colours, levels.bar[k]); val yTop = (h - bh) / 2; drawRoundRect(c1.
             VizStyle.Falling -> soft?.let { drawImage(it.asImageBitmap(), dstSize = IntSize(w.toInt(), h.toInt()), filterQuality = FilterQuality.None) }
             VizStyle.Neon -> shower(v, colours)
             VizStyle.Video -> if (Shared.clipRain || Shared.clip == null) shower(v, colours)
-            VizStyle.Edges -> {
-                val deep = min(w, h) * 0.34f
-                // A glow on all four sides that breathes with the bass.
-                val glow = min(w, h) * (0.10f + 0.20f * levels.bass)
-                val a = 0.25f + 0.5f * levels.bass
-                val hot = mix(colours, 0.25f + 0.5f * levels.bass)
-                drawRect(Brush.verticalGradient(listOf(hot.copy(alpha = a), Color.Transparent), 0f, glow), Offset.Zero, Size(w, glow))
-                drawRect(Brush.verticalGradient(listOf(Color.Transparent, hot.copy(alpha = a)), h - glow, h), Offset(0f, h - glow), Size(w, glow))
-                drawRect(Brush.horizontalGradient(listOf(hot.copy(alpha = a), Color.Transparent), 0f, glow), Offset.Zero, Size(glow, h))
-                drawRect(Brush.horizontalGradient(listOf(Color.Transparent, hot.copy(alpha = a)), w - glow, w), Offset(w - glow, 0f), Size(glow, h))
-                val round = 2 * (w + h)
-                val m = (n * 4).coerceIn(64, 168)
-                val gap = round / m
-                for (i in 0 until m) {
-                    val s = (i + 0.5f) * gap
-                    // Low notes sit in the middle of the top and bottom, high notes in the middle of the sides.
-                    val turn = (s - w / 2 + round) % round / round * 4
-                    val f = turn % 2
-                    val k = ((if (f < 1) f else 2 - f) * (n - 1)).roundToInt().coerceIn(0, n - 1)
-                    val l = levels.bar[k]
-                    val shake = sin(time * 46 + i * 1.9f) * (0.02f + 0.10f * kick) * l
-                    val len = deep * (0.05f + l * (0.75f + 0.35f * dot(i)) + shake).coerceAtLeast(0.02f)
-                    val p: Offset; val d: Offset
-                    when {
-                        s < w -> { p = Offset(s, 0f); d = Offset(0f, 1f) }
-                        s < w + h -> { p = Offset(w, s - w); d = Offset(-1f, 0f) }
-                        s < 2 * w + h -> { p = Offset(2 * w + h - s, h); d = Offset(0f, -1f) }
-                        else -> { p = Offset(0f, round - s); d = Offset(1f, 0f) }
-                    }
-                    val c = mix(colours, (l * 0.8f + 0.2f * dot(i, 3)).coerceIn(0f, 1f))
-                    drawLine(Brush.linearGradient(listOf(c, c.copy(alpha = 0.05f)), p, p + d * len), p, p + d * len, gap * 0.72f, StrokeCap.Round)
-                    if (v.caps) drawCircle(colours[2], gap * 0.16f, p + d * (max(len, deep * levels.cap[k]) + gap * 0.9f), alpha = 0.3f + 0.7f * levels.cap[k])
-                }
-            }
             VizStyle.Glitch -> {
-                val rows = n
-                val rh = h / rows
-                val split = w * (0.008f + 0.035f * kick)
+                // The torn cover lies underneath: see tear. On top of it the signal itself, along both edges, with bits that broke off
+                val rows = n; val rh = h / rows; val split = w * (0.004f + 0.020f * kick); val screen = androidx.compose.ui.graphics.BlendMode.Screen
                 for (i in 0 until rows) {
-                    val k = (kotlin.math.abs(i - (rows - 1) / 2f) * 2).toInt().coerceIn(0, n - 1)
-                    val l = levels.bar[k]
-                    val shove = shifts[i * shifts.size / rows] * w
-                    val half = w * (0.02f + 0.44f * l)
-                    val y = i * rh + rh * 0.14f
-                    val bh = rh * 0.72f
-                    val left = w / 2 - half + shove
-                    drawRect(colours[0], Offset(left - split, y), Size(half * 2, bh), 0.75f, blendMode = androidx.compose.ui.graphics.BlendMode.Screen)
-                    drawRect(colours[1], Offset(left + split, y), Size(half * 2, bh), 0.75f, blendMode = androidx.compose.ui.graphics.BlendMode.Screen)
-                    drawRect(lerp(NIGHT, colours[2], 0.25f + 0.75f * l), Offset(left + split, y), Size(max(0f, half * 2 - split * 2), bh), 0.9f)
-                    // Bits of signal that broke off.
+                    val k = (kotlin.math.abs(i - (rows - 1) / 2f) * 2).toInt().coerceIn(0, n - 1); val l = levels.bar[k]; val long = w * (0.012f + 0.21f * l); val y = i * rh + rh * 0.30f; val bh = rh * 0.40f
+                    for (side in 0..1) { val x = if (side == 0) 0f else w - long; val push = if (side == 0) split else -split; drawRect(colours[0], Offset(x + push, y), Size(long, bh), 0.75f, blendMode = screen); drawRect(colours[1], Offset(x - push, y), Size(long, bh), 0.75f, blendMode = screen); drawRect(lerp(colours[2], Color.White, 0.5f * l), Offset(if (side == 0) 0f else w - long * 0.86f, y + bh * 0.2f), Size(long * 0.86f, bh * 0.6f), 0.35f + 0.6f * l) }
                     val bit = (time * 7).toInt()
-                    if (dot(i, bit) > 0.72f && l > 0.1f) drawRect(mix(colours, dot(i, bit + 1)), Offset(dot(i, bit + 2) * w, y), Size(w * 0.09f * dot(i, bit + 3), bh * 0.5f), 0.8f)
+                    if (dot(i, bit) > 0.80f && l > 0.1f) drawRect(mix(colours, dot(i, bit + 1)), Offset(dot(i, bit + 2) * w, y), Size(w * 0.16f * dot(i, bit + 3), bh * 0.5f), 0.85f, blendMode = screen)
                 }
-                val gap = max(4f, h / 150)
-                var y = (time * h * 0.02f) % gap
-                while (y < h) { drawRect(Color.Black, Offset(0f, y), Size(w, gap * 0.38f), 0.30f); y += gap }
+                val gap = max(4f, h / 210); var y = (time * h * 0.02f) % gap
+                while (y < h) { drawRect(Color.Black, Offset(0f, y), Size(w, gap * 0.40f), 0.34f); y += gap }
                 val band = (time * 0.13f % 1.2f - 0.1f) * h
-                drawRect(Brush.verticalGradient(listOf(Color.Transparent, colours[2].copy(alpha = 0.10f), Color.Transparent), band, band + h * 0.12f), Offset(0f, band), Size(w, h * 0.12f))
-            }
-            VizStyle.Blocks -> {
-                val cw = w / n
-                val rows = (h / cw * 1.35f).toInt().coerceIn(8, 48)
-                val ch = h / rows
-                for (i in 0 until n) {
-                    val lit = (levels.bar[i] * rows * 0.95f).roundToInt()
-                    val top = (levels.cap[i] * rows * 0.95f).roundToInt()
-                    for (k in 0 until rows) {
-                        val c = mix(colours, k / (rows - 1f))
-                        val on = k < lit || (v.caps && k == top && top > 0)
-                        val at = Offset(i * cw + cw * 0.1f, h - (k + 1) * ch + ch * 0.12f); val size1 = Size(cw * 0.8f, ch * 0.76f); val soft = CornerRadius(min(cw, ch) * 0.14f)
-                        if (on) { if (k == lit - 1) drawRoundRect(c.copy(alpha = 0.28f), Offset(at.x - cw * 0.1f, at.y - ch * 0.12f), Size(cw, ch), soft); drawRoundRect(c, at, size1, soft); drawRoundRect(Color.White.copy(alpha = 0.34f), at, Size(size1.width, size1.height * 0.22f), soft); drawRect(Color.Black.copy(alpha = 0.16f), Offset(at.x, at.y + size1.height * 0.72f), Size(size1.width, size1.height * 0.28f)) } else drawRoundRect(c.copy(alpha = 0.06f), at, size1, soft)
-                    }
-                }
+                drawRect(Brush.verticalGradient(listOf(Color.Transparent, colours[2].copy(alpha = 0.16f), Color.Transparent), band, band + h * 0.12f), Offset(0f, band), Size(w, h * 0.12f))
+                drawRect(Brush.radialGradient(0.45f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.75f), center = Offset(w / 2, h / 2), radius = kotlin.math.hypot(w, h) / 2))
             }
             VizStyle.Ridges -> {
                 val rows = history.size; val glide = (sinceRow / (0.055f / (0.5f + v.fall / 2.5f))).coerceIn(0f, 1f); val top1 = mix(colours, 0.9f)
@@ -843,6 +761,7 @@ fun Visual(song: Song?, cover: Color?, viz: Viz, isPlaying: Boolean, modifier: M
     Box(modifier.clipToBounds().background(Color(0xFF080A1C)).semantics { contentDescription = "${viz.style.label} moving with the music" }, contentAlignment = Alignment.Center) {
         if (viz.style == VizStyle.Neon) NeonView(isPlaying) { if (frame >= 0) engine.kick else 0f }
         if (viz.style == VizStyle.Video) Shared.clip?.let { ClipView(it, isPlaying, Shared.clipWhole) { if (frame >= 0 && Shared.clipRain) engine.kick else 0f } }
+        if (viz.style == VizStyle.Glitch) BoxWithConstraints(Modifier.fillMaxSize().clipToBounds().drawWithContent { if (frame >= 0) with(engine) { tear { this@drawWithContent.drawContent() } } }, contentAlignment = Alignment.Center) { Cover(song, Modifier.requiredSize(maxOf(maxWidth, maxHeight)), 0.dp) }
         Canvas(Modifier.fillMaxSize()) {
             if (size.width > 0) shape = size.height / size.width
             if (frame >= 0) with(engine) { show(v, colours) }
