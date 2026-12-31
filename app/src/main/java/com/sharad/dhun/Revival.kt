@@ -78,6 +78,7 @@ class RevivalStage(private val rnd: Random) : Halls() {
                 if (r > 0 && i > 0) { val slope = ((lineY[i] - lineY[i - 1]) / (lineX[i] - lineX[i - 1] + 1e-3f)).coerceIn(-1.5f, 1.5f); val body = blend(dusk, oldC[i], (0.40f - 0.30f * slope + 0.10f * (1 - deep)).coerceIn(0.08f, 0.80f)); q(oldX[i - 1], oldY[i - 1], oldX[i], oldY[i], lineX[i], lineY[i] + 1f, lineX[i - 1], lineY[i - 1] + 1f, body, blend(body, dusk, 0.35f)) } }
             if (r > 0) for (i in 1..cols) { val on = (0.30f + 0.55f * (1 - deep)) * smooth(near * 5f); hair(lineX[i - 1], lineY[i - 1], lineX[i], lineY[i], max(0.9f, s * 0.0034f * (1.2f - deep)), oldC[i], on) }
             lineX.copyInto(oldX); lineY.copyInto(oldY) }
+        for (i in 1..cols) q(oldX[i - 1], oldY[i - 1], oldX[i], oldY[i], oldX[i], max(oldY[i], h + 2f), oldX[i - 1], max(oldY[i - 1], h + 2f), blend(dusk, oldC[i], 0.30f), blend(dusk, oldC[i], 0.12f))
         light = true; for (i in 0 until 60) { val u = fract(pick(i, 21) + clock * 0.006f * (1 + pick(i, 22))); val l = m.level(pick(i, 23)); glow(u * w, hz + (h - hz) * pick(i, 24).pow(1.6f) - s * 0.10f * l, s * (0.003f + 0.008f * l), tone(pick(i, 25)), 0.10f + 0.75f * l) }; light = false
     }
 
