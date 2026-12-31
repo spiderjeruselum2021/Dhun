@@ -119,7 +119,7 @@ private fun dot(i: Int, j: Int = 0): Float { val x = sin(i * 127.1f + j * 311.7f
 private val SHARP = setOf(VizStyle.Plasma, VizStyle.Pools, VizStyle.Chrome, VizStyle.Fire, VizStyle.Mandelbrot, VizStyle.Turing)
     .plus(VizStyle.entries.filter { it.chip }).plus(VizStyle.Tesla).plus(VizStyle.Panda).plus(VizStyle.Ride).plus(listOf(VizStyle.Ocean, VizStyle.Indraloka, VizStyle.Samurai))
 /** How sharp a visual is drawn at best. Nothing in a cloud has an edge, so the nebula needs only half, which is four times less work. */
-private fun finest(s: VizStyle) = when (s) { VizStyle.Nebula -> 0.62f; VizStyle.Threads, VizStyle.Street, VizStyle.Web -> 0.62f; VizStyle.Symphony, VizStyle.Creation, VizStyle.Squares, VizStyle.Lake, VizStyle.Silk, VizStyle.Plume -> 0.8f; else -> 1f }
+private fun finest(s: VizStyle) = when (s) { VizStyle.Nebula -> 0.62f; VizStyle.City -> 0.75f; VizStyle.Threads, VizStyle.Street, VizStyle.Web -> 0.62f; VizStyle.Symphony, VizStyle.Creation, VizStyle.Squares, VizStyle.Lake, VizStyle.Silk, VizStyle.Plume -> 0.8f; else -> 1f }
 private val NIGHT = Color(0xFF080A1C)
 
 /** Holds everything that changes from frame to frame. */
@@ -756,49 +756,6 @@ val c1 = mix(colours, levels.bar[k]); val yTop = (h - bh) / 2; drawRoundRect(c1.
                     val c = mix(colours, (l * 0.8f + 0.2f * dot(i, 3)).coerceIn(0f, 1f))
                     drawLine(Brush.linearGradient(listOf(c, c.copy(alpha = 0.05f)), p, p + d * len), p, p + d * len, gap * 0.72f, StrokeCap.Round)
                     if (v.caps) drawCircle(colours[2], gap * 0.16f, p + d * (max(len, deep * levels.cap[k]) + gap * 0.9f), alpha = 0.3f + 0.7f * levels.cap[k])
-                }
-            }
-            VizStyle.City -> {
-                val ground = h * 0.70f
-                drawRect(Brush.verticalGradient(0f to NIGHT, 0.75f to lerp(NIGHT, colours[1], 0.28f), 1f to lerp(NIGHT, colours[1], 0.5f), startY = 0f, endY = ground), Offset.Zero, Size(w, ground))
-                // The big sign glowing behind the towers.
-                val r = min(w, h) * 0.27f * (1 + 0.07f * kick)
-                val sun = Offset(w * 0.5f, ground - h * 0.30f)
-                drawCircle(Brush.radialGradient(listOf(colours[1].copy(alpha = 0.45f), Color.Transparent), sun, r * 1.8f), r * 1.8f, sun)
-                drawCircle(Brush.verticalGradient(listOf(colours[2], colours[1]), sun.y - r, sun.y + r), r, sun)
-                for (k in 0 until 7) drawRect(lerp(NIGHT, colours[1], 0.3f), Offset(sun.x - r, sun.y + r * (0.05f + k * 0.14f)), Size(2 * r, r * (0.02f + 0.012f * k)))
-                val far = 15
-                for (i in 0 until far) {
-                    val bw = w / far
-                    val bh = h * (0.12f + 0.24f * dot(i, 9))
-                    drawRect(lerp(NIGHT, colours[0], 0.16f), Offset(i * bw, ground - bh), Size(bw * 1.04f, bh))
-                }
-                val count = min(n, 22)
-                val bw = w / count
-                for (i in 0 until count) {
-                    val k = (kotlin.math.abs(i - (count - 1) / 2f) * 2).toInt() * (n - 1) / max(1, count - 1)
-                    val l = levels.bar[k.coerceIn(0, n - 1)]
-                    val bh = h * (0.05f + 0.10f * dot(i, 1) + 0.40f * l)
-                    val x = i * bw
-                    val neon = mix(colours, dot(i, 2))
-                    drawRect(Color(0xFF0A0C22), Offset(x + bw * 0.05f, ground - bh), Size(bw * 0.9f, bh))
-                    drawRect(neon, Offset(x + bw * 0.05f, ground - bh), Size(bw * 0.9f, max(2f, h * 0.004f)))
-                    drawRect(neon.copy(alpha = 0.55f), Offset(x + bw * 0.05f, ground - bh), Size(max(1.5f, bw * 0.05f), bh))
-                    val across = if (bw > w / 14) 3 else 2
-                    val rowH = h * 0.019f
-                    for (q in 1 until min(24, (bh / rowH).toInt())) for (c in 0 until across) {
-                        val on = dot(i * 31 + q, c)
-                        if (on > 0.42f) drawRect(mix(colours, on).copy(alpha = 0.25f + 0.7f * l), Offset(x + bw * (0.18f + c * 0.68f / across), ground - bh + q * rowH), Size(bw * 0.4f / across, rowH * 0.42f))
-                    }
-                    // Wet street below: the neon runs down it.
-                    val sway = sin(time * 2 + i) * bw * 0.12f
-                    drawRect(Brush.verticalGradient(listOf(neon.copy(alpha = 0.15f + 0.5f * l), Color.Transparent), ground, ground + bh * 0.75f + 1), Offset(x + bw * 0.2f + sway, ground), Size(bw * 0.6f, bh * 0.75f))
-                }
-                drawLine(colours[2], Offset(0f, ground), Offset(w, ground), max(2f, h * 0.003f), alpha = 0.8f)
-                for (i in 0 until 60) {
-                    val t = (dot(i, 5) + time * (0.9f + 0.6f * dot(i, 6)) * (0.5f + v.fall / 3)) % 1f
-                    val x = dot(i, 7) * w * 1.1f - t * w * 0.06f
-                    drawLine(Color.White, Offset(x, t * h), Offset(x - w * 0.006f, t * h + h * 0.035f), 1.5f, alpha = 0.10f + 0.16f * dot(i, 8))
                 }
             }
             VizStyle.Glitch -> {

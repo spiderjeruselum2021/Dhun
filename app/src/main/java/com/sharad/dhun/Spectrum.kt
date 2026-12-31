@@ -163,7 +163,7 @@ enum class Family(val label: String) { Classic("Classic"), Club("Club"), Maths("
 /** [maths] is true for everything in Patterns.kt and Physics.kt. Those marked [chip] can only be drawn by the graphics chip, on Android 13 or later. */
 enum class VizStyle(val label: String, val maths: Boolean = false, val chip: Boolean = false, val physics: Boolean = false, val club: Boolean = false, private val kind: Family? = null) { Bars("Bars"), Mirror("Mirror bars"), Wave("Wave"), Ring("Ring"), Swirl("Swirl"), Fire("Fire"),
     Blocks("Blocks"), Ridges("Mountains"), Stars("Stars"), Tunnel("Tunnel"), Fountain("Fountain"), Kaleido("Kaleidoscope"), Ripples("Ripples"), Plasma("Plasma"),
-    Edges("Edge burst"), Pools("Colour pools"), City("Neon city"), Glitch("Glitch"), Chrome("Liquid chrome"), Rain("Data rain"), Aurora("Aurora"), Lasers("Lasers"),
+    Edges("Edge burst"), Pools("Colour pools"), Glitch("Glitch"), Chrome("Liquid chrome"), Rain("Data rain"), Aurora("Aurora"), Lasers("Lasers"),
     Falling("Falling"), Neon("Neon rain"), Video("Your video"),
     Pythagoras("Pythagoras squares", true), Fibonacci("Fibonacci seeds", true), Newton("Newton light", true), Euler("Euler spring", true),
     Gauss("Gauss hills", true), Fourier("Fourier wheels", true), Sierpinski("Sierpiński triangles", true), Cantor("Cantor rings", true),
@@ -190,7 +190,8 @@ enum class VizStyle(val label: String, val maths: Boolean = false, val chip: Boo
     Pillars("Ring of light", true, true, kind = Family.Club), Hologram("Hologram table", true, true, kind = Family.Club), Drum("Crystal drum", true, true, kind = Family.Club), Reactor("Sound reactor", true, true, kind = Family.Physics),
     Cathedral("Star castle", true, true, kind = Family.Worlds), Moons("Temple of moons", true, true, kind = Family.Worlds), Palace("Palace of fountains", true, true, kind = Family.Worlds), Apsaras("Lotus dancers", true, true, kind = Family.Worlds), Petals("Petal dance", true, true, kind = Family.Worlds),
     Blossom("Blossom bridge", true, true, kind = Family.Nature), Worldtree("World tree", true, true, kind = Family.Nature), Jellyfish("Jellyfish reef", true, true, kind = Family.Nature),
-    Prisms("Prism cube", true, true, kind = Family.Flow), Strands("Silk strands", true, true, kind = Family.Flow), Comets("Comet trails", true, true, kind = Family.Flow);
+    Prisms("Prism cube", true, true, kind = Family.Flow), Strands("Silk strands", true, true, kind = Family.Flow), Comets("Comet trails", true, true, kind = Family.Flow),
+    City("Neon city", true, true, kind = Family.Worlds);
 
     /** Whether this one is a scene with colours of its own. */
     val painted get() = this in PAINTS
@@ -205,6 +206,7 @@ fun visuals() = VizStyle.entries.filter { it != VizStyle.Video && (chipVisuals |
 
 /** The idea behind each visual, in one line. */
 val IDEAS = mapOf(
+    VizStyle.City to "A flight between the towers of a wet neon city. Each house has a note of its own and lights up as high as that note is loud; the traffic, the screens and the koi of light play along.",
     VizStyle.Pythagoras to "On a right-angled triangle, the two small squares together equal the big one.",
     VizStyle.Fibonacci to "Seeds placed one golden angle apart, the way a sunflower packs them.",
     VizStyle.Newton to "Glass bends each colour by its own amount, so white light opens into a rainbow.",

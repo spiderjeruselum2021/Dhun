@@ -272,6 +272,80 @@ half4 main(float2 raw) { float2 xy = (raw - 0.5 * size) * cam.z + 0.5 * size + c
     c += stars(p + cam.xy * 0.4, 10.0, 0.88) * 0.40 + stars(p + 4.0 + cam.xy * 0.2, 22.0, 0.86) * 0.30 + stars(p + 9.0, 46.0, 0.88) * 0.24; c += tone(0.5) * exp(-r * 3.2) * (0.05 + 0.08 * kick) * calmness; return done(soft(c * 1.25), xy);
 }
 """,
+    "city" to PAINT + """
+uniform float3 eyeAt;
+uniform float3 aim;
+uniform float wow;
+uniform float wave;
+// A letter that belongs to no language: a small grid, the same on both sides
+float glyph(float2 p, float id) { float2 g = floor(float2(abs(p.x - 0.5) * 7.0, p.y * 7.0)); float on = step(0.46, hash(g + id * 3.7)); float bar1 = step(0.80, hash(float2(g.y, id + 9.0))); float edge = step(0.06, p.x) * step(p.x, 0.94) * step(0.08, p.y) * step(p.y, 0.92); return max(on, bar1) * edge; }
+// What the big screens show: the equaliser itself, an eye that looks about, rings, or running signs
+float3 sign1(float2 p, float h) {
+    float kind = floor(fract(h * 31.0) * 4.0); float3 ink = tone(fract(h * 7.0)); float3 ink2 = tone(fract(h * 7.0 + 0.45)); float3 c = ink * 0.05; float line1 = 0.80 + 0.20 * sin(p.y * 260.0);
+    if (kind < 1.0) { float n = floor(p.x * 14.0); float l = level(n / 13.0); float f = abs(fract(p.x * 14.0) - 0.5); float seg = abs(fract(p.y * 18.0) - 0.5); c += mix(ink, ink2, p.y) * step(f, 0.36) * step(seg, 0.36) * (0.06 + 1.5 * step(p.y, 0.08 + 0.90 * l)); }
+    else if (kind < 2.0) { float2 v = (p - 0.5) * float2(2.2, 2.6); float blink = smoothstep(0.0, 0.06, abs(fract(t * 0.13 + h) - 0.5)); float lid = (1.0 - v.x * v.x) * 0.62 * blink; float in1 = smoothstep(0.03, 0.0, abs(v.y) - lid); float2 o = v - float2(0.30 * sin(t * 0.7 + h * 9.0), 0.08 * sin(t * 0.9)); float r = length(o); float iris = smoothstep(0.44, 0.40, r) * smoothstep(0.15 + 0.07 * kick, 0.19 + 0.07 * kick, r); float ray = 0.55 + 0.45 * sin(atan(o.y, o.x) * 24.0); c += in1 * (ink * 0.35 + ink2 * iris * (0.7 + 1.1 * ray)) + ink * exp(-abs(abs(v.y) - lid) * 26.0) * step(abs(v.x), 1.0) * 1.1; }
+    else if (kind < 3.0) { float2 v = p - 0.5; float r = length(v); float ring = 0.5 + 0.5 * cos(r * 60.0 - go * 5.0); c += mix(ink, ink2, r * 2.0) * pow(ring, 3.0) * (0.25 + 1.4 * level(clamp(r * 2.0, 0.0, 1.0))); }
+    else { float row = floor(p.y * 4.0); float x = p.x * 5.0 + (mod(row, 2.0) < 1.0 ? 1.0 : -1.0) * t * (0.5 + 0.3 * row); float l = level(row / 3.0); c += mix(ink, ink2, row / 3.0) * glyph(float2(fract(x), fract(p.y * 4.0)), floor(x) + row * 7.0 + h * 90.0) * (0.35 + 1.1 * l); }
+    float2 e = min(p, 1.0 - p); return c * line1 + ink * exp(-min(e.x, e.y) * 70.0) * 0.8;
+}
+// One wall. [u] runs along it, [v] is the height. The lit part climbs with the note that belongs to this tower.
+float3 wall(float u, float v, float hw, float tall, float h, float l, float far, float street) {
+    float kind = floor(fract(h * 17.0) * 4.0); float3 neon = tone(fract(h * 5.3)); float px = 0.0022 * far; float2 cell = kind < 1.0 ? float2(0.052, 0.050) : (kind < 2.0 ? float2(0.200, 0.040) : (kind < 3.0 ? float2(0.034, 0.165) : float2(0.074, 0.084)));
+    float2 g = float2(u + hw, v) / cell; float2 id = floor(g); float2 f = abs(g - id - 0.5); float2 blur = clamp(px / cell * 1.4, 0.01, 0.5); float pane = smoothstep(0.38 + blur.x, 0.38 - blur.x, f.x) * smoothstep(0.34 + blur.y, 0.34 - blur.y, f.y); pane = mix(pane, 0.46, smoothstep(0.35, 0.9, px / cell.y * 2.0));
+    float who = hash(id + floor(h * 97.0)); float lit = smoothstep(0.38, 0.44, who) * (0.55 + 0.45 * hash(id + 5.0)); lit = mix(lit, 0.48, smoothstep(0.5, 1.2, px / cell.y * 2.0)); float meter = smoothstep(0.10, -0.02, v - tall * (0.10 + 0.95 * l)); float3 lampC = mix(mix(float3(1.0, 0.74, 0.42), float3(0.62, 0.80, 1.0), step(0.55, fract(who * 19.0))), neon, 0.35 + 0.40 * step(0.5, fract(h * 23.0)));
+    float3 c = float3(0.012, 0.014, 0.030) * (0.7 + 0.6 * vn(float2(u * 30.0, v * 22.0))) + neon * 0.012; c *= 0.75 + 0.25 * smoothstep(0.02, 0.05, abs(fract(v * 2.6) - 0.5)); c += lampC * lit * pane * (0.13 + 0.95 * meter * (0.35 + 0.85 * l) + 0.9 * wave * exp(-abs(far - (1.0 - wow) * 26.0) * 0.45));
+    // Tubes along the corners, belts of light, and the edge of the roof
+    float side = hw - abs(u); float have = step(0.42, fract(h * 41.0)); c += neon * have * (exp(-side * 95.0) * 1.5 + exp(-side * 16.0) * 0.16) * (0.20 + 1.15 * l); float belt = abs(fract(v / 1.15 + h) - 0.5) * 1.15; c += tone(fract(h * 9.1)) * step(0.60, fract(h * 53.0)) * (exp(-belt * 120.0) * 1.2 + exp(-belt * 18.0) * 0.10) * (0.20 + 1.1 * level(fract(h * 3.0))); c += neon * (exp(-(tall - v) * 80.0) * 1.3 + exp(-(tall - v) * 12.0) * 0.12) * (0.30 + 0.9 * l);
+    if (street > 0.5) {
+        // Shops at street level, a tall narrow sign, and on some towers a screen as wide as the house
+        float shop = smoothstep(0.27, 0.25, v); float n = floor((u + hw) / 0.17); float3 sc = mix(tone(hash(float2(n, h * 31.0))), float3(1.0, 0.82, 0.60), 0.35); float fx = abs(fract((u + hw) / 0.17) - 0.5); c = mix(c, sc * (0.14 + 0.75 * smoothstep(0.46, 0.40, fx) * smoothstep(0.02, 0.05, v) * (0.35 + 0.6 * fract(hash(float2(n, 4.0)) * 7.0)) + 0.9 * smoothstep(0.030, 0.010, abs(v - 0.225)) * (0.4 + l)), shop);
+        float sx = (u - (hw - 0.21)) / 0.13; float sy = (v - 0.55) / 0.155; float rows = floor((tall * 0.62) / 0.155); if (fract(h * 61.0) > 0.40 && sx > 0.0 && sx < 1.0 && sy > 0.0 && sy < rows) { float l1 = level(floor(sy) / max(1.0, rows - 1.0)); float3 ink = tone(fract(h * 11.0)); c = ink * 0.06 + ink * glyph(float2(sx, fract(sy)), floor(sy) + floor(h * 300.0)) * (0.45 + 1.5 * l1) + ink * (exp(-min(sx, 1.0 - sx) * 22.0)) * 0.7; }
+        float2 b = float2((u + 0.10) / (hw * 1.24) + 0.5, (v - 0.95) / (hw * 1.75)); if (fract(h * 71.0) > 0.48 && tall > 2.0 && b.x > 0.0 && b.x < 1.0 && b.y > 0.0 && b.y < 1.0) c = sign1(b, h) * (1.0 + 0.35 * kick);
+    }
+    return c;
+}
+// How wide and how high the house on this plot is
+float2 block(float2 id) { float h = hash(id + 17.0); float h2 = hash(id + 41.0); return float2(0.40 + 0.05 * h2, (1.15 + 4.1 * h * h + 1.1 * step(abs(id.x), 1.5) * h2) * (0.94 + 0.10 * level(h2))); }
+half4 main(float2 raw) { float2 xy = (raw - 0.5 * size) * cam.z + 0.5 * size + cam.xy * min(size.x, size.y);
+    float s = min(size.x, size.y); float tallS = size.y / s; float2 p = turn((xy - size / 2.0) / s, aim.z); float3 rd = normalize(float3(p.x, -p.y, 0.92)); float cp = cos(aim.y); float sp = sin(aim.y); rd = float3(rd.x, rd.y * cp + rd.z * sp, rd.z * cp - rd.y * sp); float cy = cos(aim.x); float sy = sin(aim.x); rd = float3(rd.x * cy + rd.z * sy, rd.y, rd.z * cy - rd.x * sy); rd += float3(0.00013, 0.00017, 0.0); float3 ro = eyeAt;
+    float3 fogC = mix(tone(0.62), tone(0.12), smoothstep(-0.25, 0.75, rd.y + 0.15 * sin(rd.x * 3.0))) * (0.085 + 0.075 * loud + 0.05 * kick);
+    // Sky: low cloud lit from underneath, search lights, and the great tower at the end of the avenue
+    float2 a = float2(rd.x, abs(rd.y)) / max(0.12, rd.z); float cl = fbm(float2(rd.x, rd.z) / (abs(rd.y) + 0.16) * 0.9 + float2(0.0, go * 0.05)); float3 sky = mix(fogC * 1.7, float3(0.012, 0.010, 0.040), smoothstep(0.0, 0.85, abs(rd.y))) + mix(tone(0.04), tone(0.52), smoothstep(0.35, 0.75, cl)) * pow(cl, 2.2) * (0.22 + 0.42 * bass) * exp(-abs(rd.y) * 1.3);
+    for (int k = 0; k < 4; k++) { float n = float(k); float d = (a.x - (n - 1.5) * 0.42) * cos(0.3 * sin(t * (0.21 + 0.05 * n) + n * 2.0)) - a.y * sin(0.55 * sin(t * (0.21 + 0.05 * n) + n * 2.0)); sky += mix(float3(1.0), tone(n / 3.0), 0.55) * (exp(-abs(d) * 46.0) * 0.30 + exp(-abs(d) * 9.0) * 0.05) * exp(-a.y * 0.9) * (0.15 + 1.0 * level(n / 3.0)); }
+    float hi = 0.44 * tallS; float ty = a.y / hi; float tx = abs(a.x); float body = 0.040 * (1.15 - 0.80 * smoothstep(0.0, 1.15, ty)) + 0.010 * step(ty, 0.52) + 0.008 * step(ty, 0.24); float tower = smoothstep(0.003, -0.003, tx - body) * step(ty, 1.22); float fl = floor(ty * 44.0); float fy = abs(fract(ty * 44.0) - 0.5); float up1 = step(ty, 0.04 + 1.15 * (0.65 * bass + 0.45 * kick)); float3 spire = float3(0.016, 0.016, 0.036) + mix(tone(0.95), tone(0.35), ty) * smoothstep(0.34, 0.26, fy) * (0.10 + 0.75 * up1) * (0.45 + 0.55 * step(0.35, hash(float2(floor(a.x * 160.0), fl)))) + tone(0.9) * exp(-max(0.0, body - tx) * 260.0) * (0.3 + 0.9 * bass); sky = mix(sky, spire, tower * (0.25 + 0.75 * smoothstep(0.0, 0.45, ty)) * (rd.y < 0.0 ? 0.55 : 1.0)); float ringR = 0.12 + 0.045 * kick; float halo = abs(length(float2(a.x, (ty - 1.0) * hi * 2.8)) - ringR); float front = 1.0 - tower * step(1.0, ty); sky += tone(0.92) * (exp(-halo * 110.0) * 1.2 + exp(-halo * 16.0) * 0.20) * (0.35 + 1.1 * kick) * front + tone(0.92) * exp(-length(a - float2(0.0, hi)) * 4.0) * (0.10 + 0.25 * kick);
+    // From cell to cell through the streets. Below the road the same city hangs upside down, so one walk finds both the towers and what the wet street shows of them.
+    float2 cell = floor(ro.xz + 0.5); float2 way = sign(rd.xz); float2 inv = 1.0 / max(abs(rd.xz), float2(0.00001)); float2 next = (0.5 + (cell - ro.xz) * way) * inv; float d0 = 0.0; float dist = -1.0; float4 got = float4(0.0);
+    for (int i = 0; i < 34; i++) {
+        float d1 = min(next.x, next.y);
+        if (abs(cell.x) > 0.5 && mod(cell.y + 400.0, 8.0) > 0.5) {
+            float2 b = block(cell); float2 lo = (cell - ro.xz) * way * inv; float2 n1 = lo - b.x * inv; float2 f1 = lo + b.x * inv; float2 n2 = lo - 0.6 * b.x * inv; float2 f2 = lo + 0.6 * b.x * inv;
+            float2 dn = float2(max(n1.x, n1.y), max(n2.x, n2.y)); float2 df = float2(min(f1.x, f1.y), min(f2.x, f2.y)); float2 up = float2(0.72, 1.12) * b.y; float2 y = ro.y + rd.y * dn; float2 roof = (up - ro.y) / min(rd.y, -0.00001);
+            float2 dd = mix(dn, roof, step(up, y) * step(rd.y, 0.0)); float2 ok = step(0.001, dn) * step(dn, df) * step(dd, df) * step(abs(ro.y + rd.y * dd), up + 0.0002); dd = mix(float2(1000.0), dd, ok); float m = min(dd.x, dd.y);
+            if (m < 999.0) { dist = m; float sec = step(dd.y, dd.x); float2 nn = mix(n1, n2, sec); float2 yy = mix(float2(y.x, up.x), float2(y.y, up.y), sec); got = float4(cell, sec, rd.y < 0.0 && yy.x > yy.y ? 3.0 : (nn.x > nn.y ? 1.0 : 2.0)); break; }
+        }
+        if (abs(ro.y + rd.y * d1) > 7.4) break;
+        if (next.x < next.y) { d0 = next.x; next.x += inv.x; cell.x += way.x; } else { d0 = next.y; next.y += inv.y; cell.y += way.y; }
+    }
+    float dg = rd.y < -0.00001 ? -ro.y / rd.y : 1000.0; float mir = dist > 0.0 ? step(dg, dist) : step(rd.y, -0.00001); float2 gd = ro.xz + rd.xz * min(dg, 60.0); float bend = mir * (vn(gd * float2(16.0, 24.0) + float2(0.0, t * 1.6)) - 0.5) * 0.045;
+    float3 c = sky;
+    if (dist > 0.0) {
+        float2 b = block(got.xy); float h = hash(got.xy + 17.0); float hw1 = b.x * mix(1.0, 0.6, got.z); float top = b.y * mix(0.72, 1.12, got.z); float l = level(fract(h * 13.0)); float3 at = ro + rd * dist; float3 col; float2 v = at.xz - got.xy;
+        if (got.w > 2.5) { float rim = hw1 - max(abs(v.x), abs(v.y)); float2 fan = abs(abs(v) - 0.19); col = float3(0.012, 0.013, 0.026) + tone(fract(h * 5.3)) * (exp(-rim * 70.0) * 1.2 + exp(-rim * 12.0) * 0.12) * (0.35 + 0.9 * l) + float3(1.0, 0.12, 0.10) * exp(-length(v) * 30.0) * step(0.5, fract(t * 0.6 + h)) + tone(h) * smoothstep(0.075, 0.065, length(fan)) * (0.05 + 0.10 * step(0.5, fract(atan(fan.y, fan.x) * 0.95 + t * 2.0))); }
+        else { float u = got.w < 1.5 ? v.y : v.x; col = wall(u + bend, max(0.001, abs(at.y) + bend), hw1, top, h, l, dist, got.w < 1.5 && abs(got.x) < 1.5 && got.z < 0.5 ? 1.0 : 0.0) * (got.w < 1.5 ? 1.0 : 0.70); }
+        c = mix(fogC * (1.0 + 0.8 * exp(-abs(at.y) * 0.8)), col, exp(-dist * 0.060));
+    }
+    if (mir > 0.5) {
+        // The road: asphalt, paint, puddles, and the light of the shops lying on it
+        float road = step(abs(gd.x), 0.5); float rowz = floor(gd.y + 0.5); float pud = smoothstep(0.42, 0.62, fb3(gd * 1.9 + 3.0)); float3 r = float3(0.010, 0.011, 0.020) * (0.6 + 0.8 * vn(gd * 60.0));
+        float lane = smoothstep(0.012, 0.006, abs(abs(gd.x) - 0.17)) * step(0.45, fract(gd.y * 1.6)) + smoothstep(0.012, 0.006, abs(abs(gd.x) - 0.455)); float zebra = step(abs(abs(mod(gd.y + 4.0, 8.0) - 4.0) - 0.62), 0.09) * step(0.5, fract(gd.x * 9.0)); r += float3(0.42, 0.42, 0.46) * max(lane, zebra) * road * 0.30;
+        float pool = hash(float2(rowz, step(0.0, gd.x) + 3.0)); r += tone(pool) * (1.0 - sq2(2.0 * fract(gd.y + 0.5) - 1.0)) * exp(-abs(0.58 - abs(gd.x)) * 6.5) * (0.06 + 0.34 * level(pool)); r += tone(pong(gd.y * 0.11 - go * 0.1)) * exp(-abs(abs(gd.x) - 0.50) * 60.0) * (0.15 + 0.95 * level(pong(gd.y * 0.35 - go * 0.6)));
+        float down = clamp(-rd.y, 0.0, 1.0); c = c * mix(0.30, 0.78, pud) * mix(1.0, 0.45, down) + mix(fogC, r, exp(-dg * 0.060)) * mix(0.9, 0.35, pud);
+    }
+    // Rain, near and far, lit by whatever is behind it
+    for (int k = 0; k < 2; k++) { float n = float(k); float2 g = float2(p.x * (26.0 + 22.0 * n) + p.y * (1.6 + n), p.y * (2.0 + 1.2 * n) - t * (3.4 + 1.2 * n) - go * 0.5); float col1 = floor(g.x); float yy = g.y + hash(float2(col1, n)) * 17.0; float h = hash(float2(col1, floor(yy) + n * 9.0)); float drop1 = smoothstep(0.5, 0.0, abs(fract(g.x) - 0.5) * 5.0) * smoothstep(0.0, 0.25, fract(yy)) * smoothstep(0.42, 0.30, fract(yy)) * step(0.66, h); c += (float3(0.10, 0.12, 0.16) + c * 0.55) * drop1 * (0.55 - 0.2 * n) * (0.4 + 0.8 * hat + 0.5 * loud); }
+    c += tone(0.6) * exp(-length(p * float2(1.4, 1.0)) * 3.0) * (0.02 + 0.05 * kick); c *= 1.0 - 0.32 * smoothstep(0.35, 1.05, length(p * float2(1.0, 0.8 / max(1.0, tallS * 0.6)))); return done(soft(c * 1.75), xy);
+}
+""",
     "pillars" to PAINT + """
 half4 main(float2 raw) { float2 xy = (raw - 0.5 * size) * cam.z + 0.5 * size + cam.xy * min(size.x, size.y);
     float s = min(size.x, size.y); float tall = size.y / s; float2 p = (xy - size / 2.0) / s; float y = xy.y / size.y; float side = smoothstep(-0.45, 0.45, p.x + 0.25 * (fbm(p * 1.4 + 3.0) - 0.5)); float n = fbm(p * 2.0 + float2(go * 0.03, 4.0)); float n2 = fbm(p * 4.6 - float2(go * 0.05, 1.0) + n); float3 red = mix(float3(1.0, 0.10, 0.10), tone(1.0), 0.6); float3 blue = mix(float3(0.16, 0.24, 1.0), tone(0.0), 0.6); float3 ink = mix(red, blue, side); float r = length(p * float2(1.0, 0.85));
@@ -562,4 +636,5 @@ val PAINTS: Map<VizStyle, List<Int>> = mapOf(
     VizStyle.Strands to listOf(0xFF5C9CE8.toInt(), 0xFFA884D8.toInt(), 0xFFF07898.toInt()),
     VizStyle.Comets to listOf(0xFF20D8E8.toInt(), 0xFF5C90F0.toInt(), 0xFFFF8A30.toInt()),
     VizStyle.Jellyfish to listOf(0xFF2FB8F0.toInt(), 0xFF9C8CF0.toInt(), 0xFFFF7890.toInt()),
+    VizStyle.City to listOf(0xFF14C8FF.toInt(), 0xFFFF2A9C.toInt(), 0xFFFFB040.toInt()),
 )

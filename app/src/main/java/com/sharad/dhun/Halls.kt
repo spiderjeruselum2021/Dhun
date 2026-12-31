@@ -98,13 +98,90 @@ class HallStage(private val rnd: Random) : Halls() {
         val x = made.getOrPut(style) { Effect(style.name.lowercase()) }; val tall = max(1f, h / w); live(x)
         val g = when (style) { VizStyle.Reactor -> 0.30f * tall; VizStyle.Palace -> 0.10f * tall; else -> 0.24f * tall }
         if (style == VizStyle.Moons || style == VizStyle.Worldtree || style == VizStyle.Reactor || style == VizStyle.Palace) x.put("ground", g)
+        if (style == VizStyle.City) flight(x)
         if (!give(x)) q(0f, 0f, w, 0f, w, h, 0f, h, blend(DARK, tone(0.2f), 0.4f), DARK)
-        eye = 6f; midX = cx; midY = cy; if (style == VizStyle.Palace || style == VizStyle.Moons || style == VizStyle.Worldtree || style == VizStyle.Reactor) follow()
+        eye = 6f; midX = cx; midY = cy; if (style == VizStyle.Palace || style == VizStyle.Moons || style == VizStyle.Worldtree || style == VizStyle.Reactor || style == VizStyle.City) follow()
         when (style) {
             VizStyle.Pillars -> pillars(); VizStyle.Hologram -> hologram(); VizStyle.Cathedral -> cathedral(); VizStyle.Drum -> drum(); VizStyle.Reactor -> reactor(cy + g * s); VizStyle.Palace -> fountains(cy + g * s)
-            VizStyle.Moons -> temple(cy + g * s); VizStyle.Worldtree -> worldtree(cy + g * s); VizStyle.Prisms -> prisms(); VizStyle.Strands -> strands(false); VizStyle.Comets -> strands(true); else -> {}
+            VizStyle.Moons -> temple(cy + g * s); VizStyle.Worldtree -> worldtree(cy + g * s); VizStyle.Prisms -> prisms(); VizStyle.Strands -> strands(false); VizStyle.Comets -> strands(true); VizStyle.City -> city(); else -> {}
         }
         light = false; allLights(); unfilm(); e.add = false
+    }
+
+    // ---- A flight through the city. The towers are in Gallery.kt; the traffic and the koi are drawn here, seen by the same eye.
+
+    private var way = 3.3f; private var speed = 0.6f; private var high = 1.5f; private var eyeX = 0f; private var yaw = 0f; private var pitch = 0f; private var roll = 0f
+    private fun flight(x: Effect) {
+        // The flight has weight: it gathers speed with the music, climbs slowly while it builds and dives when it drops
+        speed += (0.38f + 1.35f * m.loud + 0.5f * max(0f, hop) + 2.9f * wow - 0.25f * m.build - speed) * min(1f, dt * 2.4f); way = (way + dt * speed) % 3200f
+        val aim = 1.45f + 0.40f * sin(clock * 0.11f) + 0.35f * grown + 1.15f * m.build - 0.95f * wow; high += (aim - high) * min(1f, dt * (if (wow > 0.1f) 2.2f else 0.8f)); val y = high + 0.022f * hop
+        val a = clock * 0.19f; eyeX = 0.17f * sin(a) + 0.05f * sin(a * 2.3f + 1f); val side = 0.17f * cos(a) + 0.115f * cos(a * 2.3f + 1f)
+        yaw = 0.10f * side / 0.2f * 0.6f - 0.22f * eyeX; roll = -0.30f * side - 0.012f * hop; pitch = 0.05f - 0.10f * (high - 1.5f) + 0.03f * sin(clock * 0.17f)
+        x.put("eyeAt", eyeX, y, way); x.put("aim", yaw, pitch, roll); x.put("wow", wow); x.put("wave", wow); eyeY = y
+    }
+    private var eyeY = 1.5f
+    /** Where a place in the city is on the screen. [z] counts from us along the avenue. Gives how far away it is, or less than 0 if it is behind us. */
+    private fun see(x: Float, y: Float, z: Float): Float {
+        val dx = x - eyeX; val dy = y - eyeY; val cy1 = cos(yaw); val sy1 = sin(yaw); val px = dx * cy1 - z * sy1; val z1 = z * cy1 + dx * sy1; val cp = cos(pitch); val sp = sin(pitch); val py = dy * cp - z1 * sp; val pz = z1 * cp + dy * sp
+        if (pz < 0.12f) return -1f; val u = px / pz * 0.92f; val v = -py / pz * 0.92f; val cr = cos(roll); val sr = sin(roll); at[0] = cx + (u * cr + v * sr) * s; at[1] = cy + (v * cr - u * sr) * s; return pz
+    }
+    private val hull = FloatArray(16); private val koi = FloatArray(80 * 3)
+    /** One flying car: a wedge of dark metal with lamps, a trail of light behind it and its glow on what is below. */
+    private fun car(x: Float, y: Float, z: Float, toUs: Boolean, c: Int, on: Float, trail: Float) {
+        val nose = if (toUs) -0.085f else 0.085f; val d = see(x, y, z); if (d < 0) return; val px = at[0]; val py = at[1]; val clear = exp(-d * 0.055f) * smooth((d - 0.50f) * 2.5f); val lamp = if (toUs) 0xFFFFF0D8.toInt() else blend(0xFFFF2A30.toInt(), c, 0.25f); val near = s * 0.92f / d
+        if (see(x, y, z - nose * (1f + trail * 9f)) > 0) { light = true; streak(px, py, at[0], at[1], near * 0.014f + 0.6f, c, on * clear * 0.75f); light = false }
+        if (d < 5f) {
+            for (i in 0 until 8) { val top = i >= 4; val sx = if (i % 4 == 0 || i % 4 == 3) -1f else 1f; val front = i % 4 >= 2; see(x + sx * (if (top) 0.026f else 0.042f), y + (if (top) 0.030f else 0f), z + nose * (if (front) (if (top) 0.25f else 1f) else (if (top) -0.55f else -0.9f))); hull[i * 2] = at[0]; hull[i * 2 + 1] = at[1] }
+            fun face(a: Int, b: Int, e1: Int, f: Int, k: Int) = q(hull[a * 2], hull[a * 2 + 1], hull[b * 2], hull[b * 2 + 1], hull[e1 * 2], hull[e1 * 2 + 1], hull[f * 2], hull[f * 2 + 1], fade(k, clear), fade(k, clear))
+            val body = blend(0xFF12141F.toInt(), c, 0.16f); face(0, 1, 2, 3, blend(body, c, 0.35f + 0.4f * on)); face(if (toUs) 0 else 3, if (toUs) 1 else 2, if (toUs) 5 else 6, if (toUs) 4 else 7, blend(body, -1, 0.05f)); val left = x > eyeX; face(if (left) 0 else 1, if (left) 3 else 2, if (left) 7 else 6, if (left) 4 else 5, blend(body, -1, 0.14f))
+            face(if (toUs) 3 else 0, if (toUs) 2 else 1, if (toUs) 6 else 5, if (toUs) 7 else 4, blend(body, 0xFF9CC8FF.toInt(), 0.20f)); face(4, 5, 6, 7, blend(body, -1, 0.24f))
+        }
+        val back = -0.9f * nose; val face1 = if (toUs) nose else back; for (k in intArrayOf(-1, 1)) if (see(x + k * 0.030f, y + 0.007f, z + face1) > 0) later(at[0], at[1], near * (if (toUs) 0.050f else 0.036f) * (0.7f + 0.5f * on) + 1f, lamp, clear * (0.45f + 0.55f * on))
+        later(px, py + near * 0.012f, near * 0.085f, c, clear * 0.30f * on)
+    }
+    private fun city() {
+        // Six lanes of traffic, two on the road and four in the air. Each belongs to a part of the sound: the bass drives below, the treble flies on top.
+        for (l in 5 downTo 0) {
+            val toUs = l % 2 == 0; val x = (if (toUs) -1f else 1f) * (if (l < 2) 0.20f else 0.30f - 0.05f * (l / 2 - 1)); val y = when (l / 2) { 0 -> 0.018f; 1 -> 0.80f; else -> 1.95f }; val gap = if (l < 2) 1.7f else 2.6f; val q0 = (l + 0.5f) / 6f; val on = m.level(q0); val slow1 = calm(q0)
+            lane[l] = (lane[l] + dt * ((if (toUs) -1f else 1f) * (0.9f + 0.9f * m.loud + 1.5f * wow) - 0f)) % (gap * 512); val first = kotlin.math.floor((way - lane[l]) / gap).toInt()
+            for (k in 11 downTo -1) { val i = first + k; val z = i * gap + lane[l] - way + gap * 0.6f * (pick(i and 511, l) - 0.5f); if (z < 0.2f || z > 24f || pick(i and 511, l + 20) > 0.45f + 0.5f * slow1) continue
+                car(x + 0.03f * (pick(i and 511, l + 9) - 0.5f), y + (if (l < 2) 0f else 0.10f * pick(i and 511, l + 5) + 0.012f * sin(clock * 2f + i) + 0.02f * hop), z, toUs, tone(pick(i and 511, l + 30)), 0.25f + 0.9f * on, 0.25f + 0.9f * slow1 + 1.6f * wow) }
+        }
+        light = false; allLights(); fish()
+    }
+    private val lane = FloatArray(6)
+    /** A koi made of light that swims ahead of us between the houses. It follows its own path, so its body bends as it turns; each rib is one note. */
+    private var swim = 0f
+    private fun fish() {
+        swim += dt * (0.55f + 0.85f * m.loud + 0.5f * max(0f, hop) + 1.6f * wow); val k = 64; val white = 0xFFFFF4E8.toInt(); val span = 1.34f / (k - 1)
+        // Back along the path from the nose, one short step after another, so that the fish is always as long as it is
+        val my = eyeY + 0.30f + 0.10f * wow; val mz = 2.55f - 0.5f * wow; var a = swim
+        for (i in 0 until k) {
+            val u = i / (k - 1f); val sway = 0.036f * u * (0.6f + 0.8f * m.loud) * sin(clock * 4.2f - u * 6.5f); val dx = 0.40f * cos(a); val dy = -0.31f * sin(a * 0.5f + 0.6f); val d = hypot(dx, dy) + 0.02f
+            koi[i * 3] = 0.40f * sin(a) - dy / d * sway; koi[i * 3 + 1] = my + 0.66f * cos(a * 0.5f + 0.6f) + dx / d * sway; koi[i * 3 + 2] = mz + 0.20f * sin(a * 0.5f) + 0.08f * u; a -= span / d
+        }
+        // A shadow behind it, so that it stands out from the lights of the houses
+        var whole = true; val knots = FloatArray(9 * 3) { 0f }; for (i in 0 until 9) { val j = i * (k - 1) / 8; val u = i / 8f; val d = see(koi[j * 3], koi[j * 3 + 1], koi[j * 3 + 2]); if (d < 0) { whole = false; break }; knots[i * 3] = at[0]; knots[i * 3 + 1] = at[1]; knots[i * 3 + 2] = s * 0.92f / d * (0.022f + 0.125f * smooth(u * 4.4f + 0.10f) * (1 - smooth((u - 0.20f) / 0.76f) * 0.88f)) }
+        if (whole) { flat = 1f; form(knots, 6, 0.70f) { 0xFF0A0818.toInt() }; flat = 0f }
+        light = true
+        fun side(i: Int, o: Int): Float { val p0 = max(0, i - 2) * 3; val p1 = min(k - 1, i + 2) * 3; val dx = koi[p1] - koi[p0]; val dy = koi[p1 + 1] - koi[p0 + 1]; val d = hypot(dx, dy) + 1e-4f; return if (o == 0) -dy / d else if (o == 1) dx / d else if (o == 2) dx / d else dy / d }
+        for (i in k - 1 downTo 0) {
+            val u = i / (k - 1f); val r = (0.020f + 0.132f * smooth(u * 4.4f + 0.10f) * (1 - smooth((u - 0.20f) / 0.76f) * 0.88f)) * (0.90f + 0.36f * calm(u) + 0.08f * hop) * (if (i == 0) 0.6f else 1f); val x = koi[i * 3]; val y = koi[i * 3 + 1]; val z = koi[i * 3 + 2]; val nx = side(i, 0); val ny = side(i, 1); val l = m.level(u); val scan = 0.78f + 0.22f * sin(u * 46f - clock * 9f); val many = 19
+            // Its coat: three red patches on white, with ragged edges
+            for (part in 0..1) { n = 0; for (j in 0 until many) { val v = (j + 0.5f * (i % 2)) / (many - 0.5f) * 2 - 1; val red = sin(u * 13f + 0.4f) + 0.7f * sin(v * 3.1f + u * 21f) > 0.15f; if (red != (part == 1)) continue; val c1 = sin(v * 1.5f) * r; if (see(x + nx * c1, y + ny * c1, z - cos(v * 1.5f) * r * 0.8f) > 0) p(at[0], at[1]) }
+                dots(max(1.5f, s * 0.0062f * (0.75f + 0.55f * l)), fade(if (part == 1) blend(0xFFFF3B1E.toInt(), tone(0.8f), 0.35f) else blend(white, tone(0f), 0.30f), ((0.20f + 0.72f * l) * scan * (0.80f + 0.20f * hit)).coerceIn(0f, 1f))) }
+            if (i % 5 == 2 && see(x, y, z) > 0) glow(at[0], at[1], s * (0.03f + 0.60f * r), tone(if (i % 2 == 0) 0.9f else 0.1f), 0.05f + 0.16f * l)
+        }
+        // Fins like a veil, whiskers and eyes. Everything soft hangs back behind the turn.
+        fun ray(i0: Int, from: Float, out: Float, back: Float, soft: Float, c: Int, on: Float) {
+            val b = i0 * 3; val nx = side(i0, 0); val ny = side(i0, 1); val bx = side(i0, 2); val by = side(i0, 3); var ok = true
+            for (i in 0 until 12) { val v = i / 11f; val f = back * v; val g = from + out * smooth(v * 1.1f) + soft * v * v * sin(clock * 3.4f - v * 3.4f + from * 20 + out * 5); if (see(koi[b] + bx * f + nx * g, koi[b + 1] + by * f + ny * g, koi[b + 2] - 0.02f) < 0) ok = false; tx[i] = at[0]; ty[i] = at[1]; tc[i] = fade(blend(white, c, smooth(v * 1.6f)), (on * (1 - v * 0.80f)).coerceIn(0f, 1f)) }
+            if (ok) thread(12, s * 0.0024f)
+        }
+        val tail = 0.40f + 0.60f * m.high; for (i in 0 until 23) { val v = i / 22f * 2 - 1; ray(k - 2, v * 0.012f, v * (0.17f + 0.07f * m.high), 0.40f - 0.13f * (1 - abs(v)), 0.055f, tone(0.70f + 0.30f * abs(v)), tail) }
+        for (z in intArrayOf(-1, 1)) { for (i in 0 until 13) { val v = i / 12f; ray(15, z * 0.10f, z * (0.23f + 0.09f * m.mid + 0.03f * hop - 0.17f * v), 0.05f + 0.19f * v, 0.018f, tone(0.50f + 0.4f * v), 0.36f + 0.64f * m.mid) }; for (i in 0 until 7) { val v = i / 6f; ray(35, z * 0.055f, z * (0.13f - 0.08f * v), 0.05f + 0.11f * v, 0.014f, tone(0.6f + 0.3f * v), 0.18f + 0.55f * m.mid) }; ray(1, z * 0.02f, z * 0.10f, 0.05f, 0.03f, white, 0.7f)
+            if (see(koi[15] + side(5, 0) * z * 0.062f, koi[16] + side(5, 1) * z * 0.062f, koi[17] - 0.05f) > 0) glow(at[0], at[1], s * 0.017f, -1, 0.85f) }
+        light = false
     }
 
     // ---- A ring of glowing pillars, red on one side and blue on the other
