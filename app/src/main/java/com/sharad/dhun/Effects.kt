@@ -35,7 +35,9 @@ const float3 NIGHT = float3(0.0314, 0.0392, 0.1098);
 float3 tone(float t) { t = clamp(t, 0.0, 1.0); if (arc >= 0.0) return clamp(0.55 + 0.60 * cos(6.2831853 * (t * 0.84 + arc - float3(0.0, 0.3333, 0.6667))), 0.08, 1.0); return t < 0.5 ? mix(c0, c1, t * 2.0) : mix(c1, c2, t * 2.0 - 1.0); }
 float3 shade(float q, float l) { float3 g = tone(q); return l <= 1.0 ? mix(NIGHT, g, max(l, 0.0)) : mix(g, float3(1.0), min(l - 1.0, 1.0)); }
 float pong(float x) { return 1.0 - abs(fract(x / 2.0) * 2.0 - 1.0); }
-half4 done(float3 c, float2 xy) { float n = fract(52.9829189 * fract(dot(xy, float2(0.06711056, 0.00583715)))); return half4(half3(clamp(c + (n - 0.5) / 255.0, 0.0, 1.0)), 1.0); }
+// A number that does not exist would show as a white speck. Such a comparison is never true, so the speck turns dark instead.
+float3 sound1(float3 c) { return dot(c, c) < 1000000.0 ? c : NIGHT * 0.3; }
+half4 done(float3 c, float2 xy) { c = sound1(c); float n = fract(52.9829189 * fract(dot(xy, float2(0.06711056, 0.00583715)))); return half4(half3(clamp(c + (n - 0.5) / 255.0, 0.0, 1.0)), 1.0); }
 """
 
 internal const val LEVELS = """
