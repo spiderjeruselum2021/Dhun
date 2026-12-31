@@ -78,7 +78,7 @@ class GreekStage : Space() {
         light = false; pour(); val tall = (if (up) s else h * 0.92f) * (if (c.sign in "βδζλΦψ") 0.84f else 1.06f) * (0.94f + 0.06f * strength) * (1 + 0.02f * m.hop); val x = cx - slip; val y = cy - h * 0.02f; val d = tall * 0.011f; val lean = 0.5f * sin(clock * 0.4f)
         for (k in 3 downTo 1) words(c.sign, x + d * (1.2f + k), y + d * (1.6f + k), tall, fade(0xFF000000.toInt(), 0.16f * strength), true)
         for (k in 5 downTo 0) words(c.sign, x + d * 0.36f * (k - 2.5f + lean), y + d * 0.42f * (k - 2.5f), tall, fade(if (k > 3) blend(tint, 0xFF000000.toInt(), 0.45f) else if (k < 2) blend(tint, -1, 0.75f) else tint, strength * (if (k == 0) 0.40f else if (k == 5) 0.30f else 0.05f)), true)
-        words(c.sign, x, y, tall, fade(blend(DARK, tint, 0.45f + 0.35f * l), strength * 0.46f), true); words(c.sign, x - d * 0.25f, y - d * 0.30f, tall, fade(blend(tint, -1, 0.55f), strength * (0.05f + 0.22f * l + 0.14f * m.kick)), true)
+        words(c.sign, x, y, tall, fade(blend(DARK, tint, 0.62f + 0.35f * l), strength * 0.46f), true); words(c.sign, x - d * 0.25f, y - d * 0.30f, tall, fade(blend(tint, -1, 0.55f), strength * (0.16f + 0.26f * l + 0.14f * m.kick)), true)
         // Its name and rule stay for a few seconds, large enough to read
         val told = strength * smooth(5.5f - stay) * (if (side > 0) 1f else 0f); if (told > 0.02f) { val small = s * 0.050f; val ty = if (up) cy + s * 0.70f else h - small * 2.6f; words("${c.name}: ${c.idea.lowercase()}", cx, ty, min(small, w * 0.9f / (c.name.length + c.idea.length + 2) * 2.05f), fade(-1, 0.88f * told)); words(c.rule, cx, ty + small * 1.5f, small * 1.05f, fade(blend(tint, -1, 0.5f), told), true) }
     }
