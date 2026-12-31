@@ -233,7 +233,7 @@ class HallStage(private val rnd: Random) : Halls() {
     }
     private fun crowd() {
         val tall = h / s; val low = cy + (tall * 0.5f - (0.52f + 0.10f * (tall - 1))) * s; val below = h - low; dusk = 0xFF010104.toInt()
-        val aim = (0.34f + 0.60f * m.energy + 0.35f * m.loud + 0.35f * m.build + 1.2f * wow).coerceIn(0f, 1f); arms += (aim - arms) * min(1f, dt * 1.8f)
+        val aim = (0.58f + 0.45f * m.energy + 0.35f * m.loud + 0.35f * m.build + 1.2f * wow).coerceIn(0f, 1f); arms += (aim - arms) * min(1f, dt * 1.8f)
         val sizes = floatArrayOf(0.0150f, 0.0200f, 0.0275f, 0.038f, 0.053f, 0.074f, 0.102f, 0.140f); val at1 = floatArrayOf(0.05f, 0.090f, 0.145f, 0.22f, 0.325f, 0.465f, 0.65f, 0.90f); var id = 0; val half = w / 2 + s * 0.1f
         for (r in 0 until 8) {
             val z = s * sizes[r]; val gap = z * (if (r < 3) 2.30f else 2.55f); val many = min(26, (half * 2 / gap).toInt() + 1); val y0 = low + below * at1[r]
