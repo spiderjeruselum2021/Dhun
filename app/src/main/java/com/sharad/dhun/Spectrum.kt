@@ -164,7 +164,7 @@ enum class Family(val label: String) { Stage("Stage"), India("India"), Worlds("W
 enum class VizStyle(val label: String, val maths: Boolean = false, val chip: Boolean = false, val physics: Boolean = false, val club: Boolean = false) { Bars("Bars"), Mirror("Mirror bars"), Wave("Wave"), Ring("Ring"), Swirl("Swirl"),
     Blocks("Blocks"), Ridges("Mountains"),
     Edges("Edge burst"), Pools("Colour pools"), Glitch("Glitch"), Chrome("Liquid chrome"),
-    Falling("Falling"), Neon("Neon rain"), Video("Your video"),
+    Falling("Falling"), Neon("Neon rain"), Video("Your videos"),
     Pythagoras("Pythagoras squares", true), Fibonacci("Fibonacci seeds", true), Newton("Newton light", true), Euler("Euler spring", true),
     Gauss("Gauss hills", true), Fourier("Fourier wheels", true), Sierpinski("Sierpiński triangles", true), Cantor("Cantor rings", true),
     Pascal("Pascal numbers", true), Koch("Koch curves", true), Mandelbrot("Mandelbrot dive", true), Lorenz("Lorenz butterfly", true), Voronoi("Voronoi cells", true),
@@ -193,7 +193,8 @@ enum class VizStyle(val label: String, val maths: Boolean = false, val chip: Boo
     Dancefloor("Dance floor", true, true, club = true), Vinyl("Spinning record", true, true, club = true), Groove("Seventies groove", true, true, club = true),
     Fire("Fire", true, true), Aurora("Northern lights", true, true), Tunnel("Wormhole", true, true), Kaleido("Kaleidoscope", true, true), Ripples("Moonlit water", true, true), Rain("Data rain", true, true),
     Rangoli("Rangoli and lamps", true, true), Holi("Holi", true, true), Boats("River at dusk", true, true), Sitar("Sitar strings", true, true), Stairs("Endless stairs", true, true), Blades("Light blades", true, true, club = true),
-    Harbour("Temple harbour", true, true), Summit("Golden peak", true, true);
+    Harbour("Temple harbour", true, true), Summit("Golden peak", true, true),
+    Planets("One sun", true, true), Cloudsea("Cloud planets", true, true);
 
     /** Whether this one is a scene with colours of its own. */
     val painted get() = this in PAINTS
@@ -211,7 +212,7 @@ val SHELVES: Map<Family, List<VizStyle>> by lazy {
         Family.India to listOf(VizStyle.Rangoli, VizStyle.Harbour, VizStyle.Summit, VizStyle.Boats, VizStyle.Holi, VizStyle.Sitar, VizStyle.Apsaras, VizStyle.Palace, VizStyle.Indraloka, VizStyle.Raga, VizStyle.Tala),
         Family.Worlds to listOf(VizStyle.City, VizStyle.Cathedral, VizStyle.Skyline, VizStyle.Street, VizStyle.Moons, VizStyle.Stairs, VizStyle.Samurai, VizStyle.Rainy, VizStyle.Petals, VizStyle.Falling, VizStyle.Neon),
         Family.Nature to listOf(VizStyle.Fire, VizStyle.Aurora, VizStyle.Jellyfish, VizStyle.Lake, VizStyle.Blossom, VizStyle.Worldtree, VizStyle.Ripples, VizStyle.Ocean, VizStyle.Tree),
-        Family.Space to listOf(VizStyle.Creation, VizStyle.Horizon, VizStyle.Golden, VizStyle.Einstein, VizStyle.Tunnel, VizStyle.River, VizStyle.Web, VizStyle.Collision, VizStyle.Symphony, VizStyle.Bubbles, VizStyle.Nebula, VizStyle.Well, VizStyle.Warp, VizStyle.Bodies),
+        Family.Space to listOf(VizStyle.Planets, VizStyle.Cloudsea, VizStyle.Creation, VizStyle.Horizon, VizStyle.Golden, VizStyle.Einstein, VizStyle.Tunnel, VizStyle.River, VizStyle.Web, VizStyle.Collision, VizStyle.Symphony, VizStyle.Bubbles, VizStyle.Nebula, VizStyle.Well, VizStyle.Warp, VizStyle.Bodies),
         Family.Flow to listOf(VizStyle.Silk, VizStyle.Veils, VizStyle.Strands, VizStyle.Comets, VizStyle.Glass, VizStyle.Chrome, VizStyle.Threads, VizStyle.Stardust, VizStyle.Plume, VizStyle.Folds, VizStyle.Pools, VizStyle.Fresnel, VizStyle.Prisms, VizStyle.Swirl),
         Family.Patterns to listOf(VizStyle.Kaleido, VizStyle.Turing, VizStyle.Penrose, VizStyle.Poincare, VizStyle.Mandelbrot, VizStyle.Julia, VizStyle.Raphson, VizStyle.Apollonius, VizStyle.Voronoi, VizStyle.Pythagoras, VizStyle.Koch, VizStyle.Sierpinski, VizStyle.Pascal, VizStyle.Cantor, VizStyle.Hilbert, VizStyle.Conway, VizStyle.Wolfram),
         Family.Shapes to listOf(VizStyle.Tesseract, VizStyle.Gielis, VizStyle.Knots, VizStyle.Hopf, VizStyle.Lissajous, VizStyle.Lorenz, VizStyle.Euler, VizStyle.Rose, VizStyle.Fibonacci, VizStyle.Tables, VizStyle.Mobius, VizStyle.Plato, VizStyle.Gauss, VizStyle.Fourier),
@@ -225,7 +226,7 @@ private val STANDS: Map<VizStyle, Family> by lazy { SHELVES.flatMap { (f, l) -> 
 private val GONE = mapOf("Spotlights" to "Lasers", "Stars" to "River", "Plasma" to "Folds", "Fountain" to "Palace", "Plates" to "Chladni", "Panda" to "Blades", "Ride" to "Stairs")
 fun styleNamed(name: String): VizStyle? = (GONE[name] ?: name).let { n -> VizStyle.entries.find { it.name == n } }
 
-/** Every visual this device can show. "Your video" is separate, because it needs a video first. */
+/** Every visual this device can show. "Your videos" is separate, because it needs a video first. */
 fun visuals() = VizStyle.entries.filter { it != VizStyle.Video && (chipVisuals || !it.chip) }
 
 /** The idea behind each visual, in one line. */
@@ -295,6 +296,8 @@ val IDEAS = mapOf(
     VizStyle.Vinyl to "A record on a real deck. The light gathers in its fine grooves, the music glows in them, and the mixer shows every note.",
     VizStyle.Groove to "A lava lamp in a room from the seventies. Loud notes swell the wax, and the stripes on the wall grow with the sound.",
     VizStyle.Dna to "The real human gene for insulin, read one letter at a time. A pairs with T, and C with G.",
+    VizStyle.Planets to "Planets in a disc of dust. Every beat sends a wave of light out from their sun, and every orbit glows with its own part of the music.",
+    VizStyle.Cloudsea to "A flight over planets covered in cloud. Lightning follows the notes, and the sky changes at the big moments.",
     VizStyle.Harbour to "An old city of temples at sunset. The oars dip and the lamps go out on the beat.",
     VizStyle.Summit to "A temple under a holy mountain. The ring of light round the sun is made of the music.",
     VizStyle.Blades to "Two blades of light in your own hands. It hears each beat a moment before you do, so every cube falls apart on it.",

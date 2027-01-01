@@ -131,7 +131,7 @@ class MainActivity : ComponentActivity() {
         i.getStringExtra("shape")?.let { Shared.changeSurprise(false); Shared.changeShape(FloatShape.valueOf(it), i.getIntExtra("seed", 8)) }
         if (i.hasExtra("nomelt")) Shared.noMelt = i.getBooleanExtra("nomelt", false)
         if (i.hasExtra("sharp")) Shared.alwaysSharp = i.getBooleanExtra("sharp", false)
-        i.getStringExtra("clip")?.let { Shared.changeClip(it) }
+        i.getStringExtra("clip")?.let { Shared.changeClips(it.split("|")) }
         if (i.hasExtra("whole")) Shared.changeClipWhole(i.getBooleanExtra("whole", false))
         i.getStringExtra("theme")?.let { vm.setThemeMode(it) }
         i.getStringExtra("screen")?.let { n -> vm.quizOpen = false; vm.tab(when (n) { "library" -> Screen.Library; "stats" -> Screen.Stats; "look" -> Screen.Look; "settings" -> Screen.Settings; "discover" -> Screen.Discover; "fix" -> Screen.Fix; else -> Screen.Home }) }

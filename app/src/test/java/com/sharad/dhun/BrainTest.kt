@@ -622,6 +622,13 @@ class BrainTest {
         val d = Dance(); repeat(300) { d.step(1 / 60f, false, -1f, false, 0f, 0f, 0f) }; assertEquals(1f, d.rate); repeat(600) { d.step(1 / 60f, true, -1f, false, 0f, 0f, 0f) }; assertEquals(0.9f, d.rate, 0.02f)
     }
 
+    @Test fun theMusicChangesTheVideos() {
+        val l = ClipLead(); fun run(seconds: Float, loud: Float, falling: Float = 0f) { repeat((seconds * 60).toInt()) { l.step(1 / 60f, true, loud, it % 30 == 0, falling) } }
+        run(4f, 0.2f); assertEquals(0, l.cuts); run(13f, 0.2f); assertEquals(1, l.cuts); assertTrue("${l.pace}", l.pace in 0.85f..1f)
+        run(1f, 0.9f, 1f); assertEquals("too soon after the last one", 1, l.cuts); run(5f, 0.9f); run(1f, 1f, 1f); assertEquals(2, l.cuts); run(2f, 1f); assertTrue("${l.pace}", l.pace in 1.15f..1.3f)
+        val rest = l.cuts; repeat(6000) { l.step(1 / 60f, false, 1f, true, 1f) }; assertEquals(rest, l.cuts)
+    }
+
     @Test fun theBatIsFound() {
         val b = java.nio.ByteBuffer.allocate(8 + 4 * 12); b.putInt(4); b.putInt(400_000)
         for (i in 0..3) { b.putInt(i * 100_000); for (v in listOf(600 + i * 20, 100, 600, 220)) b.putShort((v * 8).toShort()) }
