@@ -1,0 +1,22 @@
+--------- beginning of main
+01-01 19:06:44.704  4001  4015 I System.out: MATCH 1.00 Tum Hi Ho (From "Aashiqui 2") | Arijit Singh | Best of Arijit Singh | 261974 | Apple Music
+01-01 19:06:44.705  4001  4015 I System.out: MATCH 1.00 Tum Hi Ho (From "Aashiqui 2") | Arijit Singh | Best of Arijit Singh - Revisited | 261974 | Apple Music
+01-01 19:06:44.705  4001  4015 I System.out: MATCH 1.00 Tum Hi Ho (From "Aashiqui 2") | Arijit Singh | Arijit Singh: Love Songs | 261974 | Apple Music
+01-01 19:06:48.619  4001  4015 I System.out: FIND Deewani Mastani | Sanjay Leela Bhansali | Because you play Arijit Singh | deezer
+01-01 19:06:48.619  4001  4015 I System.out: FIND Chasing Cars | Snow Patrol | Because you play Coldplay | deezer
+01-01 19:06:48.619  4001  4015 I System.out: FIND Dil Tu Hi Bataa | Alisha Chinai | More from Zubeen Garg | deezer
+01-01 19:06:48.619  4001  4015 I System.out: FIND Gori Gori Gori Gori | Anu Malik | Because you play Arijit Singh | deezer
+01-01 19:06:48.619  4001  4015 I System.out: FIND Run | Snow Patrol | Because you play Coldplay | deezer
+01-01 19:06:48.619  4001  4015 I System.out: FIND Habudubu Habudubu | Zubeen Garg  | More from Zubeen Garg | deezer
+01-01 19:06:48.619  4001  4015 I System.out: FIND Nagada Sang Dhol | Sanjay Leela Bhansali | Because you play Arijit Singh | deezer
+01-01 19:06:48.619  4001  4015 I System.out: FIND Open Your Eyes | Snow Patrol | Because you play Coldplay | deezer
+01-01 19:06:48.619  4001  4015 I System.out: FIND MON BOHAGI MON | Zubeen Garg  | More from Zubeen Garg | deezer
+01-01 19:06:48.619  4001  4015 I System.out: FIND Deewangi Deewangi | Vishal-Shekhar | Because you play Arijit Singh | deezer
+01-01 19:06:48.619  4001  4015 I System.out: FIND Just Say Yes | Snow Patrol | Because you play Coldplay | deezer
+01-01 19:06:48.619  4001  4015 I System.out: FIND Ya Ali | Pritam | More from Zubeen Garg | deezer
+01-01 19:06:48.619  4001  4015 I System.out: FIND Tera Mera Rishta - New Version (From "Awarapan 2") | Mithoon | Because you play Arijit Singh | deezer
+01-01 19:06:48.620  4001  4015 I System.out: FIND Everybody's Changing | Keane | Because you play Coldplay | deezer
+01-01 19:06:48.620  4001  4015 I System.out: FIND Sanam Re (From "Sanam Re") | Mithoon | Because you play Arijit Singh | deezer
+01-01 19:06:48.620  4001  4015 I System.out: FIND Silenced By The Night | Keane | Because you play Coldplay | deezer
+01-01 19:06:49.455  4001  4015 I System.out: MATCH quality low64.mp3 Quality(loud=-25.007034, cutoff=11039)
+01-01 19:06:50.130  4001  4015 I System.out: MATCH quality yt128.m4a Quality(loud=-24.45332, cutoff=16218)

@@ -1,0 +1,5 @@
+tone.flac MD5=7bbb7c19200923bd1b90e2ae8a73d987
+tone.m4a MD5=3b820f4d048ba4c73d1c8d12f775367d
+tone.mp3 MD5=a4f306c9f2de2442b34fed903fbd8af4
+tone.ogg MD5=1c2716bf68f1844bad7ef3ba96e93859
+tone.opus MD5=c4bcd6a15637d40ba3c3f96aa17465b5

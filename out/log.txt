@@ -1,0 +1,300 @@
+01-01 19:09:56.363  4126  4126 W dhun    : 	at androidx.media3.datasource.DefaultDataSource.open(DefaultDataSource.java:275)
+01-01 19:09:56.363  4126  4126 W dhun    : 	at androidx.media3.datasource.StatsDataSource.open(StatsDataSource.java:87)
+01-01 19:09:56.363  4126  4126 W dhun    : 	at androidx.media3.exoplayer.source.ProgressiveMediaPeriod$ExtractingLoadable.load(ProgressiveMediaPeriod.java:1085)
+01-01 19:09:56.363  4126  4126 W dhun    : 	at androidx.media3.exoplayer.upstream.Loader$LoadTask.run(Loader.java:450)
+01-01 19:09:56.363  4126  4126 W dhun    : 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+01-01 19:09:56.363  4126  4126 W dhun    : 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+01-01 19:09:56.363  4126  4126 W dhun    : 	at java.lang.Thread.run(Thread.java:1012)
+01-01 19:09:56.363  4126  4126 W dhun    : Caused by: java.io.FileNotFoundException: java.io.FileNotFoundException: No item at content://media/external/video/media/999999
+01-01 19:09:56.363  4126  4126 W dhun    : 	at android.database.DatabaseUtils.readExceptionWithFileNotFoundExceptionFromParcel(DatabaseUtils.java:164)
+01-01 19:09:56.363  4126  4126 W dhun    : 	at android.content.ContentProviderProxy.openTypedAssetFile(ContentProviderNative.java:814)
+01-01 19:09:56.363  4126  4126 W dhun    : 	at android.content.ContentResolver.openTypedAssetFileDescriptor(ContentResolver.java:2043)
+01-01 19:09:56.363  4126  4126 W dhun    : 	at android.content.ContentResolver.openTypedAssetFileDescriptor(ContentResolver.java:1981)
+01-01 19:09:56.363  4126  4126 W dhun    : 	at androidx.media3.datasource.ContentDataSource.open(ContentDataSource.java:89)
+01-01 19:09:56.363  4126  4126 W dhun    : 	... 7 more
+01-01 19:09:56.514  4126  4689 D MediaCodecInfo: NoSupport [sizeAndRate.cover, 1280x720@50.50350570678711] [c2.goldfish.h264.decoder, video/avc] [emu64xa, sdk_gphone64_x86_64, Google, 35]
+01-01 19:09:56.514  4126  4689 D MediaCodecInfo: NoSupport [sizeAndRate.cover, 1280x720@50.50350570678711] [c2.goldfish.h264.decoder, video/avc] [emu64xa, sdk_gphone64_x86_64, Google, 35]
+01-01 19:09:56.516  4126  4689 I DMCodecAdapterFactory: Creating an asynchronous MediaCodec adapter for track type video
+01-01 19:09:56.735  4126  4846 I MediaCodec: MediaCodec will operate in async mode
+01-01 19:09:56.736  4126  4846 I MediaCodec: [c2.goldfish.h264.decoder] setting surface generation to 4225039
+01-01 19:09:56.804  4126  4689 D MediaCodec: keep callback message for reclaim
+01-01 19:09:56.881  4126  4689 D MediaCodecInfo: NoSupport [sizeAndRate.cover, 1280x720@50.50350570678711] [c2.goldfish.h264.decoder, video/avc] [emu64xa, sdk_gphone64_x86_64, Google, 35]
+01-01 19:09:56.881  4126  4689 W MediaCodecRenderer: Format exceeds selected codec's capabilities [id=1, mimeType=video/avc, codecs=avc1.640020, res=1280x720, color=BT709/Limited range/SDR SMPTE 170M/8/8, fps=50.503506, c2.goldfish.h264.decoder]
+01-01 19:09:57.219  4126  4689 D MediaCodecInfo: NoSupport [sizeAndRate.cover, 1280x720@50.50350570678711] [c2.goldfish.h264.decoder, video/avc] [emu64xa, sdk_gphone64_x86_64, Google, 35]
+01-01 19:09:57.266  4126  4689 D MediaCodecInfo: NoSupport [sizeAndRate.cover, 1280x720@50.50350570678711] [c2.goldfish.h264.decoder, video/avc] [emu64xa, sdk_gphone64_x86_64, Google, 35]
+01-01 19:09:57.375  4126  4172 D MediaCodec: keep callback message for reclaim
+01-01 19:09:57.384  4126  4126 I dhun    : clip: first picture of 3
+01-01 19:09:57.540  4126  4135 I com.sharad.dhun: Background concurrent mark compact GC freed 3916KB AllocSpace bytes, 467(30MB) LOS objects, 34% free, 46MB/70MB, paused 158us,7.390ms total 225.142ms
+01-01 19:09:57.792  1058  1058 W AudioMediaPlayerWrapper: onMetadataChanged(): com.sharad.dhun tried to update with no new data
+01-01 19:09:57.792  1058  1058 W AudioMediaPlayerWrapper: onMetadataChanged(): com.sharad.dhun tried to update with no new data
+01-01 19:09:57.858  1058  1058 W AudioMediaPlayerWrapper: onPlaybackStateChanged(): com.sharad.dhun tried to update with no new data
+01-01 19:09:57.862  1058  1058 W AudioMediaPlayerWrapper: onPlaybackStateChanged(): com.sharad.dhun tried to update with no new data
+01-01 19:09:58.527  4126  4860 W com.sharad.dhun: Long monitor contention with owner DefaultDispatcher-worker-6 (4857) at java.io.InputStream android.content.res.AssetManager.open(java.lang.String, int)(AssetManager.java:991) waiters=2 in java.io.InputStream android.content.res.AssetManager.open(java.lang.String, int) for 247ms
+01-01 19:09:59.772  4126  4846 D CCodecBufferChannel: [c2.goldfish.h264.decoder#469] MediaCodec discarded an unknown buffer
+01-01 19:09:59.778  4126  4846 D CCodecBufferChannel: [c2.goldfish.h264.decoder#469] MediaCodec discarded an unknown buffer
+01-01 19:09:59.778  4126  4846 D CCodecBufferChannel: [c2.goldfish.h264.decoder#469] MediaCodec discarded an unknown buffer
+01-01 19:09:59.779  4126  4846 D CCodecBufferChannel: [c2.goldfish.h264.decoder#469] MediaCodec discarded an unknown buffer
+01-01 19:09:59.782  4126  4689 D MediaCodec: keep callback message for reclaim
+01-01 19:10:00.166  4126  4689 D MediaCodec: keep callback message for reclaim
+01-01 19:10:00.408  4126  4689 D MediaCodec: keep callback message for reclaim
+01-01 19:10:00.981  4126  4689 D MediaCodec: keep callback message for reclaim
+01-01 19:10:01.854  4126  4846 D CCodecBufferChannel: [c2.goldfish.h264.decoder#469] MediaCodec discarded an unknown buffer
+01-01 19:10:01.854  4126  4689 D MediaCodec: keep callback message for reclaim
+01-01 19:10:02.479  4126  4689 D MediaCodec: keep callback message for reclaim
+01-01 19:10:02.822  1058  1074 W droid.bluetooth: ApkAssets: Deleting an ApkAssets object '<empty> and /data/app/~~sXk1ryjh8nXoQzCw5Lb6pg==/com.sharad.dhun-42CETq8zkTS2s8-tL3IhTg==/base.apk' with 1 weak references
+01-01 19:10:03.787  4126  4846 D CCodecBufferChannel: [c2.goldfish.h264.decoder#469] MediaCodec discarded an unknown buffer
+01-01 19:10:03.791  4126  4846 D CCodecBufferChannel: [c2.goldfish.h264.decoder#469] MediaCodec discarded an unknown buffer
+01-01 19:10:03.791  4126  4689 D MediaCodec: keep callback message for reclaim
+01-01 19:10:03.895  4827  4827 D AndroidRuntime: Shutting down VM
+01-01 19:10:04.357  4126  4689 D MediaCodec: keep callback message for reclaim
+01-01 19:10:04.630  4126  4689 D MediaCodec: keep callback message for reclaim
+01-01 19:10:05.002  4126  4689 D MediaCodec: keep callback message for reclaim
+01-01 19:10:05.480  4126  4689 D MediaCodec: keep callback message for reclaim
+01-01 19:10:05.709  4126  4689 D MediaCodec: keep callback message for reclaim
+01-01 19:10:06.082  4126  4846 D CCodecBufferChannel: [c2.goldfish.h264.decoder#469] MediaCodec discarded an unknown buffer
+01-01 19:10:06.082  4126  4846 D CCodecBufferChannel: [c2.goldfish.h264.decoder#469] MediaCodec discarded an unknown buffer
+01-01 19:10:06.082  4126  4689 D MediaCodec: keep callback message for reclaim
+01-01 19:10:06.409  4126  4846 D CCodecBufferChannel: [c2.goldfish.h264.decoder#469] MediaCodec discarded an unknown buffer
+01-01 19:10:06.409  4126  4846 D CCodecBufferChannel: [c2.goldfish.h264.decoder#469] MediaCodec discarded an unknown buffer
+01-01 19:10:06.409  4126  4846 D CCodecBufferChannel: [c2.goldfish.h264.decoder#469] MediaCodec discarded an unknown buffer
+01-01 19:10:06.410  4126  4689 D MediaCodec: keep callback message for reclaim
+01-01 19:10:06.713  4126  4846 D CCodecBufferChannel: [c2.goldfish.h264.decoder#469] MediaCodec discarded an unknown buffer
+01-01 19:10:06.719  4126  4689 D MediaCodec: keep callback message for reclaim
+01-01 19:10:07.257  4126  4689 D MediaCodec: keep callback message for reclaim
+01-01 19:10:07.498  4126  4689 D MediaCodec: keep callback message for reclaim
+01-01 19:10:08.156  4126  4689 D MediaCodec: keep callback message for reclaim
+01-01 19:10:08.947  4126  4689 D MediaCodec: keep callback message for reclaim
+01-01 19:10:09.535  4126  4689 D MediaCodec: keep callback message for reclaim
+01-01 19:10:09.813  4126  4846 D CCodecBufferChannel: [c2.goldfish.h264.decoder#469] MediaCodec discarded an unknown buffer
+01-01 19:10:09.813  4126  4846 D CCodecBufferChannel: [c2.goldfish.h264.decoder#469] MediaCodec discarded an unknown buffer
+01-01 19:10:09.813  4126  4689 D MediaCodec: keep callback message for reclaim
+01-01 19:10:10.529  4126  4689 D MediaCodec: keep callback message for reclaim
+01-01 19:10:11.757  4126  4689 D MediaCodec: keep callback message for reclaim
+01-01 19:10:12.251  4126  4689 D MediaCodec: keep callback message for reclaim
+01-01 19:10:12.352  4126  4846 D CCodecBufferChannel: [c2.goldfish.h264.decoder#469] MediaCodec discarded an unknown buffer
+01-01 19:10:12.352  4126  4846 D CCodecBufferChannel: [c2.goldfish.h264.decoder#469] MediaCodec discarded an unknown buffer
+01-01 19:10:12.352  4126  4689 D MediaCodec: keep callback message for reclaim
+01-01 19:10:12.373  4126  4126 I ExoPlayerImpl: Init e579ec3 [AndroidXMedia3/1.5.1] [emu64xa, sdk_gphone64_x86_64, Google, 35]
+01-01 19:10:12.565  4126  4846 I MediaCodec: [c2.goldfish.h264.decoder] setting surface generation to 4225040
+01-01 19:10:12.574   563  1051 D CoreBackPreview: Window{3599e16 u0 com.sharad.dhun/com.sharad.dhun.MainActivity}: Setting back callback null
+01-01 19:10:12.612  4126  4126 I ExoPlayerImpl: Release 840b793 [AndroidXMedia3/1.5.1] [emu64xa, sdk_gphone64_x86_64, Google, 35] [media3.common, media3.session, media3.exoplayer, media3.decoder, media3.datasource, media3.extractor]
+01-01 19:10:12.660  4126  4689 D MediaCodec: keep callback message for reclaim
+01-01 19:10:12.671  4126  4846 I MediaCodec: [c2.goldfish.h264.decoder] connecting to the same surface. Nothing to do.
+01-01 19:10:12.671  4126  4846 D CCodecBufferChannel: [c2.goldfish.h264.decoder#469] MediaCodec discarded an unknown buffer
+01-01 19:10:12.671  4126  4846 D CCodecBufferChannel: [c2.goldfish.h264.decoder#469] MediaCodec discarded an unknown buffer
+01-01 19:10:12.671  4126  4846 D CCodecBufferChannel: [c2.goldfish.h264.decoder#469] MediaCodec discarded an unknown buffer
+01-01 19:10:12.671  4126  4846 D CCodecBufferChannel: [c2.goldfish.h264.decoder#469] MediaCodec discarded an unknown buffer
+01-01 19:10:12.822   563  1910 W InputManager-JNI: Input channel object '3599e16 com.sharad.dhun/com.sharad.dhun.MainActivity (client)' was disposed without first being removed with the input manager!
+01-01 19:10:12.975   563   686 I ImeTracker: com.sharad.dhun:c83ef10: onRequestHide at ORIGIN_SERVER reason HIDE_UNSPECIFIED_WINDOW fromUser false
+01-01 19:10:12.975   563   686 I ImeTracker: com.sharad.dhun:c83ef10: onCancelled at PHASE_SERVER_SHOULD_HIDE
+01-01 19:10:13.028  4126  4936 D MediaCodecInfo: NoSupport [sizeAndRate.cover, 1280x720@50.50350570678711] [c2.goldfish.h264.decoder, video/avc] [emu64xa, sdk_gphone64_x86_64, Google, 35]
+01-01 19:10:13.028  4126  4936 D MediaCodecInfo: NoSupport [sizeAndRate.cover, 1280x720@50.50350570678711] [c2.goldfish.h264.decoder, video/avc] [emu64xa, sdk_gphone64_x86_64, Google, 35]
+01-01 19:10:13.030  4126  4936 I DMCodecAdapterFactory: Creating an asynchronous MediaCodec adapter for track type video
+01-01 19:10:13.041  1435  1435 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1986 onStartInput(EditorInfo{EditorInfo{packageName=com.sharad.dhun, inputType=0, inputTypeString=NULL, enableLearning=false, autoCorrection=false, autoComplete=false, imeOptions=0, privateImeOptions=null, actionName=UNSPECIFIED, actionLabel=null, initialSelStart=-1, initialSelEnd=-1, initialCapsMode=0, label=null, fieldId=0, fieldName=null, extras=null, hintText=null, hintLocales=[]}}, true)
+01-01 19:10:13.051   563   649 W PackageConfigPersister: App-specific configuration not found for packageName: com.sharad.dhun and userId: 0
+01-01 19:10:13.075  4126  4126 I ExoPlayerImpl: Init 59e8786 [AndroidXMedia3/1.5.1] [emu64xa, sdk_gphone64_x86_64, Google, 35]
+01-01 19:10:13.083  1435  1435 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1986 onStartInput(EditorInfo{EditorInfo{packageName=com.sharad.dhun, inputType=0, inputTypeString=NULL, enableLearning=false, autoCorrection=false, autoComplete=false, imeOptions=0, privateImeOptions=null, actionName=UNSPECIFIED, actionLabel=null, initialSelStart=-1, initialSelEnd=-1, initialCapsMode=0, label=null, fieldId=0, fieldName=null, extras=null, hintText=null, hintLocales=[]}}, false)
+01-01 19:10:13.087   563  1103 W PackageConfigPersister: App-specific configuration not found for packageName: com.sharad.dhun and userId: 0
+01-01 19:10:13.119  4126  4947 I MediaCodec: MediaCodec will operate in async mode
+01-01 19:10:13.130  4126  4947 I MediaCodec: [c2.goldfish.h264.decoder] setting surface generation to 4225041
+01-01 19:10:13.138  4126  4936 D MediaCodec: keep callback message for reclaim
+01-01 19:10:13.162  4126  4936 D MediaCodecInfo: NoSupport [sizeAndRate.cover, 1280x720@50.50350570678711] [c2.goldfish.h264.decoder, video/avc] [emu64xa, sdk_gphone64_x86_64, Google, 35]
+01-01 19:10:13.163  4126  4936 W MediaCodecRenderer: Format exceeds selected codec's capabilities [id=1, mimeType=video/avc, codecs=avc1.640020, res=1280x720, color=BT709/Limited range/SDR SMPTE 170M/8/8, fps=50.503506, c2.goldfish.h264.decoder]
+01-01 19:10:13.184  4126  4947 I MediaCodec: [c2.goldfish.h264.decoder] setting surface generation to 4225042
+01-01 19:10:13.194  4126  4126 I ExoPlayerImpl: Release e579ec3 [AndroidXMedia3/1.5.1] [emu64xa, sdk_gphone64_x86_64, Google, 35] [media3.common, media3.session, media3.exoplayer, media3.decoder, media3.datasource, media3.extractor]
+01-01 19:10:13.200  4126  4936 D MediaCodec: keep callback message for reclaim
+01-01 19:10:13.220  4126  4947 I MediaCodec: [c2.goldfish.h264.decoder] connecting to the same surface. Nothing to do.
+01-01 19:10:13.220  4126  4947 D CCodecBufferChannel: [c2.goldfish.h264.decoder#810] MediaCodec discarded an unknown buffer
+01-01 19:10:13.222  4126  4947 D CCodecBufferChannel: [c2.goldfish.h264.decoder#810] MediaCodec discarded an unknown buffer
+01-01 19:10:13.222  4126  4947 D CCodecBufferChannel: [c2.goldfish.h264.decoder#810] MediaCodec discarded an unknown buffer
+01-01 19:10:13.227  4126  4947 D CCodecBufferChannel: [c2.goldfish.h264.decoder#810] MediaCodec discarded an unknown buffer
+01-01 19:10:13.473   563  1103 I WindowManager: finishDrawing of orientation change: Window{95e390e u0 com.sharad.dhun/com.sharad.dhun.MainActivity} 699ms
+01-01 19:10:13.506   563   584 V WindowManager:         {WCT{RemoteToken{a5847f Task{6cf65fd #9 type=standard A=10209:com.sharad.dhun}}} m=CHANGE f=NONE p=WCT{RemoteToken{ec27e8e DefaultTaskDisplayArea@182794543}} leash=Surface(name=Task=9)/@0x830d3d9 sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 2400, 1080) d=0 r=0->1:0 taskParent=-1},
+01-01 19:10:13.662  4126  4953 D MediaCodecInfo: NoSupport [sizeAndRate.cover, 1280x720@50.50350570678711] [c2.goldfish.h264.decoder, video/avc] [emu64xa, sdk_gphone64_x86_64, Google, 35]
+01-01 19:10:13.662  4126  4953 D MediaCodecInfo: NoSupport [sizeAndRate.cover, 1280x720@50.50350570678711] [c2.goldfish.h264.decoder, video/avc] [emu64xa, sdk_gphone64_x86_64, Google, 35]
+01-01 19:10:13.676  4126  4953 I DMCodecAdapterFactory: Creating an asynchronous MediaCodec adapter for track type video
+01-01 19:10:13.795  4126  4966 I MediaCodec: MediaCodec will operate in async mode
+01-01 19:10:13.801  4126  4966 I MediaCodec: [c2.goldfish.h264.decoder] setting surface generation to 4225043
+01-01 19:10:13.842  4126  4953 D MediaCodec: keep callback message for reclaim
+01-01 19:10:13.911  4126  4953 D MediaCodecInfo: NoSupport [sizeAndRate.cover, 1280x720@50.50350570678711] [c2.goldfish.h264.decoder, video/avc] [emu64xa, sdk_gphone64_x86_64, Google, 35]
+01-01 19:10:13.911  4126  4953 W MediaCodecRenderer: Format exceeds selected codec's capabilities [id=1, mimeType=video/avc, codecs=avc1.640020, res=1280x720, color=BT709/Limited range/SDR SMPTE 170M/8/8, fps=50.503506, c2.goldfish.h264.decoder]
+01-01 19:10:14.283  4126  4126 I dhun    : clip: first picture of 1
+01-01 19:10:14.921  4126  4135 W com.sharad.dhun: Cleared Reference was only reachable from finalizer (only reported once)
+01-01 19:10:15.193  4126  4953 D MediaCodec: keep callback message for reclaim
+01-01 19:10:15.287  4126  4135 I com.sharad.dhun: Background concurrent mark compact GC freed 9233KB AllocSpace bytes, 516(33MB) LOS objects, 41% free, 33MB/57MB, paused 626us,50.316ms total 698.950ms
+01-01 19:10:15.488  4126  4953 D MediaCodec: keep callback message for reclaim
+01-01 19:10:16.103  4126  4953 D MediaCodec: keep callback message for reclaim
+01-01 19:10:16.108  1058  1074 W droid.bluetooth: ApkAssets: Deleting an ApkAssets object '<empty> and /data/app/~~sXk1ryjh8nXoQzCw5Lb6pg==/com.sharad.dhun-42CETq8zkTS2s8-tL3IhTg==/base.apk' with 1 weak references
+01-01 19:10:16.735   563  1051 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=com.sharad.dhun/.MainActivity (has extras)} with LAUNCH_SINGLE_TASK from uid 2000 (BAL_ALLOW_PERMISSION) result code=3
+01-01 19:10:16.749   913   955 D WindowManagerShell: onActivityRestartAttempt: ComponentInfo{com.sharad.dhun/com.sharad.dhun.MainActivity}
+01-01 19:10:17.025  4126  4966 I MediaCodec: [c2.goldfish.h264.decoder] setting surface generation to 4225044
+01-01 19:10:17.114  4126  4126 I ExoPlayerImpl: Release 59e8786 [AndroidXMedia3/1.5.1] [emu64xa, sdk_gphone64_x86_64, Google, 35] [media3.common, media3.session, media3.exoplayer, media3.decoder, media3.datasource, media3.extractor]
+01-01 19:10:17.120  4126  4966 D CCodecBufferChannel: [c2.goldfish.h264.decoder#229] MediaCodec discarded an unknown buffer
+01-01 19:10:17.120  4126  4966 D CCodecBufferChannel: [c2.goldfish.h264.decoder#229] MediaCodec discarded an unknown buffer
+01-01 19:10:17.120  4126  4966 D CCodecBufferChannel: [c2.goldfish.h264.decoder#229] MediaCodec discarded an unknown buffer
+01-01 19:10:17.165  4126  4953 D MediaCodec: keep callback message for reclaim
+01-01 19:10:17.176  4126  4966 I MediaCodec: [c2.goldfish.h264.decoder] connecting to the same surface. Nothing to do.
+01-01 19:10:17.176  4126  4966 D CCodecBufferChannel: [c2.goldfish.h264.decoder#229] MediaCodec discarded an unknown buffer
+01-01 19:10:17.176  4126  4966 D CCodecBufferChannel: [c2.goldfish.h264.decoder#229] MediaCodec discarded an unknown buffer
+01-01 19:10:17.176  4126  4966 D CCodecBufferChannel: [c2.goldfish.h264.decoder#229] MediaCodec discarded an unknown buffer
+01-01 19:10:17.176  4126  4966 D CCodecBufferChannel: [c2.goldfish.h264.decoder#229] MediaCodec discarded an unknown buffer
+01-01 19:10:47.058  1058  1058 W AudioMediaPlayerWrapper: onQueueChanged(): com.sharad.dhun tried to update with no new data
+01-01 19:10:47.059  1058  1058 W AudioMediaPlayerWrapper: onQueueChanged(): com.sharad.dhun tried to update with no new data
+01-01 19:10:47.060  1058  1058 W AudioMediaPlayerWrapper: onQueueChanged(): com.sharad.dhun tried to update with no new data
+01-01 19:10:47.061  1058  1058 W AudioMediaPlayerWrapper: onQueueChanged(): com.sharad.dhun tried to update with no new data
+01-01 19:10:51.004   563  1905 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=com.sharad.dhun/.MainActivity (has extras)} with LAUNCH_SINGLE_TASK from uid 2000 (BAL_ALLOW_PERMISSION) result code=3
+01-01 19:10:51.014   913   955 D WindowManagerShell: onActivityRestartAttempt: ComponentInfo{com.sharad.dhun/com.sharad.dhun.MainActivity}
+01-01 19:10:52.386  4126  4478 D SharedPreferencesImpl: Time required to fsync /data/user/0/com.sharad.dhun/shared_prefs/settings.xml: [<1: 0, <2: 0, <4: 0, <8: 2, <16: 1, <32: 1, <64: 0, <128: 0, <256: 0, <512: 1, <1024: 0, <2048: 0, <4096: 0, <8192: 0, <16384: 0, >=16384: 0]
+01-01 19:10:57.495  1058  1074 W droid.bluetooth: ApkAssets: Deleting an ApkAssets object '<empty> and /data/app/~~sXk1ryjh8nXoQzCw5Lb6pg==/com.sharad.dhun-42CETq8zkTS2s8-tL3IhTg==/base.apk' with 1 weak references
+01-01 19:11:02.356  4126  4126 E FrameTracker: force finish cuj, time out: J<IME_INSETS_HIDE_ANIMATION::1@1@com.sharad.dhun>
+01-01 19:11:06.116   563  1913 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=com.sharad.dhun/.MainActivity (has extras)} with LAUNCH_SINGLE_TASK from uid 2000 (BAL_ALLOW_PERMISSION) result code=3
+01-01 19:11:06.126   913   955 D WindowManagerShell: onActivityRestartAttempt: ComponentInfo{com.sharad.dhun/com.sharad.dhun.MainActivity}
+01-01 19:11:06.628  4126  4126 I ExoPlayerImpl: Init a570cde [AndroidXMedia3/1.5.1] [emu64xa, sdk_gphone64_x86_64, Google, 35]
+01-01 19:11:07.024  4126  4478 D SharedPreferencesImpl: Time required to fsync /data/user/0/com.sharad.dhun/shared_prefs/settings.xml: [<1: 0, <2: 0, <4: 0, <8: 2, <16: 1, <32: 1, <64: 0, <128: 0, <256: 0, <512: 2, <1024: 0, <2048: 0, <4096: 0, <8192: 0, <16384: 0, >=16384: 0]
+01-01 19:11:07.259  4126  5206 D MediaCodecInfo: NoSupport [sizeAndRate.cover, 1280x720@50.50350570678711] [c2.goldfish.h264.decoder, video/avc] [emu64xa, sdk_gphone64_x86_64, Google, 35]
+01-01 19:11:07.259  4126  5206 D MediaCodecInfo: NoSupport [sizeAndRate.cover, 1280x720@50.50350570678711] [c2.goldfish.h264.decoder, video/avc] [emu64xa, sdk_gphone64_x86_64, Google, 35]
+01-01 19:11:07.261  4126  5206 I DMCodecAdapterFactory: Creating an asynchronous MediaCodec adapter for track type video
+01-01 19:11:07.304  4126  5209 I MediaCodec: MediaCodec will operate in async mode
+01-01 19:11:07.310  4126  5209 I MediaCodec: [c2.goldfish.h264.decoder] setting surface generation to 4225045
+01-01 19:11:07.320  4126  5206 D MediaCodec: keep callback message for reclaim
+01-01 19:11:07.389  4126  5206 D MediaCodecInfo: NoSupport [sizeAndRate.cover, 1280x720@50.50350570678711] [c2.goldfish.h264.decoder, video/avc] [emu64xa, sdk_gphone64_x86_64, Google, 35]
+01-01 19:11:07.389  4126  5206 W MediaCodecRenderer: Format exceeds selected codec's capabilities [id=1, mimeType=video/avc, codecs=avc1.640020, res=1280x720, color=BT709/Limited range/SDR SMPTE 170M/8/8, fps=50.503506, c2.goldfish.h264.decoder]
+01-01 19:11:08.002  4126  4126 I dhun    : clip: first picture of 1
+01-01 19:11:08.612  4126  4135 I com.sharad.dhun: Background concurrent mark compact GC freed 6017KB AllocSpace bytes, 266(19MB) LOS objects, 41% free, 34MB/58MB, paused 427us,9.487ms total 619.905ms
+01-01 19:11:08.620  4126  5206 D MediaCodec: keep callback message for reclaim
+01-01 19:11:09.301  4126  5206 D MediaCodec: keep callback message for reclaim
+01-01 19:11:09.960  4126  5206 D MediaCodec: keep callback message for reclaim
+01-01 19:11:10.170  4126  5206 D MediaCodec: keep callback message for reclaim
+01-01 19:11:10.623  4126  5206 D MediaCodec: keep callback message for reclaim
+01-01 19:11:11.020  4126  5206 D MediaCodec: keep callback message for reclaim
+01-01 19:11:11.427  4126  5206 D MediaCodec: keep callback message for reclaim
+01-01 19:11:11.710  4126  5206 D MediaCodec: keep callback message for reclaim
+01-01 19:11:12.170  4126  5209 D CCodecBufferChannel: [c2.goldfish.h264.decoder#766] MediaCodec discarded an unknown buffer
+01-01 19:11:12.174  4126  5209 D CCodecBufferChannel: [c2.goldfish.h264.decoder#766] MediaCodec discarded an unknown buffer
+01-01 19:11:12.175  4126  5206 D MediaCodec: keep callback message for reclaim
+01-01 19:11:12.383  4126  5206 D MediaCodec: keep callback message for reclaim
+01-01 19:11:13.125  4126  5206 D MediaCodec: keep callback message for reclaim
+01-01 19:11:13.827  4126  5206 D MediaCodec: keep callback message for reclaim
+01-01 19:11:14.651  4126  4172 D MediaCodec: keep callback message for reclaim
+01-01 19:11:14.729  4126  5206 D MediaCodec: keep callback message for reclaim
+01-01 19:11:15.097  1058  1058 W AudioMediaPlayerWrapper: onPlaybackStateChanged(): com.sharad.dhun tried to update with no new data
+01-01 19:11:15.097  1058  1058 W AudioMediaPlayerWrapper: onPlaybackStateChanged(): com.sharad.dhun tried to update with no new data
+01-01 19:11:15.288  1058  1074 W droid.bluetooth: ApkAssets: Deleting an ApkAssets object '<empty> and /data/app/~~sXk1ryjh8nXoQzCw5Lb6pg==/com.sharad.dhun-42CETq8zkTS2s8-tL3IhTg==/base.apk' with 1 weak references
+01-01 19:11:15.480  4126  5206 D MediaCodec: keep callback message for reclaim
+01-01 19:11:16.029   913   920 W ndroid.systemui: ApkAssets: Deleting an ApkAssets object '<empty> and /data/app/~~sXk1ryjh8nXoQzCw5Lb6pg==/com.sharad.dhun-42CETq8zkTS2s8-tL3IhTg==/base.apk' with 1 weak references
+01-01 19:11:16.678  4126  5206 D MediaCodec: keep callback message for reclaim
+01-01 19:11:17.121  4126  5209 D CCodecBufferChannel: [c2.goldfish.h264.decoder#766] MediaCodec discarded an unknown buffer
+01-01 19:11:17.121  4126  5209 D CCodecBufferChannel: [c2.goldfish.h264.decoder#766] MediaCodec discarded an unknown buffer
+01-01 19:11:17.122  4126  5209 D CCodecBufferChannel: [c2.goldfish.h264.decoder#766] MediaCodec discarded an unknown buffer
+01-01 19:11:17.126  4126  5206 D MediaCodec: keep callback message for reclaim
+01-01 19:11:17.404  4126  5206 D MediaCodec: keep callback message for reclaim
+01-01 19:11:17.975  4126  5206 D MediaCodec: keep callback message for reclaim
+01-01 19:11:19.034  4126  5206 D MediaCodec: keep callback message for reclaim
+01-01 19:11:19.795  4126  5206 D MediaCodec: keep callback message for reclaim
+01-01 19:11:20.876  4126  5206 D MediaCodec: keep callback message for reclaim
+01-01 19:11:21.231  4126  5206 D MediaCodec: keep callback message for reclaim
+01-01 19:11:21.443  4126  5206 D MediaCodec: keep callback message for reclaim
+01-01 19:11:21.896  4126  5206 D MediaCodec: keep callback message for reclaim
+01-01 19:11:22.266  4126  5206 D MediaCodec: keep callback message for reclaim
+01-01 19:11:22.942  4126  5206 D MediaCodec: keep callback message for reclaim
+01-01 19:11:23.272  4126  5206 D MediaCodec: keep callback message for reclaim
+01-01 19:11:23.715  4126  5206 D MediaCodec: keep callback message for reclaim
+01-01 19:11:24.131  4126  5209 D CCodecBufferChannel: [c2.goldfish.h264.decoder#766] MediaCodec discarded an unknown buffer
+01-01 19:11:24.132  4126  5209 D CCodecBufferChannel: [c2.goldfish.h264.decoder#766] MediaCodec discarded an unknown buffer
+01-01 19:11:24.132  4126  5209 D CCodecBufferChannel: [c2.goldfish.h264.decoder#766] MediaCodec discarded an unknown buffer
+01-01 19:11:24.137  4126  5206 D MediaCodec: keep callback message for reclaim
+01-01 19:11:24.546  4126  5206 D MediaCodec: keep callback message for reclaim
+01-01 19:11:24.756  4126  5209 D CCodecBufferChannel: [c2.goldfish.h264.decoder#766] MediaCodec discarded an unknown buffer
+01-01 19:11:24.767  4126  5209 D CCodecBufferChannel: [c2.goldfish.h264.decoder#766] MediaCodec discarded an unknown buffer
+01-01 19:11:24.779  4126  5206 D MediaCodec: keep callback message for reclaim
+01-01 19:11:25.159  4126  5206 D MediaCodec: keep callback message for reclaim
+01-01 19:11:25.538  4126  5209 D CCodecBufferChannel: [c2.goldfish.h264.decoder#766] MediaCodec discarded an unknown buffer
+01-01 19:11:25.543  4126  5209 D CCodecBufferChannel: [c2.goldfish.h264.decoder#766] MediaCodec discarded an unknown buffer
+01-01 19:11:25.544  4126  5206 D MediaCodec: keep callback message for reclaim
+01-01 19:11:25.659  4126  5206 D MediaCodec: keep callback message for reclaim
+01-01 19:11:25.672  4126  5209 I MediaCodec: [c2.goldfish.h264.decoder] setting surface generation to 4225046
+01-01 19:11:25.710  4126  5209 D CCodecBufferChannel: [c2.goldfish.h264.decoder#766] MediaCodec discarded an unknown buffer
+01-01 19:11:25.710  4126  5209 D CCodecBufferChannel: [c2.goldfish.h264.decoder#766] MediaCodec discarded an unknown buffer
+01-01 19:11:25.710  4126  5209 D CCodecBufferChannel: [c2.goldfish.h264.decoder#766] MediaCodec discarded an unknown buffer
+01-01 19:11:25.710  4126  5209 D CCodecBufferChannel: [c2.goldfish.h264.decoder#766] MediaCodec discarded an unknown buffer
+01-01 19:11:25.723  4126  5206 E ExoPlayerImplInternal: Playback error
+01-01 19:11:25.723  4126  5206 E ExoPlayerImplInternal:   androidx.media3.exoplayer.ExoPlaybackException: Source error
+01-01 19:11:25.723  4126  5206 E ExoPlayerImplInternal:       at androidx.media3.exoplayer.ExoPlayerImplInternal.handleIoException(ExoPlayerImplInternal.java:737)
+01-01 19:11:25.723  4126  5206 E ExoPlayerImplInternal:       at androidx.media3.exoplayer.ExoPlayerImplInternal.handleMessage(ExoPlayerImplInternal.java:709)
+01-01 19:11:25.723  4126  5206 E ExoPlayerImplInternal:       at android.os.Handler.dispatchMessage(Handler.java:103)
+01-01 19:11:25.723  4126  5206 E ExoPlayerImplInternal:       at android.os.Looper.loopOnce(Looper.java:232)
+01-01 19:11:25.723  4126  5206 E ExoPlayerImplInternal:       at android.os.Looper.loop(Looper.java:317)
+01-01 19:11:25.723  4126  5206 E ExoPlayerImplInternal:       at android.os.HandlerThread.run(HandlerThread.java:85)
+01-01 19:11:25.723  4126  5206 E ExoPlayerImplInternal:   Caused by: androidx.media3.datasource.ContentDataSource$ContentDataSourceException: java.io.FileNotFoundException: java.io.FileNotFoundException: No item at content://media/external/video/media/999999
+01-01 19:11:25.723  4126  5206 E ExoPlayerImplInternal:       at androidx.media3.datasource.ContentDataSource.open(ContentDataSource.java:157)
+01-01 19:11:25.723  4126  5206 E ExoPlayerImplInternal:       at androidx.media3.datasource.DefaultDataSource.open(DefaultDataSource.java:275)
+01-01 19:11:25.723  4126  5206 E ExoPlayerImplInternal:       at androidx.media3.datasource.StatsDataSource.open(StatsDataSource.java:87)
+01-01 19:11:25.723  4126  5206 E ExoPlayerImplInternal:       at androidx.media3.exoplayer.source.ProgressiveMediaPeriod$ExtractingLoadable.load(ProgressiveMediaPeriod.java:1085)
+01-01 19:11:25.723  4126  5206 E ExoPlayerImplInternal:       at androidx.media3.exoplayer.upstream.Loader$LoadTask.run(Loader.java:450)
+01-01 19:11:25.723  4126  5206 E ExoPlayerImplInternal:       at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+01-01 19:11:25.723  4126  5206 E ExoPlayerImplInternal:       at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+01-01 19:11:25.723  4126  5206 E ExoPlayerImplInternal:       at java.lang.Thread.run(Thread.java:1012)
+01-01 19:11:25.723  4126  5206 E ExoPlayerImplInternal:   Caused by: java.io.FileNotFoundException: java.io.FileNotFoundException: No item at content://media/external/video/media/999999
+01-01 19:11:25.723  4126  5206 E ExoPlayerImplInternal:       at android.database.DatabaseUtils.readExceptionWithFileNotFoundExceptionFromParcel(DatabaseUtils.java:164)
+01-01 19:11:25.723  4126  5206 E ExoPlayerImplInternal:       at android.content.ContentProviderProxy.openTypedAssetFile(ContentProviderNative.java:814)
+01-01 19:11:25.723  4126  5206 E ExoPlayerImplInternal:       at android.content.ContentResolver.openTypedAssetFileDescriptor(ContentResolver.java:2043)
+01-01 19:11:25.723  4126  5206 E ExoPlayerImplInternal:       at android.content.ContentResolver.openTypedAssetFileDescriptor(ContentResolver.java:1981)
+01-01 19:11:25.723  4126  5206 E ExoPlayerImplInternal:       at androidx.media3.datasource.ContentDataSource.open(ContentDataSource.java:89)
+01-01 19:11:25.723  4126  5206 E ExoPlayerImplInternal:       ... 7 more
+01-01 19:11:25.763   563  1051 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=com.sharad.dhun/.MainActivity (has extras)} with LAUNCH_SINGLE_TASK from uid 2000 (BAL_ALLOW_PERMISSION) result code=3
+01-01 19:11:25.771   913   955 D WindowManagerShell: onActivityRestartAttempt: ComponentInfo{com.sharad.dhun/com.sharad.dhun.MainActivity}
+01-01 19:11:25.773  4126  4126 W dhun    : clip: ERROR_CODE_IO_FILE_NOT_FOUND
+01-01 19:11:25.773  4126  4126 W dhun    : androidx.media3.exoplayer.ExoPlaybackException: Source error
+01-01 19:11:25.773  4126  4126 W dhun    : 	at androidx.media3.exoplayer.ExoPlayerImplInternal.handleIoException(ExoPlayerImplInternal.java:737)
+01-01 19:11:25.773  4126  4126 W dhun    : 	at androidx.media3.exoplayer.ExoPlayerImplInternal.handleMessage(ExoPlayerImplInternal.java:709)
+01-01 19:11:25.773  4126  4126 W dhun    : 	at android.os.Handler.dispatchMessage(Handler.java:103)
+01-01 19:11:25.773  4126  4126 W dhun    : 	at android.os.Looper.loopOnce(Looper.java:232)
+01-01 19:11:25.773  4126  4126 W dhun    : 	at android.os.Looper.loop(Looper.java:317)
+01-01 19:11:25.773  4126  4126 W dhun    : 	at android.os.HandlerThread.run(HandlerThread.java:85)
+01-01 19:11:25.773  4126  4126 W dhun    : Caused by: androidx.media3.datasource.ContentDataSource$ContentDataSourceException: java.io.FileNotFoundException: java.io.FileNotFoundException: No item at content://media/external/video/media/999999
+01-01 19:11:25.773  4126  4126 W dhun    : 	at androidx.media3.datasource.ContentDataSource.open(ContentDataSource.java:157)
+01-01 19:11:25.773  4126  4126 W dhun    : 	at androidx.media3.datasource.DefaultDataSource.open(DefaultDataSource.java:275)
+01-01 19:11:25.773  4126  4126 W dhun    : 	at androidx.media3.datasource.StatsDataSource.open(StatsDataSource.java:87)
+01-01 19:11:25.773  4126  4126 W dhun    : 	at androidx.media3.exoplayer.source.ProgressiveMediaPeriod$ExtractingLoadable.load(ProgressiveMediaPeriod.java:1085)
+01-01 19:11:25.773  4126  4126 W dhun    : 	at androidx.media3.exoplayer.upstream.Loader$LoadTask.run(Loader.java:450)
+01-01 19:11:25.773  4126  4126 W dhun    : 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+01-01 19:11:25.773  4126  4126 W dhun    : 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+01-01 19:11:25.773  4126  4126 W dhun    : 	at java.lang.Thread.run(Thread.java:1012)
+01-01 19:11:25.773  4126  4126 W dhun    : Caused by: java.io.FileNotFoundException: java.io.FileNotFoundException: No item at content://media/external/video/media/999999
+01-01 19:11:25.773  4126  4126 W dhun    : 	at android.database.DatabaseUtils.readExceptionWithFileNotFoundExceptionFromParcel(DatabaseUtils.java:164)
+01-01 19:11:25.773  4126  4126 W dhun    : 	at android.content.ContentProviderProxy.openTypedAssetFile(ContentProviderNative.java:814)
+01-01 19:11:25.773  4126  4126 W dhun    : 	at android.content.ContentResolver.openTypedAssetFileDescriptor(ContentResolver.java:2043)
+01-01 19:11:25.773  4126  4126 W dhun    : 	at android.content.ContentResolver.openTypedAssetFileDescriptor(ContentResolver.java:1981)
+01-01 19:11:25.773  4126  4126 W dhun    : 	at androidx.media3.datasource.ContentDataSource.open(ContentDataSource.java:89)
+01-01 19:11:25.773  4126  4126 W dhun    : 	... 7 more
+01-01 19:11:25.803  4126  5206 D MediaCodecInfo: NoSupport [sizeAndRate.cover, 1280x720@50.50350570678711] [c2.goldfish.h264.decoder, video/avc] [emu64xa, sdk_gphone64_x86_64, Google, 35]
+01-01 19:11:25.804  4126  5206 D MediaCodecInfo: NoSupport [sizeAndRate.cover, 1280x720@50.50350570678711] [c2.goldfish.h264.decoder, video/avc] [emu64xa, sdk_gphone64_x86_64, Google, 35]
+01-01 19:11:25.805  4126  5206 I DMCodecAdapterFactory: Creating an asynchronous MediaCodec adapter for track type video
+01-01 19:11:25.841  4126  5253 I MediaCodec: MediaCodec will operate in async mode
+01-01 19:11:25.841  4126  5253 I MediaCodec: [c2.goldfish.h264.decoder] setting surface generation to 4225047
+01-01 19:11:25.843  4126  5206 D MediaCodec: keep callback message for reclaim
+01-01 19:11:25.879  4126  5206 D MediaCodecInfo: NoSupport [sizeAndRate.cover, 1280x720@50.50350570678711] [c2.goldfish.h264.decoder, video/avc] [emu64xa, sdk_gphone64_x86_64, Google, 35]
+01-01 19:11:25.880  4126  5206 W MediaCodecRenderer: Format exceeds selected codec's capabilities [id=1, mimeType=video/avc, codecs=avc1.640020, res=1280x720, color=BT709/Limited range/SDR SMPTE 170M/8/8, fps=50.503506, c2.goldfish.h264.decoder]
+01-01 19:11:25.881  4126  5253 I MediaCodec: [c2.goldfish.h264.decoder] setting surface generation to 4225048
+01-01 19:11:25.898  4126  4126 I ExoPlayerImpl: Release a570cde [AndroidXMedia3/1.5.1] [emu64xa, sdk_gphone64_x86_64, Google, 35] [media3.common, media3.session, media3.exoplayer, media3.decoder, media3.datasource, media3.extractor]
+01-01 19:11:25.900  4126  5253 D CCodecBufferChannel: [c2.goldfish.h264.decoder#47] MediaCodec discarded an unknown buffer
+01-01 19:11:25.900  4126  5206 D MediaCodec: keep callback message for reclaim
+01-01 19:11:25.902  4126  5253 W MessageQueue: Handler (android.media.MediaCodec$EventHandler) {a569bf8} sending message to a Handler on a dead thread
+01-01 19:11:25.902  4126  5253 W MessageQueue: java.lang.IllegalStateException: Handler (android.media.MediaCodec$EventHandler) {a569bf8} sending message to a Handler on a dead thread
+01-01 19:11:25.902  4126  5253 W MessageQueue: 	at android.media.MediaCodec.postEventFromNative(MediaCodec.java:5706)
+01-01 19:11:25.903  4126  5253 W MessageQueue: Handler (android.media.MediaCodec$EventHandler) {a569bf8} sending message to a Handler on a dead thread
+01-01 19:11:25.903  4126  5253 W MessageQueue: java.lang.IllegalStateException: Handler (android.media.MediaCodec$EventHandler) {a569bf8} sending message to a Handler on a dead thread
+01-01 19:11:25.903  4126  5253 W MessageQueue: 	at android.media.MediaCodec.postEventFromNative(MediaCodec.java:5706)
+01-01 19:11:25.903  4126  5253 W MessageQueue: Handler (android.media.MediaCodec$EventHandler) {a569bf8} sending message to a Handler on a dead thread
+01-01 19:11:25.903  4126  5253 W MessageQueue: java.lang.IllegalStateException: Handler (android.media.MediaCodec$EventHandler) {a569bf8} sending message to a Handler on a dead thread
+01-01 19:11:25.903  4126  5253 W MessageQueue: 	at android.media.MediaCodec.postEventFromNative(MediaCodec.java:5706)
+01-01 19:11:25.903  4126  5253 I MediaCodec: [c2.goldfish.h264.decoder] connecting to the same surface. Nothing to do.
+01-01 19:11:25.903  4126  5253 D CCodecBufferChannel: [c2.goldfish.h264.decoder#47] MediaCodec discarded an unknown buffer
+01-01 19:11:25.903  4126  5253 D CCodecBufferChannel: [c2.goldfish.h264.decoder#47] MediaCodec discarded an unknown buffer
+01-01 19:11:25.903  4126  5253 D CCodecBufferChannel: [c2.goldfish.h264.decoder#47] MediaCodec discarded an unknown buffer
+01-01 19:11:25.903  4126  5253 D CCodecBufferChannel: [c2.goldfish.h264.decoder#47] MediaCodec discarded an unknown buffer
+01-01 19:11:28.874  1058  1074 W droid.bluetooth: ApkAssets: Deleting an ApkAssets object '<empty> and /data/app/~~sXk1ryjh8nXoQzCw5Lb6pg==/com.sharad.dhun-42CETq8zkTS2s8-tL3IhTg==/base.apk' with 1 weak references
+01-01 19:11:31.064  4126  4126 I dhun    : visual: Planets at 27%
+01-01 19:11:40.649   563  1913 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=com.sharad.dhun/.MainActivity (has extras)} with LAUNCH_SINGLE_TASK from uid 2000 (BAL_ALLOW_PERMISSION) result code=3
+01-01 19:11:40.656   913   955 D WindowManagerShell: onActivityRestartAttempt: ComponentInfo{com.sharad.dhun/com.sharad.dhun.MainActivity}
+01-01 19:11:42.206  1058  1074 W droid.bluetooth: ApkAssets: Deleting an ApkAssets object '<empty> and /data/app/~~sXk1ryjh8nXoQzCw5Lb6pg==/com.sharad.dhun-42CETq8zkTS2s8-tL3IhTg==/base.apk' with 1 weak references
