@@ -1214,7 +1214,7 @@ half4 main(float2 raw) { float2 xy = (raw - 0.5 * size) * cam.z + 0.5 * size + c
         c = c * (1.0 - al) + sum; }
     c += bright * exp(-length(v) * 3.0) * (0.05 + 0.08 * kick + 0.25 * wow);
     for (int k = 0; k < 2; k++) { float m = float(k); float z1 = fract(way * 0.11 + m * 0.5); float2 u = p / (0.15 + 1.1 * (1.0 - z1)) * 3.0 + m * 9.0; float2 i = floor(u); float h = hash(i + 21.0); float2 w = u - i - 0.5 - 0.6 * (float2(hash(i + 2.0), hash(i + 4.0)) - 0.5); c += bright * exp(-dot(w, w) * 2600.0) * step(0.62, h) * smoothstep(0.0, 0.3, z1) * smoothstep(1.0, 0.7, z1) * (0.3 + 1.0 * level(fract(h * 5.0))); }
-    c *= 1.0 - smoothstep(0.35, 1.0, veil); c += bright * 0.55 * exp(-sq2((veil - 0.42) * 5.0)) * step(0.001, veil); float2 v2 = xy / size - 0.5; c *= 1.0 - 0.62 * dot(v2, v2); return done(soft(c * 1.25), xy);
+    c *= 1.0 - smoothstep(0.35, 1.0, veil); c += bright * 0.22 * exp(-sq2((veil - 0.42) * 5.0)) * step(0.001, veil); float2 v2 = xy / size - 0.5; c *= 1.0 - 0.62 * dot(v2, v2); return done(soft(c * 1.25), xy);
 }
 """,
     "prisms" to PAINT + """
