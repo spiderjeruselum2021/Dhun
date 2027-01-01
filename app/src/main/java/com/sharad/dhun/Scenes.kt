@@ -72,6 +72,7 @@ class Scenes(private val rnd: Random = Random.Default) : Figures() {
     private val well by lazy { WellStage(rnd) }
     private val warp by lazy { WarpStage() }
     private val greek by lazy { GreekStage() }
+    private val orbits by lazy { OrbitStage(rnd) }
     private val shrines by lazy { ShrineStage(rnd) }
     private val stairs by lazy { StairStage(rnd) }
     private val solids by lazy { SolidStage() }
@@ -90,6 +91,7 @@ class Scenes(private val rnd: Random = Random.Default) : Figures() {
             VizStyle.Warp -> return warp.draw(easel, mood, colours)
             VizStyle.Greek -> return greek.draw(easel, mood, colours)
             VizStyle.Stairs -> return stairs.draw(easel, mood, colours)
+            VizStyle.Planets, VizStyle.Cloudsea -> return orbits.draw(style, easel, mood, colours)
             VizStyle.Harbour, VizStyle.Summit -> return shrines.draw(style, easel, mood, colours)
             VizStyle.Mobius, VizStyle.Knots, VizStyle.Plato -> return solids.draw(style, easel, mood, colours)
             VizStyle.Rose, VizStyle.Gielis, VizStyle.Wolfram, VizStyle.Tree -> return curves.draw(style, easel, mood, colours)

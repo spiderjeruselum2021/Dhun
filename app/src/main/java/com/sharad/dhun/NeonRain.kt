@@ -156,3 +156,21 @@ fun batLight(e: Pen, k: Float, d: Dance) {
     val low = 652 * k; e.glow(mx, low + 26 * k, 120 * k, 26 * k, c.at(soft * 0.5f + 0.34f * f * big)); e.glow(mx, low + 34 * k, 22 * k, 52 * k, pale.at(soft * 0.4f + 0.34f * f))
     for (s in d.sparks) if (s[4] < s[5]) { val v = 1 - s[4] / s[5]; e.stroke(s[0] * k, s[1] * k, (s[0] - s[2] * 0.022f) * k, (s[1] - s[3] * 0.022f) * k, 2.6f * k, pale.at(v)); e.glow(s[0] * k, s[1] * k, 11 * k, 11 * k, c.at(0.6f * v)) }
 }
+
+/** What the music does with your own videos: their pace, and the moments at which the next one comes. */
+class ClipLead {
+    /** How fast the video runs: a little slower in quiet parts, faster in loud ones. */
+    var pace = 1f; private set
+    /** Goes up by one each time the next video should come. */
+    var cuts = 0; private set
+    private var want = 1f; private var beats = 0; private var since = 0f; private var sent = 0f; private var high = false
+    fun step(dt: Float, playing: Boolean, loud: Float, beat: Boolean, falling: Float) {
+        if (!playing) return
+        since += dt; sent += dt; want += (0.85f + 0.45f * loud.coerceIn(0f, 1f) - want) * min(1f, dt * 1.5f)
+        val p = (want * 20).roundToInt() / 20f; if (p != pace && sent > 0.4f) { pace = p; sent = 0f }
+        if (beat) beats++
+        // At the big moments, and otherwise on the first beat after eight bars. Never in a hurry.
+        val big = falling > 0.5f && !high; high = falling > 0.3f
+        if (since > 5f && (big || beat && beats >= 32)) { cuts++; beats = 0; since = 0f }
+    }
+}

@@ -126,7 +126,7 @@ private val SHARP = setOf(VizStyle.Pools, VizStyle.Chrome, VizStyle.Mandelbrot, 
     .plus(VizStyle.entries.filter { it.chip }).plus(listOf(VizStyle.Ocean, VizStyle.Indraloka, VizStyle.Samurai)).plus(METERS)
     .plus(VizStyle.entries.filter { it.maths })
 /** How sharp a visual is drawn at best. Nothing in a cloud has an edge, so the nebula needs only half, which is four times less work. */
-private fun finest(s: VizStyle) = when (s) { VizStyle.Nebula -> 0.62f; VizStyle.City, VizStyle.Dancefloor, VizStyle.Blades, VizStyle.Harbour, VizStyle.Summit -> 0.75f; VizStyle.Threads, VizStyle.Street, VizStyle.Web, VizStyle.Stairs -> 0.62f; VizStyle.Tesla, VizStyle.Mirrorball, VizStyle.Groove, VizStyle.Symphony, VizStyle.Creation, VizStyle.Squares, VizStyle.Lake, VizStyle.Silk, VizStyle.Plume -> 0.8f; else -> 1f }
+private fun finest(s: VizStyle) = when (s) { VizStyle.Nebula -> 0.62f; VizStyle.City, VizStyle.Dancefloor, VizStyle.Blades, VizStyle.Harbour, VizStyle.Summit, VizStyle.Planets -> 0.75f; VizStyle.Threads, VizStyle.Street, VizStyle.Web, VizStyle.Stairs -> 0.62f; VizStyle.Cloudsea -> 0.55f; VizStyle.Tesla, VizStyle.Mirrorball, VizStyle.Groove, VizStyle.Symphony, VizStyle.Creation, VizStyle.Squares, VizStyle.Lake, VizStyle.Silk, VizStyle.Plume -> 0.8f; else -> 1f }
 private val NIGHT = Color(0xFF080A1C)
 
 /** Holds everything that changes from frame to frame. */
@@ -198,6 +198,7 @@ private class Engine {
     private var heardAt = 0L
     private var arch = Rainbow(0f)
     val dance = Dance()
+    val lead = ClipLead()
     private val paints = HashMap<VizStyle, List<Color>>()
     /** The rainbow moves; all other colours stay as they are given. */
     private fun inks(v: Viz, given: List<Color>) = if (v.style.painted && !v.dye) paints.getOrPut(v.style) { PAINTS.getValue(v.style).map { Color(it) } } else if (v.colours == VizColours.Rainbow) arch else given
@@ -269,6 +270,7 @@ private class Engine {
             beatIn()
             t += dt * (v.fall / 1.6f).coerceIn(0.4f, 2.2f) * (if (playing) (0.35f + 1.5f * loud) * telling.pace else 0.12f)
         }
+        if (v.style == VizStyle.Video) lead.step(dt, playing, mood.loud, beat, story.drop)
         if (v.style == VizStyle.Neon) { for (i in 0..2) dance.ink[i] = colours[i].toArgb(); dance.step(dt, playing, mood.soon, beat && !v.gentle, kick, min(1f, bass), story.drop) }
         when (v.style) {
             VizStyle.Ridges -> {
@@ -688,7 +690,7 @@ private class Engine {
             VizStyle.Pools, VizStyle.Chrome -> if (!effect(colours)) soft?.let { drawImage(it.asImageBitmap(), dstSize = IntSize(w.toInt(), h.toInt()), filterQuality = FilterQuality.Medium) }
             VizStyle.Falling -> soft?.let { drawImage(it.asImageBitmap(), dstSize = IntSize(w.toInt(), h.toInt()), filterQuality = FilterQuality.None) }
             VizStyle.Neon -> shower(v, colours)
-            VizStyle.Video -> if (Shared.clipRain || Shared.clip == null) shower(v, colours)
+            VizStyle.Video -> if (Shared.clipRain || Shared.clips.isEmpty()) shower(v, colours)
             VizStyle.Glitch -> {
                 // The torn cover lies underneath: see tear. On top of it the signal itself, along both edges, with bits that broke off
                 val rows = n; val rh = h / rows; val split = w * (0.004f + 0.020f * kick); val screen = androidx.compose.ui.graphics.BlendMode.Screen
@@ -763,13 +765,13 @@ fun Visual(song: Song?, cover: Color?, viz: Viz, isPlaying: Boolean, modifier: M
     }
     Box(modifier.clipToBounds().background(Color(0xFF080A1C)).semantics { contentDescription = "${viz.style.label} moving with the music" }, contentAlignment = Alignment.Center) {
         if (viz.style == VizStyle.Neon) NeonView(isPlaying, engine.dance) { if (frame >= 0) engine.kick else 0f }
-        if (viz.style == VizStyle.Video) Shared.clip?.let { ClipView(it, isPlaying, Shared.clipWhole) { if (frame >= 0 && Shared.clipRain) engine.kick else 0f } }
+        if (viz.style == VizStyle.Video) Shared.clips.takeIf { it.isNotEmpty() }?.let { ClipView(it, isPlaying, Shared.clipWhole, lead = engine.lead.takeIf { Shared.clipMove }) { if (frame >= 0 && Shared.clipMove) engine.kick else 0f } }
         if (viz.style == VizStyle.Glitch) BoxWithConstraints(Modifier.fillMaxSize().clipToBounds().drawWithContent { if (frame >= 0) with(engine) { tear { this@drawWithContent.drawContent() } } }, contentAlignment = Alignment.Center) { Cover(song, Modifier.requiredSize(maxOf(maxWidth, maxHeight)), 0.dp) }
         Canvas(Modifier.fillMaxSize()) {
             if (size.width > 0) shape = size.height / size.width
             if (frame >= 0) with(engine) { show(v, colours) }
         }
-        if (viz.style == VizStyle.Video && Shared.clip == null) Note("Choose a video in Visuals")
+        if (viz.style == VizStyle.Video && Shared.clips.isEmpty()) Note("Add your videos in Visuals")
         if (viz.style == VizStyle.Edges) BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             Box(Modifier.size(minOf(maxWidth, maxHeight) * 0.36f).clip(RoundedCornerShape(12))) { Cover(song, Modifier.fillMaxSize(), 0.dp) }
         }
@@ -779,10 +781,10 @@ fun Visual(song: Song?, cover: Color?, viz: Viz, isPlaying: Boolean, modifier: M
     }
 }
 
-/** "Your video" is passed over until a video has been chosen. */
+/** "Your videos" is passed over until a video has been chosen. */
 fun nextStyle(v: Viz, by: Int): Viz {
     Shared.favRound().let { if (it.isNotEmpty()) return stepFavourite(v, it, by) }
-    val all = VizStyle.entries.filter { if (it == VizStyle.Video) Shared.clip != null else chipVisuals || !it.chip }
+    val all = VizStyle.entries.filter { if (it == VizStyle.Video) Shared.clips.isNotEmpty() else chipVisuals || !it.chip }
     return v.copy(style = all[(all.indexOf(v.style).coerceAtLeast(0) + by).mod(all.size)])
 }
 
@@ -844,6 +846,9 @@ private class CanvasEasel : Easel {
     private val failed = HashSet<String>()
     fun can(name: String) = sharp && name !in failed
     private val programs = HashMap<String, Any>()
+    private val noise by lazy {
+        android.graphics.BitmapShader(Bitmap.createBitmap(NOISE, NOISE_SIDE, NOISE_SIDE, Bitmap.Config.ARGB_8888), android.graphics.Shader.TileMode.REPEAT, android.graphics.Shader.TileMode.REPEAT).also { if (android.os.Build.VERSION.SDK_INT >= 33) it.filterMode = android.graphics.BitmapShader.FILTER_MODE_LINEAR }
+    }
     private val grids = arrayOfNulls<Bitmap>(3)
     private var turn = 0
     override fun effect(x: Effect): Boolean {
@@ -853,6 +858,7 @@ private class CanvasEasel : Easel {
             val less = share < 0.99f && on.isHardwareAccelerated; val sw = if (less) kotlin.math.ceil(w * share) else w; val sh = if (less) kotlin.math.ceil(h * share) else h
             s.setFloatUniform("size", sw, sh)
             for ((k, v) in x.numbers) s.setFloatUniform(k, v)
+            if (x.name == "cloudsea" || x.name == "planets") s.setInputBuffer("noise", noise)
             x.grid?.let { g ->
                 // Three pictures take turns, so none is changed while it is still being shown
                 turn = (turn + 1) % 3

@@ -30,13 +30,16 @@ object Shared {
     /** A new random shape every time the floating player opens. */
     var shapeSurprise by mutableStateOf(true); private set
     /** Keeps the full-screen visual exactly as it is until unlocked. */
-    /** The video chosen for the "Your video" visual. It is played from where it is, never copied or sent anywhere. */
-    var clip by mutableStateOf<String?>(null); private set
+    /** The videos chosen for the "Your videos" visual. They are played from where they are, never copied or sent anywhere. */
+    var clips by mutableStateOf<List<String>>(emptyList()); private set
+    /** Whether the music sets the pace of the videos and changes them. */
+    var clipMove by mutableStateOf(true); private set
     /** Rain and light drawn over the video. */
-    var clipRain by mutableStateOf(true); private set
+    var clipRain by mutableStateOf(false); private set
     /** Shows all of the video, with bars beside it if need be, instead of filling the space. */
     var clipWhole by mutableStateOf(false); private set
-    fun changeClip(uri: String?) { clip = uri; prefs.edit().putString("clip", uri).apply() }
+    fun changeClips(uris: List<String>) { clips = uris.distinct(); prefs.edit().putString("clips", clips.joinToString("\n")).remove("clip").apply() }
+    fun changeClipMove(on: Boolean) { clipMove = on; prefs.edit().putBoolean("clip_move", on).apply() }
     fun changeClipRain(on: Boolean) { clipRain = on; prefs.edit().putBoolean("clip_rain", on).apply() }
     fun changeClipWhole(on: Boolean) { clipWhole = on; prefs.edit().putBoolean("clip_whole", on).apply() }
     var vizLocked by mutableStateOf(false)
@@ -102,7 +105,7 @@ object Shared {
         shapeSeed = prefs.getInt("shape_seed", 1)
         dockBottom = prefs.getBoolean("dock_bottom", false)
         shapeSurprise = prefs.getBoolean("shape_surprise", true)
-        clip = prefs.getString("clip", null); clipRain = prefs.getBoolean("clip_rain", true); clipWhole = prefs.getBoolean("clip_whole", false)
+        clips = (prefs.getString("clips", null) ?: prefs.getString("clip", null)).orEmpty().split("\n").filter { it.isNotBlank() }; clipMove = prefs.getBoolean("clip_move", true); clipRain = prefs.getBoolean("clip_rain", false); clipWhole = prefs.getBoolean("clip_whole", false)
         amber = prefs.getBoolean("amber", false)
     }
 
@@ -110,7 +113,7 @@ object Shared {
     var vizFavs by mutableStateOf<List<Viz>>(emptyList()); private set
     /** Swiping and Random then stay among the favourites. */
     var vizFavsOnly by mutableStateOf(false); private set
-    private fun usable(v: Viz) = if (v.style == VizStyle.Video) clip != null else chipVisuals || !v.style.chip
+    private fun usable(v: Viz) = if (v.style == VizStyle.Video) clips.isNotEmpty() else chipVisuals || !v.style.chip
     /** Visuals that are not to be suggested, and the last ones shown. */
     var vizNever by mutableStateOf<Set<VizStyle>>(emptySet()); private set
     val vizPast = ArrayList<VizStyle>()

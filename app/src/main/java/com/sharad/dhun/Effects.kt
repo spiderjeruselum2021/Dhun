@@ -53,6 +53,14 @@ uniform float loud;
 float hash(float2 p) { p = fract(p * float2(0.1031, 0.1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
 """
 
+/** The side of the picture of noise that some effects read instead of working noise out for every pixel. */
+const val NOISE_SIDE = 256
+/** That picture. Red is a field of random values, green the same field moved by 37 and 17, which stands for the layer above it, and blue another field. */
+val NOISE: IntArray by lazy {
+    val n = NOISE_SIDE; val r = kotlin.random.Random(7); val a = IntArray(n * n) { r.nextInt(256) }; val b = IntArray(n * n) { r.nextInt(256) }
+    IntArray(n * n) { val x = it % n; val y = it / n; (255 shl 24) or (a[it] shl 16) or (a[(y + 17) % n * n + (x + 37) % n] shl 8) or b[it] }
+}
+
 /** How the last picture of one visual gives way to the next: it runs like wet paint, and opens in holes with a glowing rim. */
 const val MELT = """
 uniform shader old;
