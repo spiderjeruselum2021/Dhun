@@ -17,6 +17,19 @@ float3 stars(float2 p, float many, float need) { float2 g = p * many; float2 i =
 float3 soft(float3 c) { return c * (1.0 + 0.12 * c) / (1.0 + 0.30 * c); }
 """
 
+/** For the heaviest ones: noise that is read instead of worked out, which is several times less work. */
+private const val CLOUDED = """
+uniform shader noise;
+// Noise comes from a picture made once, see NOISE: its second colour is the next layer up, its third a field of its own
+float3 nz(float2 p) { float2 f = fract(p); return noise.eval(p - f + f * f * (3.0 - 2.0 * f) + 0.5).rgb; }
+float n1(float2 p) { return nz(p).r; }
+float n3(float3 p) { float z = floor(p.z); float f = p.z - z; f = f * f * (3.0 - 2.0 * f); float2 g = nz(p.xy + z * float2(37.0, 17.0)).rg; return mix(g.x, g.y, f); }
+float2 next(float2 p) { return float2(p.x * 1.62 + p.y * 1.18, p.y * 1.62 - p.x * 1.18) + 3.7; }
+float f4(float2 p) { float v = 0.0; float a = 0.5; for (int i = 0; i < 4; i++) { v += a * n1(p); p = next(p); a *= 0.5; } return v / 0.9375; }
+float three(float2 p) { float v = 0.0; float a = 0.5; for (int i = 0; i < 3; i++) { v += a * n1(p); p = next(p); a *= 0.5; } return v / 0.875; }
+float ve(float2 p) { float v = 0.0; float a = 0.5; for (int i = 0; i < 4; i++) { float n = 1.0 - abs(n1(p) * 2.0 - 1.0); v += a * n * n; p = next(p); a *= 0.55; } return v; }
+"""
+
 val GALLERY: Map<String, String> = mapOf(
     "symphony" to PAINT + """
 uniform float part[5];
@@ -1110,7 +1123,7 @@ half4 main(float2 raw) { float2 xy = (raw - 0.5 * size) * cam.z + 0.5 * size + c
 }
 """,
     // A sun in a disc of dust. Orbits.kt moves the planets, the waves of light and the rocks close by.
-    "planets" to PAINT + """
+    "planets" to PAINT + CLOUDED + """
 uniform float4 world[8];
 uniform float2 wave[4];
 uniform float4 rock[5];
@@ -1119,16 +1132,16 @@ uniform float3 aim;
 uniform float years;
 uniform float zoom;
 uniform float wow;
-float dust(float2 q) { float2 w = float2(fb3(q * 0.55 + 3.0), fb3(q * 0.55 + 17.0)); return fbm(q * 0.62 + w * 1.5); }
+float dust(float2 q) { float2 w = float2(three(q * 0.55 + 3.0), three(q * 0.55 + 17.0)); return f4(q * 0.62 + w * 1.5); }
 // The dust goes round faster near the sun. Two copies take turns, so that it never winds up.
 float2 whirl(float2 q, float r) {
-    float speed = 9.0 / pow(r + 0.6, 1.5); float f1 = fract(years * 0.35); float f2 = fract(years * 0.35 + 0.5); float m = abs(f1 * 2.0 - 1.0); float2 q1 = turn(q, (f1 - 0.5) * speed); float2 q2 = turn(q, (f2 - 0.5) * speed) + 31.0; float n = mix(dust(q1), dust(q2), m); float2 in1 = q * 0.93; float n2 = mix(fb3(turn(in1, (f1 - 0.5) * speed) * 1.3), fb3((turn(in1, (f2 - 0.5) * speed) + 31.0) * 1.3), m); return float2(n, n2);
+    float speed = 9.0 / pow(r + 0.6, 1.5); float f1 = fract(years * 0.35); float f2 = fract(years * 0.35 + 0.5); float m = abs(f1 * 2.0 - 1.0); float2 q1 = turn(q, (f1 - 0.5) * speed); float2 q2 = turn(q, (f2 - 0.5) * speed) + 31.0; float n = mix(dust(q1), dust(q2), m); float2 in1 = q * 0.93; float n2 = mix(three(turn(in1, (f1 - 0.5) * speed) * 1.3), three((turn(in1, (f2 - 0.5) * speed) + 31.0) * 1.3), m); return float2(n, n2);
 }
 float3 skin(float i, float3 n, float seed) {
-    float lat = n.y; float2 q = float2(atan(n.x, -n.z) * 1.6 + years * 1.5, lat * 3.0); if (i < 0.5) return float3(0.52, 0.44, 0.38) * (0.6 + 0.7 * fbm(q * 3.0)); if (i < 1.5) return mix(float3(0.92, 0.74, 0.46), float3(0.72, 0.50, 0.28), fbm(q * float2(1.2, 2.6)));
-    if (i < 2.5) { float land = smoothstep(0.50, 0.56, fbm(q * 1.5 + 4.0)); float3 c = mix(float3(0.05, 0.17, 0.38), mix(float3(0.16, 0.30, 0.12), float3(0.46, 0.38, 0.22), fb3(q * 5.0)), land); return mix(c, float3(0.95), smoothstep(0.52, 0.72, fbm(q * 2.1 + 9.0))); }
-    if (i < 3.5) return mix(float3(0.78, 0.34, 0.17), float3(0.44, 0.19, 0.11), fbm(q * 2.4)); if (i < 4.5) { float b = vn(float2(lat * 11.0 + 0.5 * fb3(q * 3.0), 2.0)); float3 c = mix(float3(0.82, 0.66, 0.50), float3(0.50, 0.28, 0.17), b); float2 s1 = float2(atan(n.x + 0.3, -n.z), (lat + 0.32) * 2.4); return mix(c, float3(0.72, 0.24, 0.12), smoothstep(0.34, 0.22, length(s1))); }
-    if (i < 5.5) return mix(float3(0.92, 0.78, 0.52), float3(0.66, 0.50, 0.30), vn(float2(lat * 9.0, 5.0))); if (i < 6.5) return mix(float3(0.60, 0.84, 0.86), float3(0.42, 0.70, 0.78), vn(float2(lat * 5.0, 8.0))); return mix(float3(0.22, 0.38, 0.86), float3(0.42, 0.60, 0.96), vn(float2(lat * 6.0 + 0.4 * vn(q * 3.0), 3.0)));
+    float lat = n.y; float2 q = float2(atan(n.x, -n.z) * 1.6 + years * 1.5, lat * 3.0); if (i < 0.5) return float3(0.52, 0.44, 0.38) * (0.6 + 0.7 * f4(q * 3.0)); if (i < 1.5) return mix(float3(0.92, 0.74, 0.46), float3(0.72, 0.50, 0.28), f4(q * float2(1.2, 2.6)));
+    if (i < 2.5) { float land = smoothstep(0.50, 0.56, f4(q * 1.5 + 4.0)); float3 c = mix(float3(0.05, 0.17, 0.38), mix(float3(0.16, 0.30, 0.12), float3(0.46, 0.38, 0.22), three(q * 5.0)), land); return mix(c, float3(0.95), smoothstep(0.52, 0.72, f4(q * 2.1 + 9.0))); }
+    if (i < 3.5) return mix(float3(0.78, 0.34, 0.17), float3(0.44, 0.19, 0.11), f4(q * 2.4)); if (i < 4.5) { float b = n1(float2(lat * 11.0 + 0.5 * three(q * 3.0), 2.0)); float3 c = mix(float3(0.82, 0.66, 0.50), float3(0.50, 0.28, 0.17), b); float2 s1 = float2(atan(n.x + 0.3, -n.z), (lat + 0.32) * 2.4); return mix(c, float3(0.72, 0.24, 0.12), smoothstep(0.34, 0.22, length(s1))); }
+    if (i < 5.5) return mix(float3(0.92, 0.78, 0.52), float3(0.66, 0.50, 0.30), n1(float2(lat * 9.0, 5.0))); if (i < 6.5) return mix(float3(0.60, 0.84, 0.86), float3(0.42, 0.70, 0.78), n1(float2(lat * 5.0, 8.0))); return mix(float3(0.22, 0.38, 0.86), float3(0.42, 0.60, 0.96), n1(float2(lat * 6.0 + 0.4 * n1(q * 3.0), 3.0)));
 }
 half4 main(float2 raw) { float2 xy = (raw - 0.5 * size) * cam.z + 0.5 * size + cam.xy * min(size.x, size.y);
     float s = min(size.x, size.y); float2 p = (xy - size / 2.0) / s; float3 f = normalize(aim - eye); float3 side = normalize(float3(f.z, 0.0, -f.x)); float3 over = float3(f.y * side.z - f.z * side.y, f.z * side.x - f.x * side.z, f.x * side.y - f.y * side.x); float3 d = normalize(f * zoom + side * p.x - over * p.y); float3 o = eye;
@@ -1139,28 +1152,27 @@ half4 main(float2 raw) { float2 xy = (raw - 0.5 * size) * cam.z + 0.5 * size + c
         float2 q = (o + d * tp).xz; float r = length(q); float2 n = whirl(q, r); float body = (0.50 + 0.50 * smoothstep(0.30, 0.55, n.x)) * smoothstep(0.14, 0.40, n.x) * smoothstep(1.75, 2.9, r + 0.8 * (n.x - 0.5)) * smoothstep(17.0, 9.0, r + 3.0 * (n.x - 0.5)); float a = atan(q.y, q.x);
         for (int i = 0; i < 8; i++) { float4 b = world[i]; float2 to = normalize(b.xz); float2 v = q - b.xz; float along = dot(v, to); float off = abs(v.x * to.y - v.y * to.x); float wide = b.w * (1.0 + 0.02 * along); shade1 *= 1.0 - 0.93 * smoothstep(wide * 1.12, wide * 0.72, off) * smoothstep(-0.05, 0.10, along) * exp(-max(along, 0.0) * 0.20); }
         // Clumps of dust stand in each other's light, in long rays away from the sun
-        float ray = 0.72 + 0.55 * fb3(float2(a * 11.0, r * 0.35 - years)); float lit = clamp(0.74 + (n.x - 0.50) * 2.2 + (n.x - n.y) * 1.5, 0.10, 1.5) * ray; float sunny = 2.5 / (1.0 + 0.055 * r * r) + 0.10; float own = level(clamp((r - 2.0) / 10.5, 0.0, 1.0)); float run = 0.0; for (int i = 0; i < 4; i++) { float k = r - wave[i].x; run += wave[i].y * exp(-k * k * 2.6) + wave[i].y * 0.35 * exp(-abs(k) * 0.9) * step(k, 0.0); } float big1 = exp(-sq2((r - (1.0 - wow) * 16.0) * 0.7)) * min(1.0, wow * 4.0);
+        float ray = 0.72 + 0.55 * three(float2(a * 11.0, r * 0.35 - years)); float lit = clamp(0.74 + (n.x - 0.50) * 2.2 + (n.x - n.y) * 1.5, 0.10, 1.5) * ray; float sunny = 2.5 / (1.0 + 0.055 * r * r) + 0.10; float own = level(clamp((r - 2.0) / 10.5, 0.0, 1.0)); float run = 0.0; for (int i = 0; i < 4; i++) { float k = r - wave[i].x; run += wave[i].y * exp(-k * k * 2.6) + wave[i].y * 0.35 * exp(-abs(k) * 0.9) * step(k, 0.0); } float big1 = exp(-sq2((r - (1.0 - wow) * 16.0) * 0.7)) * min(1.0, wow * 4.0);
         float3 ink = mix(mix(float3(0.56, 0.47, 0.38), cream, clamp(n.x * 1.5 - 0.25, 0.0, 1.0)), amber, exp(-max(r - 1.9, 0.0) * 0.75) * 0.9); float3 day = ink * body * lit * sunny * (0.24 + 0.55 * own + 0.95 * run + 1.5 * big1 + 0.10 * loud); day += amber * exp(-max(r - 1.28, 0.0) * 1.15) * (0.55 + 0.35 * bass) * (0.55 + 0.9 * n.x); c = mix(c, c * 0.25, body) + day * shade1;
         // Thousands of small stones, each ring of them at its own pace
         for (int k = 0; k < 2; k++) { float m = float(k); float thick = 0.34 - 0.13 * m; float row = floor(r / thick); float rr = (row + 0.5) * thick; float many = floor(rr * 6.2832 / thick * 0.9); float ang = (a + years * (2.2 / pow(rr, 1.3)) + 3.1416) / 6.2832 * many; float cell = floor(ang); float h = hash(float2(mod(cell, many), row + m * 50.0)); float2 u = float2((ang - cell - 0.5) * thick * 1.1, r - rr) - 0.30 * thick * (float2(hash(float2(cell, row + 7.0)), hash(float2(cell, row + 9.0))) - 0.5); float z = (0.010 + 0.030 * sq2(fract(h * 31.0))) * (1.0 - 0.3 * m); float dot1 = smoothstep(z * 1.25, z * 0.75, length(u)) * step(0.52, h) * smoothstep(2.1, 2.6, r) * smoothstep(15.0, 11.0, r); float far1 = smoothstep(z * 2.6, 0.0, abs(u.x)) * step(0.0, u.y) * smoothstep(z * 9.0, 0.0, u.y) * step(0.52, h) * body; c *= 1.0 - 0.45 * far1; float face = smoothstep(z * 0.7, -z * 0.7, u.y); c = mix(c, mix(float3(0.02, 0.015, 0.012), cream * (1.1 + 1.6 * level(fract(h * 7.0))) * min(1.0, sunny) * shade1, face), dot1); }
     }
     // The light around the sun
-    float away = max(pass1 - R, 0.0); float open1 = od < 0.0 ? 1.0 : 0.0; float2 sc = float2(dot(o - d * od, side), dot(o - d * od, over)); float sa = atan(sc.y, sc.x); float flare = pow(fb3(float2(sa * 3.0 + 9.0, t * 0.10)), 2.0); c += open1 * (amber * exp(-away * 1.25) * 0.55 + cream * exp(-away * 5.0) * 0.75 + cream * exp(-away * 0.55) * 0.10) * (0.75 + 0.45 * kick + 0.9 * wow); c += open1 * amber * smoothstep(0.55 * flare * (1.0 + 0.8 * bass + wow) + 0.05, 0.0, away) * vein(float2(sa * 5.0, away * 5.0 - t * 0.35)) * 1.1;
+    float away = max(pass1 - R, 0.0); float open1 = od < 0.0 ? 1.0 : 0.0; float2 sc = float2(dot(o - d * od, side), dot(o - d * od, over)); float sa = atan(sc.y, sc.x); float flare = pow(three(float2(sa * 3.0 + 9.0, t * 0.10)), 2.0); c += open1 * (amber * exp(-away * 1.25) * 0.55 + cream * exp(-away * 5.0) * 0.75 + cream * exp(-away * 0.55) * 0.10) * (0.75 + 0.45 * kick + 0.9 * wow); c += open1 * amber * smoothstep(0.55 * flare * (1.0 + 0.8 * bass + wow) + 0.05, 0.0, away) * ve(float2(sa * 5.0, away * 5.0 - t * 0.35)) * 1.1;
     for (int k = 0; k < 3; k++) { float m = float(k); float aa = 0.9 + m * 2.2 + 0.1 * sin(t * 0.13 + m); float2 at1 = float2(cos(aa), sin(aa)) * (R + 0.02); float2 v = -sc - at1; float lr = 0.17 + 0.05 * sin(t * 0.3 + m * 2.0) + 0.14 * level(0.2 + 0.3 * m); c += open1 * amber * exp(-abs(length(v) - lr) * 30.0) * step(R, pass1) * (0.5 + 1.1 * level(0.2 + 0.3 * m)); }
     // Whatever is nearest: the sun itself, a planet, or the rings of the sixth one
-    float best = 900.0; float which = -1.0; float ds = R * R - pass1 * pass1; if (ds > 0.0 && od < 0.0) { float ts = -od - sqrt(ds); best = ts; float3 n = (o + d * ts) / R; float mu = clamp(-dot(n, d), 0.0, 1.0); float2 q = float2(dot(n, side), dot(n, over)) / (0.45 + 0.55 * mu) * 0.95 + float2(t * 0.012, 0.0); float cell = vein(q * 3.4 + fb3(q * 3.0 + t * 0.05) * 1.1 + float2(t * 0.03, 0.0)); cell *= cell * 1.5; float fine = sq2(vein(q * 10.0 - t * 0.05)); float spot = smoothstep(0.34, 0.26, fbm(q * 2.1 + 8.0)); float3 hot = mix(float3(1.0, 0.42, 0.08), float3(1.0, 0.93, 0.70), clamp(cell * 0.85 + fine * 0.45 + 0.10, 0.0, 1.0)); hot = mix(hot, tone(0.8), 0.10) * (0.95 + 0.45 * kick + 0.8 * wow) * (1.0 - 0.45 * spot); c = hot * (0.45 + 0.65 * mu) + amber * pow(1.0 - mu, 3.0) * 1.0; }
+    float best = 900.0; float which = -1.0; float ds = R * R - pass1 * pass1; if (ds > 0.0 && od < 0.0) { float ts = -od - sqrt(ds); best = ts; float3 n = (o + d * ts) / R; float mu = clamp(-dot(n, d), 0.0, 1.0); float2 q = float2(dot(n, side), dot(n, over)) / (0.45 + 0.55 * mu) * 0.95 + float2(t * 0.012, 0.0); float cell = ve(q * 3.4 + three(q * 3.0 + t * 0.05) * 1.1 + float2(t * 0.03, 0.0)); cell *= cell * 1.5; float fine = sq2(ve(q * 10.0 - t * 0.05)); float spot = smoothstep(0.34, 0.26, f4(q * 2.1 + 8.0)); float3 hot = mix(float3(1.0, 0.42, 0.08), float3(1.0, 0.93, 0.70), clamp(cell * 0.85 + fine * 0.45 + 0.10, 0.0, 1.0)); hot = mix(hot, tone(0.8), 0.10) * (0.95 + 0.45 * kick + 0.8 * wow) * (1.0 - 0.45 * spot); c = hot * (0.45 + 0.65 * mu) + amber * pow(1.0 - mu, 3.0) * 1.0; }
     for (int i = 0; i < 8; i++) { float4 b = world[i]; float3 v = o - b.xyz; float k = dot(v, d); float g = k * k - dot(v, v) + b.w * b.w; float tt = -k - sqrt(max(g, 0.0)); float ok = step(0.0, g) * step(0.0, tt) * step(tt, best); best = mix(best, tt, ok); which = mix(which, float(i), ok); }
     if (which > -0.5) { float4 b = float4(0.0); for (int i = 0; i < 8; i++) b += world[i] * step(abs(float(i) - which), 0.5); float3 at1 = o + d * best; float3 n = (at1 - b.xyz) / b.w; float3 l = normalize(-b.xyz); float day = smoothstep(-0.10, 0.85, dot(n, l)); float mu = clamp(-dot(n, d), 0.0, 1.0); float far1 = length(b.xz); float3 k = skin(which, n, 0.0); float3 back = cream * 0.07 * (0.5 - 0.5 * n.y); c = k * (day * (1.15 + 1.1 / (1.0 + 0.05 * far1 * far1)) * (0.85 + 0.45 * kick) + back + 0.012); c += mix(cream, k, 0.4) * pow(1.0 - mu, 3.0) * day * 0.9; }
-    { float4 b = world[5]; float3 nn = normalize(float3(0.30, 0.90, -0.22)); float k = dot(d, nn); float tr = dot(b.xyz - o, nn) / (abs(k) < 0.001 ? 0.001 : k); float3 at1 = o + d * tr; float3 v = at1 - b.xyz; float rr = length(v) / b.w; if (tr > 0.0 && tr < best && rr > 1.25 && rr < 2.35) { float3 l = normalize(-at1); float kk = dot(v, l); float hid = step(kk, 0.0) * step(length(v - l * kk), b.w); float bands = 0.35 + 0.65 * vn(float2(rr * 21.0, 1.0)); bands *= 1.0 - 0.85 * smoothstep(0.045, 0.02, abs(rr - 1.95)); float al = smoothstep(1.25, 1.33, rr) * smoothstep(2.35, 2.25, rr) * bands; c = mix(c, mix(cream, float3(0.82, 0.62, 0.40), 0.4) * (1.0 - 0.88 * hid) * (1.0 + 0.7 * level(0.7)), al * 0.85); } }
+    { float4 b = world[5]; float3 nn = normalize(float3(0.30, 0.90, -0.22)); float k = dot(d, nn); float tr = dot(b.xyz - o, nn) / (abs(k) < 0.001 ? 0.001 : k); float3 at1 = o + d * tr; float3 v = at1 - b.xyz; float rr = length(v) / b.w; if (tr > 0.0 && tr < best && rr > 1.25 && rr < 2.35) { float3 l = normalize(-at1); float kk = dot(v, l); float hid = step(kk, 0.0) * step(length(v - l * kk), b.w); float bands = 0.35 + 0.65 * n1(float2(rr * 21.0, 1.0)); bands *= 1.0 - 0.85 * smoothstep(0.045, 0.02, abs(rr - 1.95)); float al = smoothstep(1.25, 1.33, rr) * smoothstep(2.35, 2.25, rr) * bands; c = mix(c, mix(cream, float3(0.82, 0.62, 0.40), 0.4) * (1.0 - 0.88 * hid) * (1.0 + 0.7 * level(0.7)), al * 0.85); } }
     // Rocks close to us, lit from where the sun is
     float2 sp = float2(dot(-o, side), -dot(-o, over)) * zoom / max(dot(-o, f), 0.1);
-    for (int i = 0; i < 5; i++) { float4 b = rock[i]; float2 v = (p - b.xy) / b.z; if (dot(v, v) < 2.2) { float a = atan(v.y, v.x); float2 e1 = turn(v, b.w * 0.3); float edge = 0.72 + 0.34 * fb3(float2(cos(a + b.w * 0.3), sin(a + b.w * 0.3)) * 1.5 + b.w * 0.0 + float(i) * 5.0); float rr = length(v) / edge; if (rr < 1.0) { float nz = sqrt(1.0 - rr * rr); float2 g = e1 * 2.6 + float(i) * 9.0; float h0 = fbm(g); float2 slope = float2(fbm(g + float2(0.06, 0.0)) - h0, fbm(g + float2(0.0, 0.06)) - h0) * 9.0; float3 n = normalize(float3(v / edge - turn(slope, -b.w * 0.3) * 0.55, nz)); float2 to = normalize(sp - b.xy); float day = pow(clamp(dot(n, normalize(float3(to, 0.10))), 0.0, 1.0), 1.2); c = mix(c, float3(0.010, 0.009, 0.009) + mix(float3(0.30, 0.24, 0.19), cream, 0.25) * day * (0.55 + 0.35 * h0) * (0.9 + 0.6 * kick), smoothstep(1.0, 0.95, rr)); } } }
+    for (int i = 0; i < 5; i++) { float4 b = rock[i]; float2 v = (p - b.xy) / b.z; if (dot(v, v) < 2.2) { float a = atan(v.y, v.x); float2 e1 = turn(v, b.w * 0.3); float edge = 0.72 + 0.34 * three(float2(cos(a + b.w * 0.3), sin(a + b.w * 0.3)) * 1.5 + b.w * 0.0 + float(i) * 5.0); float rr = length(v) / edge; if (rr < 1.0) { float nz = sqrt(1.0 - rr * rr); float2 g = e1 * 2.6 + float(i) * 9.0; float h0 = f4(g); float2 slope = float2(f4(g + float2(0.06, 0.0)) - h0, f4(g + float2(0.0, 0.06)) - h0) * 9.0; float3 n = normalize(float3(v / edge - turn(slope, -b.w * 0.3) * 0.55, nz)); float2 to = normalize(sp - b.xy); float day = pow(clamp(dot(n, normalize(float3(to, 0.10))), 0.0, 1.0), 1.2); c = mix(c, float3(0.010, 0.009, 0.009) + mix(float3(0.30, 0.24, 0.19), cream, 0.25) * day * (0.55 + 0.35 * h0) * (0.9 + 0.6 * kick), smoothstep(1.0, 0.95, rr)); } } }
     float2 v2 = xy / size - 0.5; c *= 1.0 - 0.60 * dot(v2, v2); return done(soft(c * 1.12), xy);
 }
 """,
     // A flight low over a planet of cloud. Orbits.kt decides which of three skies it is under.
-    "cloudsea" to PAINT + """
-uniform shader noise;
+    "cloudsea" to PAINT + CLOUDED + """
 uniform float way;
 uniform float kind;
 uniform float veil;
@@ -1169,14 +1181,6 @@ uniform float since;
 uniform float up;
 uniform float wow;
 uniform float slow[16];
-// Noise comes from a picture made once, see NOISE: its second colour is the next layer up, its third a field of its own
-float3 nz(float2 p) { float2 f = fract(p); return noise.eval(p - f + f * f * (3.0 - 2.0 * f) + 0.5).rgb; }
-float n1(float2 p) { return nz(p).r; }
-float n3(float3 p) { float z = floor(p.z); float f = p.z - z; f = f * f * (3.0 - 2.0 * f); float2 g = nz(p.xy + z * float2(37.0, 17.0)).rg; return mix(g.x, g.y, f); }
-float2 next(float2 p) { return float2(p.x * 1.62 + p.y * 1.18, p.y * 1.62 - p.x * 1.18) + 3.7; }
-float f4(float2 p) { float v = 0.0; float a = 0.5; for (int i = 0; i < 4; i++) { v += a * n1(p); p = next(p); a *= 0.5; } return v / 0.9375; }
-float f2(float2 p) { float v = 0.0; float a = 0.5; for (int i = 0; i < 3; i++) { v += a * n1(p); p = next(p); a *= 0.5; } return v / 0.875; }
-float ve(float2 p) { float v = 0.0; float a = 0.5; for (int i = 0; i < 4; i++) { float n = 1.0 - abs(n1(p) * 2.0 - 1.0); v += a * n * n; p = next(p); a *= 0.55; } return v; }
 // Round above and creased below, as clouds are
 float puff(float2 p) { float n = n1(p) * 2.0 - 1.0; return sqrt(n * n + 0.004); }
 float puff3(float3 p) { float n = n3(p) * 2.0 - 1.0; return sqrt(n * n + 0.003); }
@@ -1193,7 +1197,7 @@ float3 star0(float2 v) { float r = length(v); float3 ice = mix(float3(0.62, 0.80
 float3 star1(float2 v) { float r = length(v) + 0.001; float3 fire = mix(float3(1.0, 0.36, 0.14), tone(0.3), 0.25); float3 pale = float3(1.0, 0.90, 0.76); float3 c = float3(0.004, 0.006, 0.008) + stars(v + 1.0, 28.0, 0.86) * 0.55; float2 q = turn(v, log(r + 0.05) * 2.3 + go * 0.05); float n = ve(q * 5.5 + 2.0); float n2 = ve(q * 15.0 + 8.0); float near = exp(-r * 4.6); float l = level(clamp(r * 1.9, 0.0, 1.0)); float cloud = smoothstep(0.30, 1.0, n * 0.75 + n2 * 0.35 + near * 0.9 - r * 0.50); c += mix(fire, pale, clamp(near * 1.5 + n2 * 0.35 - 0.05, 0.0, 1.0)) * cloud * (0.16 + 1.15 * near + 0.60 * l) * smoothstep(0.64, 0.36, r); float arm = exp(-abs(r - 0.47 - 0.035 * sin(atan(v.y, v.x) * 3.0 + go * 0.1)) * 46.0) * n2; c += fire * arm * (0.35 + 1.5 * level(0.75)); float heart = length(v * float2(1.0, 1.5)); c *= 1.0 - 0.55 * exp(-heart * heart * 900.0); c += pale * near * near * (0.12 + 0.45 * kick + 0.8 * wow) + fire * exp(-r * 2.4) * 0.16; float2 g = v - float2(-0.40, 0.27); c += mix(fire, pale, 0.6) * (exp(-length(g) * 60.0) * 1.6 + exp(-abs(g.y) * 260.0 - abs(g.x) * 15.0)) * (0.5 + 1.3 * hit); return c; }
 float3 star2(float2 v) { float r = length(v); float3 blue = mix(float3(0.45, 0.68, 1.0), tone(0.7), 0.25); float3 c = mix(float3(0.006, 0.014, 0.050), float3(0.03, 0.09, 0.26), exp(-abs(v.y) * 3.0)) + stars(v + 5.0, 27.0, 0.87) * 0.55; float R = 0.078 + 0.004 * kick; float2 q = v / R; float z = sqrt(max(0.0, 1.0 - dot(q, q))); float3 sun = mix(float3(1.0, 0.42, 0.10), float3(1.0, 0.80, 0.42), ve(q / (0.6 + z) * 1.9 + t * 0.02)) * (0.8 + 0.5 * z + 0.4 * kick); c += float3(1.0, 0.50, 0.18) * exp(-max(r - R, 0.0) * 14.0) * 0.55; c = mix(c, sun, smoothstep(R + 0.003, R - 0.003, r));
     // A storm of light that has closed into a ring
-    float2 w = turn(v - float2(-0.36, -0.035), 0.16); float2 u = w / float2(0.215, 0.105); float a = atan(u.y, u.x); float er = length(u); float wob = (f2(float2(a * 2.5 + 7.0, t * 0.25)) - 0.5) * 0.36; float l = level(fract(abs(a) / 3.1416)); float arc = 0.0; for (int k = 0; k < 4; k++) { float m = float(k); float e = abs(er - 1.0 - wob * (0.5 + 0.35 * m) - 0.07 * (m - 1.5) * sin(a * (2.0 + m) + go * 0.4 + m)); arc += exp(-e * (52.0 - 6.0 * m)) * (1.0 - 0.15 * m) + 0.12 * exp(-e * 8.0); } c += mix(blue, float3(1.0), 0.45) * arc * (0.35 + 1.25 * l + 0.5 * hit + wow); c += blue * exp(-er * 1.5) * 0.14; return c; }
+    float2 w = turn(v - float2(-0.36, -0.035), 0.16); float2 u = w / float2(0.215, 0.105); float a = atan(u.y, u.x); float er = length(u); float wob = (three(float2(a * 2.5 + 7.0, t * 0.25)) - 0.5) * 0.36; float l = level(fract(abs(a) / 3.1416)); float arc = 0.0; for (int k = 0; k < 4; k++) { float m = float(k); float e = abs(er - 1.0 - wob * (0.5 + 0.35 * m) - 0.07 * (m - 1.5) * sin(a * (2.0 + m) + go * 0.4 + m)); arc += exp(-e * (52.0 - 6.0 * m)) * (1.0 - 0.15 * m) + 0.12 * exp(-e * 8.0); } c += mix(blue, float3(1.0), 0.45) * arc * (0.35 + 1.25 * l + 0.5 * hit + wow); c += blue * exp(-er * 1.5) * 0.14; return c; }
 float3 sky(float2 v) { if (kind < 0.5) return star0(v); if (kind < 1.5) return star1(v); return star2(v); }
 half4 main(float2 raw) { float2 xy = (raw - 0.5 * size) * cam.z + 0.5 * size + cam.xy * min(size.x, size.y);
     float s = min(size.x, size.y); float2 p = (xy - size / 2.0) / s; p = turn(p, lean); p.y += up > 0.5 ? -0.06 : 0.02; float3 o = float3(0.0, 3.5, way); float3 d = normalize(float3(p.x, -p.y - 0.155, 1.18)); float2 oo = o.xz;

@@ -858,7 +858,7 @@ private class CanvasEasel : Easel {
             val less = share < 0.99f && on.isHardwareAccelerated; val sw = if (less) kotlin.math.ceil(w * share) else w; val sh = if (less) kotlin.math.ceil(h * share) else h
             s.setFloatUniform("size", sw, sh)
             for ((k, v) in x.numbers) s.setFloatUniform(k, v)
-            if (x.name == "cloudsea") s.setInputBuffer("noise", noise)
+            if (x.name == "cloudsea" || x.name == "planets") s.setInputBuffer("noise", noise)
             x.grid?.let { g ->
                 // Three pictures take turns, so none is changed while it is still being shown
                 turn = (turn + 1) % 3
