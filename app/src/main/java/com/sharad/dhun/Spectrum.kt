@@ -296,7 +296,6 @@ val IDEAS = mapOf(
     VizStyle.Vinyl to "A record on a real deck. The light gathers in its fine grooves, the music glows in them, and the mixer shows every note.",
     VizStyle.Groove to "A lava lamp in a room from the seventies. Loud notes swell the wax, and the stripes on the wall grow with the sound.",
     VizStyle.Dna to "The real human gene for insulin, read one letter at a time. A pairs with T, and C with G.",
-    VizStyle.Video to "Videos from your own device, one after another, changing with the music.",
     VizStyle.Planets to "Planets in a disc of dust. Every beat sends a wave of light out from their sun, and every orbit glows with its own part of the music.",
     VizStyle.Cloudsea to "A flight over planets covered in cloud. Lightning follows the notes, and the sky changes at the big moments.",
     VizStyle.Harbour to "An old city of temples at sunset. The oars dip and the lamps go out on the beat.",
